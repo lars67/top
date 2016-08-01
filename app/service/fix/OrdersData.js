@@ -23,6 +23,15 @@ Ext.define('top.service.fix.OrdersData', {
   load: function(){
     var me = this;
     CONTROLLER.fix.sessions.forEach(function(fixWS){
+      me.loadSession(fixWS);
+    });
+    Ext.defer( function(){
+      me.checkAllMarketsLoaded();
+    }, 300);
+ },
+
+  loadSession: function(fixWS){
+    var me = this;
       fixWS.on('msg_8', me.onMessage, me);
       fixWS.on('msg_9', me.onOrderRejected, me);
       fixWS.on('msg_AE', me.onTradeCaptureReport, me);
@@ -30,11 +39,7 @@ Ext.define('top.service.fix.OrdersData', {
       var session = {markets:{}, fix:fixWS};
       me.sessions.push(session);
       me.prepareMarkets(session);
-    });
-    Ext.defer( function(){
-      me.checkAllMarketsLoaded();
-    }, 300);
- },
+  },
 
   prepareMarkets: function(session){
     var me = this;

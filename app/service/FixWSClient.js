@@ -68,7 +68,7 @@ Ext.define('top.service.FixWSClient', {
 
     reopenSession: function(config) {
       var me = this;
-      me.websocket.close();
+      me.logout();
       me.outgoingSeqNum = 0;
       Ext.defer(function(){
         me.openSession(config);
@@ -578,6 +578,14 @@ console.log('have parser for '+msgType);
         me.on('msg_A',onLogin);
         me.send({  '35': 'A', '90': '0', '108': me.defaultHeartbeatSeconds, 98: '0', 141:'Y'});//login
 
+    },
+
+    logout: function(){
+      var me = this;
+      me.send({  '35': '5'});
+      Ext.defer(function(){
+        me.close();
+      }, 100);
     },
 
     //

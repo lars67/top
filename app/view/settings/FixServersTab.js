@@ -9,18 +9,28 @@ Ext.define('top.view.settings.FixServersTab', {
     ],
 
     layout: {
-        type:'vbox',
-        align : 'stretch',
-        pack:'start'
+        type: 'vbox',
+        align: 'stretch',
+        pack: 'start'
     },
 
     initComponent:function () {
+        function showToast(t, s){
+            Ext.toast({
+                html: s,
+                title: t,
+                closable: false,
+                align: 't',
+                slideInDuration: 400,
+                minWidth: 400
+            });
+        }
+
         var me = this,
             store =  Ext.create('Ext.data.Store', {
                 model:'top.model.FixServerModel',
                 data : SETTINGS.fix.servers
             }),
-
             form = Ext.create({
                 xtype:'form',
                 controller:'fixservers',
@@ -30,7 +40,8 @@ Ext.define('top.view.settings.FixServersTab', {
                         url: '',
                         fixVersion: '',
                         senderCompID:'',
-                        targetCompID:''
+                        targetCompID:'',
+                        updating: false
                     }
                 },
                 items : [
@@ -39,10 +50,11 @@ Ext.define('top.view.settings.FixServersTab', {
                         allowBlank: false,
                         fieldLabel: 'name',
                         labelWidth: 100,
-                        reference: 'exchange',
+                        reference: 'sessionName',
                         flex:1,
                         bind: {
                             value: '{name}',
+                            readOnly: '{!updating}'
 
                         }
                     },
@@ -54,8 +66,7 @@ Ext.define('top.view.settings.FixServersTab', {
                         reference: 'url',
                         flex:1,
                         bind: {
-                            value: '{url}',
-
+                            value: '{url}'
                         }
                     },
                     {
@@ -64,10 +75,9 @@ Ext.define('top.view.settings.FixServersTab', {
                         fieldLabel: 'senderCompID',
                         labelWidth: 100,
                         reference: 'senderCompID',
-                        flex:1,
+                        flex: 1,
                         bind: {
-                            value: '{senderCompID}',
-
+                            value: '{senderCompID}'
                         }
                     },
                     {
@@ -78,8 +88,7 @@ Ext.define('top.view.settings.FixServersTab', {
                         reference: 'targetCompID',
                         flex:1,
                         bind: {
-                            value: '{targetCompID}',
-
+                            value: '{targetCompID}'
                         }
                     },
                     {
@@ -90,22 +99,45 @@ Ext.define('top.view.settings.FixServersTab', {
                         reference: 'fixVersion',
                         flex:1,
                         bind: {
-                            value: '{fixVersion}',
-
+                            value: '{fixVersion}'
                         }
                     }
-
-
                 ],
-
-
 
                 buttons: [
                     {
                         text:'Load Security List',
                         handler: function() {
-                            //WINDOWSMNG.prepareFixSecurity();
+                            var nmf = this.up('form').getViewModel().name;
+                            var title = 'Server ' + nmf;
+                            var fix = CONTROLLER.fix.getSession(nmf);
+                            var win = Ext.MessageBox.show({
+                                title: title,
+                                msg: 'Loading security...',
+                                progressText: 'Loading...',
+                                width:300,
+                                modal : false,
+                                progress:true,
+                                closable:false,
+                                animateTarget: this
+                            });
+
+                            CONTROLLER.fix.loadSecurity(fix).then( function(){
+                                    showToast(title, 'Security sucessfully loaded');
+                                    win.hide();
+                                }, function(err) {
+                                    win.hide();
+                                    me.showToast(title, 'Problem '+ err);
+                                },
+                                function() {
+                                    loadProgress += 20;
+                                    if (loadProgress <= 100){
+                                        win.updateProgress(loadProgress,'')
+                                    }
+                                })
+
                         }
+
                     },
                     {xtype:'tbfill'},
                     {
@@ -118,43 +150,50 @@ Ext.define('top.view.settings.FixServersTab', {
                         text:'Save',
                         handler: function(){
                             var f = this.up('form'),
+                                newServer = false,
                                 rec = f.viewModel.get('rec');
+                            if (!rec) {
+                                rec = {name: f.viewModel.get('name'),
+                                    url: f.viewModel.get('url'),
+                                    fixVersion: f.viewModel.get('fixVersion'),
+                                    senderCompID: f.viewModel.get('senderCompID'),
+                                    targetCompID: f.viewModel.get('targetCompID'),
+                                    updating: false}
+                                SETTINGS.fix.servers.push(rec);
+                                me.store.loadData(SETTINGS.fix.servers.concat([rec]));
+                                CONTROLLER.fix.createSession(rec);
+                            } else {
                                 rec.set('name',f.viewModel.get('name')),
-                                rec.set('url', f.viewModel.get('url')),
-                                rec.set('fixVersion',f.viewModel.get('fixVersion')),
-                                rec.set('senderCompID',f.viewModel.get('senderCompID')),
-                                rec.set('targetCompID',f.viewModel.get('targetCompID'));
-                            Ext.Msg.show({
-                                title: 'Current fix session will be reopened with new settings now?',
-                                message: 'Continue?',
-                                buttons: Ext.Msg.YESNO,
-                                icon: Ext.Msg.QUESTION,
-                                fn: function (btn) {
-                                    if (btn === 'yes') {
-                                        WINDOWSMNG.getFixWSClient().then(
-                                            function (fixWS) {
-                                                fixWS.reopenSession({fixServer: SETTINGS.fix.servers[0]});
-                                            });
+                                    rec.set('url', f.viewModel.get('url')),
+                                    rec.set('fixVersion',f.viewModel.get('fixVersion')),
+                                    rec.set('senderCompID',f.viewModel.get('senderCompID')),
+                                    rec.set('targetCompID',f.viewModel.get('targetCompID'));
+                                Ext.Msg.show({
+                                    title: 'Current fix session will be reopened with new settings now?',
+                                    message: 'Continue?',
+                                    buttons: Ext.Msg.YESNO,
+                                    icon: Ext.Msg.QUESTION,
+                                    fn: function (btn) {
+                                        if (btn === 'yes') {
+                                            CONTROLLER.fix.reloadSession(rec);
+                                        }
                                     }
-                                }
-                            });
+                                });
+                            }
                             var pnl = this.up('form').up('container').getLayout().setActiveItem(0);
                         }
 
                     }
                 ]
             });
-
-
+        me.store = store;
         var panel = Ext.create(
             {
                 xtype: 'container',
                 layout: 'card',
                 flex: 1,
                 height: '100%',
-
                 items: [
-
                     {
                         //region: 'west',
                         //width: 150,
@@ -179,9 +218,17 @@ Ext.define('top.view.settings.FixServersTab', {
                             {
                                 text: 'Add New Server',
                                 handler: function () {
-                                    var pnl = panel.getLayout().setActiveItem(1);
+                                    var f = panel.getLayout().setActiveItem(1);
+                                    f.viewModel.set({
+                                        name: '',
+                                        url: '',
+                                        fixVersion: 'FIX.4.4',
+                                        senderCompID: '',
+                                        targetCompID: '',
+                                        rec : null,
+                                        updating: true
+                                    })
                                 }
-
                             }
                         ],
                         columns: [
@@ -230,6 +277,7 @@ Ext.define('top.view.settings.FixServersTab', {
                                                 fixVersion: rec.data.fixVersion,
                                                 senderCompID:rec.data.senderCompID,
                                                 targetCompID:rec.data.targetCompID,
+
                                                 rec : rec
 
                                             })
@@ -241,7 +289,10 @@ Ext.define('top.view.settings.FixServersTab', {
                                         margin: '0 5',
                                         handler: function (grid, rowIndex, colIndex) {
                                             var rec = grid.getStore().getAt(rowIndex);
-
+                                            grid.getStore().removeAt(rowIndex);
+                                            SETTINGS.fix.servers = _.without(SETTINGS.fix.servers, _.findWhere(SETTINGS.fix.servers, {
+                                                name: rec.data.name}));
+                                            CONTROLLER.fix.closeSession(rec.data);
                                         }
                                     }
                                 ]

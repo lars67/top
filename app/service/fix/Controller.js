@@ -27,7 +27,6 @@ Ext.define('top.service.fix.Controller', {
 
     })
   },
-
   createSession: function(server){
     var me = this,
         fix =  Ext.create('top.service.FixWSClient', {fixServer: server, parser: me.fixParser}),
@@ -50,12 +49,31 @@ Ext.define('top.service.fix.Controller', {
       fix.on('socketdisconnect', function () {
         if(!fix.logined){
           console.log('socketdisconnect');
-          CONTROLLER.showNotification('', 'FIX Server', 'Error in connection establishment', 5000)
+          CONTROLLER.showNotification('', 'FIX Server '+ fix.sessionName, 'Error in connection establishment', 5000)
           deferred.reject();
         }
       })
     })
     return deferred.promise;
+  },
+  reloadSession: function(server){
+    var me = this;
+    me.closeSession(server.name);
+    me.createSession(server).then (
+        function() {
+          console.log('reloadSession');
+          me.orders.reload();
+        }, function() {
+        })
+  },
+  closeSession:function(sessionName){
+    var me = this,
+        removedSession = _.findWhere(me.sessions, {
+      sessionName: sessionName});
+    if (removedSession) {
+      me.sessions =_.without(me.sessions, removedSession);
+      removedSession.logout();
+    }
   },
 
   requestSecurity: function (fix, m, defer, notify) {
