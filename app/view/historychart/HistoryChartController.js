@@ -1,0 +1,485 @@
+/**
+ * Created by Victor on 12.07.2015.
+ */
+Ext.define('top.view.historychart.HistoryChartController', {
+    extend: 'Ext.app.ViewController',
+    alias: 'controller.historychart',
+    mixins: {
+            tabhelper : 'top.mixins.TabHelper'
+    },
+    requires: [
+        Ext.require('top.service.Historical')
+    ],
+    tabsName:'charttabs',
+    renameTabToSymbol: true,
+    /**
+     * Called when the view is created
+     */
+    init: function() {
+        var me = this;
+        me.historicalService = Ext.create('top.service.Historical');
+        me.mixins.tabhelper.init(me);
+
+        me.tryAddChart();
+        Ext.defer(function(){
+            me.lookupReference('lookupSymbol').focus();
+            me.view.up('window').on('activate', me.onWindowActivate, me);
+        }, 1000);
+        if (me.view.isWindowed) {
+            WINDOWSMNG.on('marketgrid_row_change', this.marketgridRowChange, this);
+        }
+    },
+
+
+    tryAddChart: function(){
+        var me = this;
+        function addChart(){
+            if (Ext.get(me.view.chartContainerName)){
+                if (me.view.symbol) {
+                    if(!me.chart) {
+                        me.addChart();
+                    }
+                    me.getChartData(me.view.symbol);
+                } else {
+                    me.view.setLoading(false);
+                }
+            } else if(!me.isStopped) {
+                Ext.defer(addChart, 500);
+            }
+        }
+
+        addChart();
+    },
+
+
+    toggleHChartTab: function(container, button, pressed) {
+        //console.log("User toggled the '" + button.text + "' button: " + (pressed ? 'on' : 'off'));
+        if (pressed) {
+            this.currentBtnTab = button;
+            this.setTab(button.getText());
+        } else {
+            this.storeTab()
+        }
+
+    },
+    setTab:function(tab) {
+        var me = this;
+        //tab - can be number - index in the me.tabs or
+        if (typeof tab == 'string') {
+            tab = _.findIndex(me.tabs, {name: tab});
+        }
+        if (me.currentTab) {
+            me.currentTab.symbol =  me.view.symbol;
+        }
+        me.clear();
+        me.currentTab = me.tabs[tab];
+        me.lookupReference('btnDynamic').setPressed(!!me.currentTab.dynamic);
+        me.view.symbol = me.currentTab.symbol;
+        if (me.view.symbol) {
+            if (me.chart) {
+                me.getChartData(me.view.symbol);
+            } else {
+                me.tryAddChart();
+            }
+        } else if (me.chart) {
+            me.getChartData(me.view.symbol);
+        }
+    },
+
+    storeTab: function(){
+        var me = this;
+        if (me.currentTab) {
+            me.currentTab.symbol =  me.view.symbol;
+            if (me.lookupReference('btnDynamic')) {
+                me.currentTab.dynamic =  me.lookupReference('btnDynamic').pressed;
+            }
+        }
+    },
+
+    setDynamic:function(value, symbol){
+        this.currentTab.dynamic = value;
+        if (symbol){
+            var w = this.view.up('window');
+            if (w){
+                w.setTitle('Dynamic History Chart '+symbol);
+            }
+            this.setChart(symbol);
+        } else {
+            if (me.masterSymbol){
+                me.setChart(me.masterSymbol);
+            }
+        }
+    },
+
+    clear:function() {
+            this.storeTab();
+            this.view.symbol = "";
+          //  this.ds.stop();
+         //   this.getView().down('grid').store.loadData([])
+            this.cleared = true;
+
+
+    },
+
+
+
+    getSnapshot:function () {
+        var me = this;
+        return this.view.getSnapshot(
+            {
+                tabs : me.view.tabs ,
+            }
+        );
+    },
+
+
+    getChartData: function(symbol){
+     var me = this,chartTop,
+         ls = me.lookupReference('lookupSymbol');
+        function tryAddData(data) {
+            if (me.chart && me.chart.series[0]){
+                me.view.setLoading(false);
+                if (me.view.isWindowed) {
+                    me.view.up('window').setTitle('History Chart ' + symbol);
+                }
+                if (!data || data.length<=0 || data[0].length<6) {
+                    data =[];
+                }
+
+                me.chart.series[0].setData(data);
+                me.chart.get('chartTop').update({name:symbol});
+                //if (!ls.getValue()) {
+                //    ls.setValue(symbol);
+               // }
+                if (me.view.needShowVolume) {
+                    var volumes = [];
+                    for (var j = 0; j < data.length; j++)
+                        volumes.push([data[j][0], data[j][5]]);
+                    me.chart.series[1].setData(volumes);
+                }
+
+            } else if (!me.isStopped){
+                Ext.defer(tryAddData, 100);
+            }
+
+        }
+        if (symbol) {
+            me.historicalService.getHistorical(symbol,null, function(data) {
+                tryAddData(data)
+            });
+        } else {
+            tryAddData([]);
+        }
+    },
+
+    chartTypeHandler:function (item, e, eOpts) {
+        var chart = this.chart;
+        this.view.chartType = item.config.data.toLowerCase();
+        var newChartOpt = {
+            type: this.view.chartType
+        }, chartTop = this.chart.get('chartTop');
+        if (chartTop) {
+            //if (getTypeGroup(this.lastChartType) != getTypeGroup(this.chartType)) {
+            //    newChartOpt.data = this.getChartData();
+            //}
+            chartTop.update(newChartOpt);
+            this.lastChartType = this.view.chartType;
+        }
+
+
+        function getTypeGroup(t) {
+            var tl = t.toLowerCase();
+            if (tl == 'line' || tl == 'area')
+                return 1;
+            else
+                return 2;
+        }
+    },
+    setChartSize:function (chart, w, h) {
+        if (chart) {
+            if (chart.yAxis && this.view.needShowVolume) {
+                var h3 = (h - 35 - (this.view.showNavigator? 40:0)) / 4;
+                chart.yAxis[0].options.height = 3 * h3 - 15;
+                chart.yAxis[1].options.height = h3;
+                chart.yAxis[1].options.top = 3 * h3 + 3;
+            }
+            chart.setSize(w, h, false);
+            chart.redraw();
+        }
+    },
+
+    addChart: function(){
+
+        var me =this;
+        me.view.setLoading(false);
+        var chartYAxis = [
+            {
+                id:'yaxi1',
+                title:{text:''},
+                lineWidth:0,
+                lineColor:'#AAAAAA'
+            }
+
+        ];
+
+        var chartSeries = [
+            {
+                name:me.view.symbol,
+                //data:me.getChartData(),
+                type : 'area',
+                threshold : null,
+                tooltip : {
+                    valueDecimals : 2
+                },
+                fillColor : {
+                    linearGradient : {
+                        x1: 0,
+                        y1: 0,
+                        x2: 0,
+                        y2: 1
+                    },
+                    stops : [[0, Highcharts.getOptions().colors[0]], [1, 'rgba(0,0,0,0)']]
+                },
+              //  dataGrouping:{enabled:me.grouping},
+                animation:{
+                    duration:1000
+                },
+                id:'chartTop'
+            },
+          /*  {
+                type:'flags',
+                data:[],
+                id:"flagNews",
+                shape: 'circlepin',
+                width:16,
+                tooltip:{
+                    useHtml:true
+
+                },
+                title:'N',
+                events:{
+              //      click:clickHandlerBinded
+                },
+                showInLegend: false
+            },
+            {
+                type: 'flags',
+                data: [],
+                id: 'flagDividends',
+                onSeries: 'chartTop',
+                shape: 'squarepin',
+                title:'D',
+                width: 16,
+                showInLegend: false
+            }*/
+        ];
+        if (me.view.needShowVolume && chartSeries) {
+            chartSeries.push({
+                name:'Volume',
+        //        data:volumes,
+                type:'column',
+                id:'chartVolume',
+                dataGrouping:{enabled:me.view.grouping},
+                animation:{
+                    duration:1000
+                },
+                tooltip: {
+                    valueDecimals: 4
+                },
+                yAxis:1
+            });
+            chartYAxis.push(
+                    {
+                        lineColor:'#AAAAAA',
+                        title:{text:''},
+                        top:100,
+                        height:100,
+                        offset:0,
+                        lineWidth:1,
+                        id:"yaxi2"
+                    }
+            );
+
+        }
+
+
+        me.chart = new Highcharts.StockChart({
+            credits : {
+                enabled : false
+            },
+            chart:{
+                renderTo:me.view.chartContainerName,
+                marginTop:3,
+                animation:true,
+                spacingBottom:0,
+                events: {
+
+                }
+            },
+
+
+          legend: {
+                enabled: true,
+                floating: true,
+                align: 'left',
+                verticalAlign: 'top',
+                y: 0,
+                labelFormat: '<span style="color:{color}">{name}</span>: <b>{point.y:.2f}</b>',
+                borderWidth: 0
+            },
+
+            series:chartSeries,
+            yAxis:chartYAxis,
+            plotOptions: {
+                column: {
+                    zIndex: 2
+                },
+                flags: {
+                    zIndex: 3,
+                    events: {
+                        mouseOver: function(){
+                            this.chart.flagTooltip = true;
+                        },
+                        mouseOut: function(){
+                            this.chart.flagTooltip = false;
+
+                        }
+                    }
+
+                }
+            },
+            rangeSelector:{
+                enabled:false
+            },
+            exporting:{
+                enabled:false
+            },
+            navigator:{
+                // enabled:me.showNavigator,
+                margin:2,
+                series :{
+                    id:'navigatorSeries'
+                }
+            }
+        });
+
+        me.setChartSize(me.chart, me.sizes[0], me.sizes[1]);
+
+    },
+
+    resizeHandler: function (view, width, height, oldWidth, oldHeight) {
+        this.sizes = [width, height - (this.view.showToolbar ? 40 : 0)];
+        if (this.chart) {
+            this.setChartSize(this.chart, width, height - (this.view.showToolbar ? 40 : 0));
+        }
+    },
+    onShowWin: function() {
+        if (this.view.isWindowed) {
+            var w = this.view.up('window'), controller = this;
+            w.dd.addListener('dragend', controller.onWinDragEnd, controller);
+            if (controller.chart && controller.sizes) {
+                controller.setChartSize(controller.chart, controller.sizes[0], controller.sizes[1]);
+            }
+        }
+    },
+
+    onWinDragEnd : function () {
+
+        if (this.chart && this.sizes) {
+            this.setChartSize(this.chart, this.sizes[0], this.sizes[1]);
+        }
+    },
+    onCloseFunc:function () {
+        var view = this.getView();
+        this.isStopped = true;
+        this.view.up('window').un('activate', this.onWindowActivate);
+        if (this.view.isWindowed) {
+            WINDOWSMNG.un('marketgrid_row_change', this.marketgridRowChange, this);
+        }
+     /*   if (this.winManager && this.lineOrderChange) {
+            this.winManager.un('lineorder_change', this.lineOrderChange, this);
+        }*/
+        if (view.up('window') && view.up('window').dd) {
+            view.up('window').dd.removeListener('dragend', this.onWinDragEnd, this);
+        }
+      /*  if (this.winManager && this.newsProcessBinded) {
+            this.winManager.un("symbol_news_changed", this.newsProcessBinded);
+        }
+        this.winManager.un('showDividendInChart_changed', this.showDividendInChartChanged);
+        if (this.dataSubscriber) {
+            this.dataSubscriber.remove(this.dividendConfig);
+        }*/
+    },
+
+    onWindowActivate:function(){
+        var me = this,
+            l = me.lookupReference('lookupSymbol');
+        if (l){
+            l.focus('', 100);
+        }
+    },
+
+    setChart:function(symbol){
+        var me = this;
+        me.view.symbol = symbol;
+        var tab = _.find(me.tabs, {name: me.currentTab.name});
+        if (!me.currentBtnTab){
+            me.currentBtnTab =  me.findTab(tab.name)
+        }
+        tab.name = me.checkNewName(me.view.symbol);
+        tab.symbol = me.view.symbol;
+        me.currentBtnTab.setText(tab.name);
+
+        if (me.chart) {
+            me.getChartData(symbol);
+            var legendOptions = me.chart.legend.options;
+            Highcharts.each(me.chart.legend.allItems, function (item) {
+                item.legendItem.attr({
+                    text: legendOptions.labelFormatter.call(item)
+                });
+            });
+            me.chart.legend.render();
+        }  else {
+            me.tryAddChart();
+        }
+       // me.setDynamic(symbol)
+    },
+
+    lookupSymbolHandler:function (combo, record, eOpts) {
+        if (record.data){
+            this.setChart(record.data.symbol);
+            combo.reset();
+        }
+    },
+
+    marketgridRowChange : function(rowObj, id){
+        var me = this;
+        if (!me.view.up('window') || !me.view.up('window').isVisible()){
+            return;
+        }
+        if (me.currentTab.dynamic)
+            me.setChart(rowObj.record.Symbol);
+        else
+            me.masterSymbol = rowObj.record.Symbol;
+    },
+
+    collapseLookupSymbolHandler: function(combo){
+       // combo.reset();
+    },
+    beforequeryLookupSymbol:function(plan){
+        plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
+        console.log('plan.query '+plan.query);
+
+    },
+
+    clearChart:function(){
+        combo.reset();
+        if (this.chart) {
+            if (this.chart.series[0])
+                this.chart.series[0].setData([]);
+            if (this.chart.series[1])
+                this.chart.series[1].setData([]);
+        }
+
+    }
+});

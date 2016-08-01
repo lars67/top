@@ -1,0 +1,41 @@
+{
+ "general" : {
+  "useSnap": true
+ },
+ "marketgrid":{
+  "questionOnGroupSwitch" : true
+ },
+ "news" : {
+ },
+ "transaction": {
+
+ },
+ "option": {
+
+ },
+ "historyChart" : {
+  "needShowVolume": true
+ },
+ "intradayChart" : {
+  "needShowVolume": true
+ },
+ "fix":{
+  servers:[
+   {
+    name:"Stream",
+    senderCompID:"CRIMEA", //"BOSKO2",
+    targetCompID:"Fats Fast Market",//SERBIA",
+    fixVersion:"FIX.4.4",
+    url:"ws://5.9.55.75:3002"
+   },
+   {
+    name:"Ice",
+    senderCompID:"ICECRIMEA", //"BOSKO2",
+    targetCompID:"Fats Fast Market",//SERBIA",
+    fixVersion:"FIX.4.4",
+    url:"ws://5.9.55.75:3001"
+   }
+  ],
+  markets: ['XVIE']//,'XCOP', 'SMART']
+ }
+}

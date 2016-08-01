@@ -1,0 +1,88 @@
+Ext.define('top.view.transactions.transactions', {
+  extend: 'Ext.grid.Panel',
+  mixins: {
+    basewindow : 'top.mixins.BaseWindow'
+  },
+  requires: [
+    'Ext.layout.container.Fit',
+    'top.view.transactions.transactionsController',
+  ],
+
+  viewModel: {
+  },
+  controller: 'transactions',
+  showToolbar:true,
+  canAddTabs:true,
+  isWindowed:true,
+  listeners: {
+    render: 'renderHandler'
+  },
+
+  initComponent: function() {
+    var me = this;
+    me.mixins.basewindow.setWinConfig({
+      title: STRINGS.get('transactions'),
+      iconCls:'icon-transaction',
+
+      width:550,
+      height:450,
+      animCollapse:false,
+      border:false,
+      layout:'fit',
+      layoutable:true,
+      showLoading:true,
+      needSnapshot:true
+
+
+    });
+
+    Ext.apply(this, {
+      viewConfig: {
+        listeners: {
+          rowdblclick : {scope: me.controller, fn: me.controller.rowDblClick},
+          itemcontextmenu: {scope: me.controller, fn: me.controller.itemContextMenu}
+        }
+    },
+
+      tbar:{
+        hidden: !me.showToolbar,
+        items:[
+          {
+            xtype:'button',
+            text:null,
+            hidden: !me.canAddTabs,
+            iconCls:'icon_add',
+            scale: 'small',
+            tooltip:STRINGS.get('addNewTab'),
+            handler: me.controller.addNewTab,
+            scope: me.controller.anchor,
+            hidden:true
+          },
+
+          {
+
+            xtype: 'segmentedbutton',
+            reference: 'transtabs',
+            items: me.controller.prepareTabs(),
+            listeners: {
+              toggle: me.controller.toggleTransactionsTab,
+              scope:me.controller
+            }
+          },
+          {
+            xtype:'tbfill'
+          },
+
+        ]
+
+      }
+
+    });
+    me.controller.prepareGrid();
+    me.callParent(arguments);
+
+
+
+
+  }
+});

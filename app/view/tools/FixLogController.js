@@ -1,0 +1,205 @@
+Ext.define('top.view.tools.FixLogController', {
+  extend: 'Ext.app.ViewController',
+  alias: 'controller.fixlogcontr',
+  requires: [
+    'Ext.data.StoreManager',
+    'Ext.Action'
+  ],
+  defClientColors: ['#FF1111', '#1abc9c', '#FFa000', '#FFa000'],
+  defServerColors: ['#3498db', '#34aa98', '#FF0000', '00FF00'],
+  clientColors: {},
+  serverColors:{},
+  init: function () {
+    var me = this;
+   /* CONTROLLER.fix.sessions
+    WINDOWSMNG.getFixWSClient().then(
+        function(fixWS){
+          me.fixWS=fixWS;
+          me.fixWS.on('log', me.onLog, me);
+          createStore()
+        },
+        function(err){
+          CONTROLLER.showNotification(err, 'FIX Server', 'Error in connection establishment', 5000)
+        }
+    )*/
+
+    createStore();
+
+    function createStore(){
+      // var mess = ['8=FIX.4.49=8135=A34=149=CITY52=20160621-08:30:36.03956=Fats Fast Market98=0108=60141=Y10=042',
+      //  '8=FIX.4.49=8135=A34=149=CITY52=20160621-08:33:06.05256=Fats Fast Market98=0108=60141=Y10=037',
+      //  '8=FIX.4.49=10035=x34=249=CITY52=20160621-08:56:36.20956=Fats Fast Market100=XVIE263=0320=~XVIE:T-128559=410=084'];
+      var fix = Ext.create('top.service.FixWSClient', {fixServer: SETTINGS.fix.servers[0]});
+
+      var rows =[];
+      fix.outinMessages.forEach(function(m){
+        rows.push(m);
+      });
+      var store = Ext.create('Ext.data.Store', {
+        fields: ['dir', 'sender', 'target', 'type',  'msg'],
+        data:  rows //me.fixWS.outinMessages
+      });
+      me.lookupReference('grid').getView().setStore(store);
+    }
+
+  function getSessionColor(nm) {
+    if(!me.clientColors[nm]){
+      me.clientColors[nm] = me.defClientColors.shift();
+    }
+    return me.clientColors[nm];
+  }
+    function getServerSessionColor(nm) {
+      if(!me.serverColors[nm]){
+        me.serverColors[nm] = me.defServerColors.shift();
+      }
+      return me.serverColors[nm];
+
+    }
+
+    me.senderRenderer = function (val, meta, rec) {
+  if (rec.data.dir == 'out'){
+    meta.style = "background-color:"+getSessionColor(val)+";color:white;text-weight:bold;border-radius:.35em;text-align:center;margin:1px 5px;";
+  } else if(rec.data.dir == 'in') {
+    meta.style = "background-color:"+getServerSessionColor(val)+";color:white;text-weight:bold;border-radius:.35em;text-align:center;margin:1px 5px;";
+  }
+  return val;
+}
+    me.targetRenderer = function (val, meta, rec) {
+      if (rec.data.dir == 'out'){
+        meta.style = "background-color:"+getServerSessionColor(val)+";color:white;text-weight:bold;border-radius:.35em;text-align:center;margin:1px 5px;";
+      } else if(rec.data.dir == 'in') {
+        meta.style = "background-color:"+getSessionColor(val)+";color:white;text-weight:bold;border-radius:.35em;text-align:center;margin:1px 5px;";
+      }
+      return val;
+    }
+  },
+
+  onLog:function(l){
+    this.lookupReference('grid').getView().store.add(l);
+  },
+
+  renderHandler:function(){
+    var me = this;
+    //  me.lookupReference('logList').getStore().useGroups = true;
+
+  },
+  onSelectRow: function(sel, rec, rowId){
+    this.fillDetails(rec.data);
+  },
+  onCloseWin: function(){
+    this.stopped = true;
+    if (this.fixWS){
+      this.fixWS.un('log', this.onLog, this);
+    }
+  },
+
+  fillDetails:function(msgAll){
+    var SOHCHAR = String.fromCharCode(1);
+    var me = this,
+        detailTree = me.lookupReference('detail'),
+        items = { expanded: true, children:[]}
+    if (msgAll.dir == 'in' || msgAll.dir == 'out'){
+
+      items = { expanded: true, children:[
+        { item: 'Header', leaf:false, children:[]},
+        { item: 'Body', leaf:false, children:[],expanded: true}
+      ]
+      };
+
+      var tmsg ={}, ar = msgAll.msg.split(SOHCHAR);
+      ar.forEach(function(a){
+        var pair = a.split('=');
+        if (pair[0]>0){
+          tmsg[pair[0]] = pair[1];
+        }
+      })
+      for(var m in tmsg ){
+        var mm = CONTROLLER.serverFiles.fix.headerFieldMap[m];
+        if(mm) {
+          items.children[0].children.push({item:m+' '+mm._name, tag:m, value: tmsg[m], leaf:true, hicon:null, iconCls:''})
+
+        } else {
+          var mm = CONTROLLER.serverFiles.fix.fieldMap[m];
+          items.children[1].children.push({item:m+' '+ mm ? mm._name : '', tag:m, value: tmsg[m], leaf:true, hicon:null,iconCls:''})
+        }
+      };
+    }
+    detailTree.setRootNode(items);
+
+    /*
+     expanded: true,
+     children: [
+     { text: "child 1", leaf: true },
+     { text: "child 2", expanded: true, children: [
+     { text: "sub child 1", leaf: true },
+     { text: "sub child 2", leaf: true}
+     ] },
+     { text: "child 3", leaf: true }
+     ]
+     */
+  },
+
+  clearLog:function() {
+    this.fixWS.clearLog();
+  },
+
+  sendCmd:function() {
+    var me = this,
+        soc = String.fromCharCode(1),
+        txt =  me.lookupReference('commandText').getValue(),
+        sep = txt.indexOf(soc) > 0 ? soc : txt.indexOf('|') > 0 ? '|' : ' ',
+        tags = txt.split(sep),
+        msg =  {};
+    Ext.each(tags, function(pair){
+      var ar = pair.split('=');
+      msg[ar[0]] = ar[1];
+    })
+    /* var c = me.fixWS.prepareMsg(msg);
+     console.log(c);
+     Ext.Msg.show({
+     title:'Send?',
+     message: 'Send: command?',
+     buttons: Ext.Msg.YESNO,
+     icon: Ext.Msg.QUESTION,
+     fn: function(btn) {
+     if (btn === 'yes') {*/
+    me.fixWS.send(msg);
+    /*    } else {
+     console.log('Cancel pressed');
+     }
+     }
+     });*/
+  },
+  sendCmds:function(){
+    /*
+     8=FIX.4.49=9435=AF34=249=CITY52=20160601-09:19:53.03256=Fats Fast Market100=XPRA584=~XPRA:T-15585=110=254
+     8=FIX.4.49=9435=AF34=349=CITY52=20160601-09:19:53.03356=Fats Fast Market100=XVIE584=~XVIE:T-16585=110=003
+     8=FIX.4.49=10035=AD34=449=CITY52=20160601-09:19:53.03756=Fats Fast Market100=XPRA263=1568=~XPRA:T-19569=110=057
+     8=FIX.4.49=10035=AD34=549=CITY52=20160601-09:19:53.03856=Fats Fast Market100=XVIE263=1568=~XVIE:T-20569=110=053
+     8=FIX.4.49=28335=834=249=Fats Fast Market52=20160601-
+     var me = this, af1 = {'35':'AF', '100':'XPRA', '584':'~XPRA:T-115', '585':1},
+     af2 = {'35':'AF', '100':'XVIE', '584':'~XVIE:T-116', '585':1},
+     ad1 = {'35':'AD', '100':'XPRA', '568':'~XPRA:T-119', '569':1, 263:1},
+     ad2 = {'35':'AD', '100':'XVIE', '568':'~XVIE:T-120', '569':1, 263:1};
+     me.fixWS.send(af1);
+     me.fixWS.send(af2);
+     me.fixWS.send(ad1);
+     me.fixWS.send(ad2);*/
+    //8=FIX.4.49=9935=x34=249=CITY52=20160601-12:05:01.19256=Fats Fast Market100=XVIE263=0320=~XVIE:T-20559=410=232
+    // var cmx = {'35':'x', '100':'XPRA', '263':0,  '559':'4' }
+    //   this.fixWS.securityList(cmx);
+    WINDOWSMNG.getFixWSClient().then(
+        function (fixWS) {
+          fixWS.securityList({'35':'x', '100':'XVIE', '263':0,  '559':'4' });
+          fixWS.securityList({'35':'x', '100':'XNYS', '263':0,  '559':'4' });
+        },
+        function(err){
+          CONTROLLER.showNotification(err, 'FIX Server', 'Error in connection establishment', 5000)
+        }
+    )
+  },
+
+
+
+
+})

@@ -1,0 +1,192 @@
+[
+  {
+    "Name": "NSQ",
+    "CountryCode": "840",
+    "FullName": "Nasdaq",
+    "Provider": "Ctec",
+    "Note": "Nasdaq OMX ordinary market",
+    "CountryName": "United States",
+    "Region": "Americas",
+    "groupId": "16"
+  },
+  {
+    "Name": "DAX",
+    "CountryCode": "276",
+    "FullName": "German Stocks",
+    "Provider": "Ctec",
+    "Note": "Index constituents from the German Dax index. This is made of 30 of the most trades stocks from the Xetra market",
+    "CountryName": "Germany",
+    "Region": "Europe",
+    "groupId": "17"
+  },
+  {
+    "Name": "OSS",
+    "CountryCode": "578",
+    "FullName": "Oslo Stock Exchange",
+    "Provider": "Ctec",
+    "Note": "The Oslo Stock Exchange,  400 stocks. for more information see:  http://www.oslobors.no/",
+    "CountryName": "Norway",
+    "Region": "Europe",
+    "groupId": "18"
+  },
+  {
+    "Name": "PSE",
+    "CountryCode": "250",
+    "FullName": "Paris Stock Exchange",
+    "Provider": "CTEC",
+    "Note": "Paris Stock Exchange, France. Xetra Trading system",
+    "CountryName": "France",
+    "Region": "Europe",
+    "groupId": "20"
+  },
+  {
+    "Name": "MSE",
+    "CountryCode": "724",
+    "FullName": "Madrid. Bolsa",
+    "Provider": "CTEC",
+    "Note": "Bolsa de Madrid (Spanish pronunciation: ['bolsa ?e 'ma??i?]; Madrid Stock Exchange) is the largest and most international of Spa",
+    "CountryName": "Spain",
+    "Region": "Europe",
+    "groupId": "21"
+  },
+  {
+    "Name": "CME",
+    "CountryCode": "840",
+    "FullName": "CME",
+    "Provider": "Ctex",
+    "Note": "E-minis, Chicago Mercantile exchange",
+    "CountryName": "United States",
+    "Region": "Americas",
+    "groupId": "24"
+  },
+  {
+    "Name": "OMXC20",
+    "CountryCode": "208",
+    "FullName": "OMXC20 Consti.",
+    "Provider": "Yahoo",
+    "Note": "",
+    "CountryName": "Denmark",
+    "Region": "Europe",
+    "groupId": "26"
+  },
+  {
+    "Name": "Test",
+    "CountryCode": "0",
+    "FullName": "Testgroup",
+    "Provider": "Ctex",
+    "Note": "This is a test group for developers",
+    "CountryName": "World",
+    "Region": "Other",
+    "groupId": "27"
+  },
+  {
+    "Name": "BIST",
+    "CountryCode": "392",
+    "FullName": "Bist 20",
+    "Provider": "FIX",
+    "Note": "",
+    "CountryName": "Japan",
+    "Region": "Asia",
+    "groupId": "28"
+  },
+  {
+    "Name": "NYSE",
+    "CountryCode": "840",
+    "FullName": "New York Stock Exchange",
+    "Provider": "CTEC",
+    "Note": "Top-100 stocks of Nyse",
+    "CountryName": "United States",
+    "Region": "Americas",
+    "groupId": "30"
+  },
+  {
+    "Name": "FX",
+    "CountryCode": "0",
+    "FullName": "ForexCrosses",
+    "Provider": "Internet",
+    "Note": "All major Forex crosses",
+    "CountryName": "World",
+    "Region": "Other",
+    "groupId": "31"
+  },
+  {
+    "Name": "ISHARE",
+    "CountryCode": "0",
+    "FullName": "Ishares, active.",
+    "Provider": "",
+    "Note": "A potpourri of most acrive Ishares",
+    "CountryName": "World",
+    "Region": "Other",
+    "groupId": "34"
+  },
+  {
+    "Name": "INDEX",
+    "CountryCode": "0",
+    "FullName": "Indexes",
+    "Provider": "Various",
+    "Note": "A collection of world indexes and benchmarks",
+    "CountryName": "World",
+    "Region": "Other",
+    "groupId": "37"
+  },
+  {
+    "Name": "EUREX",
+    "CountryCode": "276",
+    "FullName": "EUREX",
+    "Provider": "",
+    "Note": "",
+    "CountryName": "Germany",
+    "Region": "Europe",
+    "groupId": "38"
+  },
+  {
+    "Name": "Brz",
+    "CountryCode": "76",
+    "FullName": "Brazil stocks",
+    "Provider": "Internet",
+    "Note": "Components of Ibovespa index, Sao Paolo. Brazil",
+    "CountryName": "Brazil",
+    "Region": "Americas",
+    "groupId": "39"
+  },
+  {
+    "Name": "LSE",
+    "CountryCode": "826",
+    "FullName": "London Stock Exchange",
+    "Provider": "",
+    "Note": "FTSE- 100 Constituents",
+    "CountryName": "United Kingdom",
+    "Region": "Europe",
+    "groupId": "42"
+  },
+  {
+    "Name": "Hong Kong",
+    "CountryCode": "344",
+    "FullName": "Hang Seng Constituents",
+    "Provider": "Internet",
+    "Note": "Hang Seng constituents. Approx 50.",
+    "CountryName": "Hong Kong",
+    "Region": "Asia",
+    "groupId": "44"
+  },
+  {
+    "Name": "ETF",
+    "CountryCode": "0",
+    "FullName": "Exchange Traded Funds",
+    "Provider": "",
+    "Note": "A selection of Exchange traded funds from various regions of the world",
+    "CountryName": "World",
+    "Region": "Other",
+    "groupId": "45"
+  },
+  {
+    "Name": "TUR",
+    "CountryCode": "792",
+    "FullName": "Turkey",
+    "Provider": "",
+    "Note": "A selection of Turkish stocks.",
+    "CountryName": "Turkey",
+    "Region": "Asia",
+    "groupId": "46"
+  }
+]

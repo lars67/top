@@ -1,0 +1,6 @@
+{
+    "serverUrl" :  "ws://stream.camerontec.com:20004/",
+    "loginUrl" : "login.json",
+    "clearDB": true,
+    "build" : 20
+}

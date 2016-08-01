@@ -1,0 +1,26 @@
+.top-news .x-grid-item-container table {
+  position: absolute;
+  -webkit-transition: all 1.2s ease-out;
+  -moz-transition: all 1.2s ease-out;
+  -ms-transition: all 1.2s ease-out;
+  transition: all 1.2s ease-out;
+}
+/*
+@for $i from 1 through 100 {
+  $i1: $i - 1;
+  .top-news .x-grid-item-container table:nth-child(#{$i}) {
+    -webkit-transform: translate3d(0, percentage($i1), 0);
+    -moz-transform: translate3d(0, percentage($i1), 0);
+    -ms-transform: translate3d(0, percentage($i1), 0);
+    transform: translate3d(0, percentage($i1), 0);
+  }
+}
+*/
+.top-news div.x-grid-item-container {
+  overflow: visible!important;
+}
+
+.top-news .x-grid-row .x-grid-cell{
+  background-color: transparent;
+}
+

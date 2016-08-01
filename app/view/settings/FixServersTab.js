@@ -1,0 +1,280 @@
+Ext.define('top.view.settings.FixServersTab', {
+    extend: 'Ext.panel.Panel',
+    alias: 'widget.settingsmarketgrid',
+    bodyPadding: 5,
+    border: 0,
+    requires: [
+        'top.view.settings.SettingsHeader',
+        'top.model.FixServerModel'
+    ],
+
+    layout: {
+        type:'vbox',
+        align : 'stretch',
+        pack:'start'
+    },
+
+    initComponent:function () {
+        var me = this,
+            store =  Ext.create('Ext.data.Store', {
+                model:'top.model.FixServerModel',
+                data : SETTINGS.fix.servers
+            }),
+
+            form = Ext.create({
+                xtype:'form',
+                controller:'fixservers',
+                viewModel: {
+                    data : {
+                        name: '',
+                        url: '',
+                        fixVersion: '',
+                        senderCompID:'',
+                        targetCompID:''
+                    }
+                },
+                items : [
+                    {
+                        xtype: 'textfield',
+                        allowBlank: false,
+                        fieldLabel: 'name',
+                        labelWidth: 100,
+                        reference: 'exchange',
+                        flex:1,
+                        bind: {
+                            value: '{name}',
+
+                        }
+                    },
+                    {
+                        xtype: 'textfield',
+                        allowBlank: false,
+                        fieldLabel: 'url',
+                        labelWidth: 100,
+                        reference: 'url',
+                        flex:1,
+                        bind: {
+                            value: '{url}',
+
+                        }
+                    },
+                    {
+                        xtype: 'textfield',
+                        allowBlank: false,
+                        fieldLabel: 'senderCompID',
+                        labelWidth: 100,
+                        reference: 'senderCompID',
+                        flex:1,
+                        bind: {
+                            value: '{senderCompID}',
+
+                        }
+                    },
+                    {
+                        xtype: 'textfield',
+                        allowBlank: false,
+                        fieldLabel: 'targetCompID',
+                        labelWidth: 100,
+                        reference: 'targetCompID',
+                        flex:1,
+                        bind: {
+                            value: '{targetCompID}',
+
+                        }
+                    },
+                    {
+                        xtype: 'textfield',
+                        allowBlank: false,
+                        fieldLabel: 'fixVersion',
+                        labelWidth: 100,
+                        reference: 'fixVersion',
+                        flex:1,
+                        bind: {
+                            value: '{fixVersion}',
+
+                        }
+                    }
+
+
+                ],
+
+
+
+                buttons: [
+                    {
+                        text:'Load Security List',
+                        handler: function() {
+                            //WINDOWSMNG.prepareFixSecurity();
+                        }
+                    },
+                    {xtype:'tbfill'},
+                    {
+                        text:'Back',
+                        handler: function(){
+                            var pnl = this.up('form').up('container').getLayout().setActiveItem(0);
+                        }
+                    },
+                    {
+                        text:'Save',
+                        handler: function(){
+                            var f = this.up('form'),
+                                rec = f.viewModel.get('rec');
+                                rec.set('name',f.viewModel.get('name')),
+                                rec.set('url', f.viewModel.get('url')),
+                                rec.set('fixVersion',f.viewModel.get('fixVersion')),
+                                rec.set('senderCompID',f.viewModel.get('senderCompID')),
+                                rec.set('targetCompID',f.viewModel.get('targetCompID'));
+                            Ext.Msg.show({
+                                title: 'Current fix session will be reopened with new settings now?',
+                                message: 'Continue?',
+                                buttons: Ext.Msg.YESNO,
+                                icon: Ext.Msg.QUESTION,
+                                fn: function (btn) {
+                                    if (btn === 'yes') {
+                                        WINDOWSMNG.getFixWSClient().then(
+                                            function (fixWS) {
+                                                fixWS.reopenSession({fixServer: SETTINGS.fix.servers[0]});
+                                            });
+                                    }
+                                }
+                            });
+                            var pnl = this.up('form').up('container').getLayout().setActiveItem(0);
+                        }
+
+                    }
+                ]
+            });
+
+
+        var panel = Ext.create(
+            {
+                xtype: 'container',
+                layout: 'card',
+                flex: 1,
+                height: '100%',
+
+                items: [
+
+                    {
+                        //region: 'west',
+                        //width: 150,
+                        xtype: 'grid',
+                        resizable: 'true',
+                        store: store,
+                        viewConfig: {
+                            enableTextSelection: true
+                        },
+                        tbar: [
+                            {
+                                xtype: 'tbfill'
+                            },
+                            {
+                                text: 'Get default list',
+                                handler: function () {
+                                    SETTINGS.fix.servers = [].concat(SETTINGS.userSettings.fix.servers);
+                                    store.loadData(SETTINGS.fix.servers);
+                                }
+
+                            },
+                            {
+                                text: 'Add New Server',
+                                handler: function () {
+                                    var pnl = panel.getLayout().setActiveItem(1);
+                                }
+
+                            }
+                        ],
+                        columns: [
+                            {
+                                text: 'Name',
+                                dataIndex: 'name'
+                            },
+                            {
+                                text: 'url',
+                                //  width: 95,
+                                flex: 1,
+                                dataIndex: 'url'
+                            },
+                            {
+                                text: 'fixVersion',
+                                width: 90,
+                                dataIndex: 'fixVersion'
+                            },
+                            {
+                                text: 'senderCompID',
+                                dataIndex: 'senderCompID',
+                                width: 90,
+                                hidden: true
+                            },
+                            {
+                                text: 'targetCompID',
+                                dataIndex: 'targetCompID',
+                                width: 90,
+                                hidden: true
+                            },
+                            {
+                                menuDisabled: true,
+                                sortable: false,
+                                xtype: 'actioncolumn',
+                                width: 70,
+                                items: [
+                                    {
+                                        icon: 'resources/images/edit.png',
+                                        margin: '0 5',
+                                        handler: function (grid, rowIndex, colIndex) {
+                                            var rec = grid.getStore().getAt(rowIndex);
+                                            var f = panel.getLayout().setActiveItem(1);
+                                            f.viewModel.set({
+                                                name: rec.data.name,
+                                                url: rec.data.url,
+                                                fixVersion: rec.data.fixVersion,
+                                                senderCompID:rec.data.senderCompID,
+                                                targetCompID:rec.data.targetCompID,
+                                                rec : rec
+
+                                            })
+
+                                        }
+                                    },
+                                    {
+                                        icon: 'resources/images/delete.png',
+                                        margin: '0 5',
+                                        handler: function (grid, rowIndex, colIndex) {
+                                            var rec = grid.getStore().getAt(rowIndex);
+
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    form]
+
+            } );
+
+        me.items = [
+
+            Ext.create('top.view.settings.SettingsHeader',{
+                data : {
+                    title : STRINGS.get('fixServers')+' ' +  STRINGS.get('settings'),
+                    text :  STRINGS.get('settings.marketgrid.text')
+                },
+            }),
+            panel];
+
+
+        this.callParent(arguments);
+    }
+
+});
+
+Ext.define('top.view.settings.FixServersTabsController', {
+    extend: 'Ext.app.ViewController',
+    alias: 'controller.fixservers',
+    init: function() {
+        console.log('Init');
+        ;
+    }
+
+});
+

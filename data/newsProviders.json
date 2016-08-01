@@ -1,0 +1,642 @@
+[
+    {
+        "Symbol": "DT5",
+        "FullName": "DTN: Treasuries, Most Actives, Gainers, Losers",
+        "NewsSource": "DT5",
+        "CountryName": "United States",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "RTR",
+        "FullName": "RTR",
+        "NewsSource": "http://feeds.reuters.com/reuters/topNews",
+        "CountryName": "United States",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "CWW",
+        "FullName": "CWW",
+        "NewsSource": "http://www.computerworld.dk/rss/all",
+        "CountryName": "Denmark",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "TV2",
+        "FullName": "TV2",
+        "NewsSource": "http://tv2.dk/rss/seneste.xml",
+        "CountryName": "Denmark",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "JP",
+        "FullName": "JP",
+        "NewsSource": "http://jyllands-posten.dk/?service=rssfeed&submode=topnyheder",
+        "CountryName": "Denmark",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "MSNBC",
+        "FullName": "MSNBC",
+        "NewsSource": "http://www.msnbc.com/feeds/latest",
+        "CountryName": "United States",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "Moscow Times",
+        "FullName": "Moscow Times",
+        "NewsSource": "http://www.themoscowtimes.com/rss/top/",
+        "CountryName": "Russian Federation",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "FT",
+        "FullName": "FT",
+        "NewsSource": "http://www.ft.com/rss/world",
+        "CountryName": "United Kingdom",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "Die Zeit",
+        "FullName": "Die Zeit",
+        "NewsSource": "http://newsfeed.zeit.de/index",
+        "CountryName": "Germany",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "TV4",
+        "FullName": "TV4",
+        "NewsSource": "http://www.tv4.se/rss",
+        "CountryName": "Sweden",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "BT",
+        "FullName": "BT",
+        "NewsSource": "http://www.bt.dk/bt/seneste/rss",
+        "CountryName": "Denmark",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "Politiken",
+        "FullName": "Politiken",
+        "NewsSource": "http://politiken.dk/rss/indland.rss",
+        "CountryName": "Denmark",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "NYT Denmark",
+        "FullName": "NYT Denmark",
+        "NewsSource": "http://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml",
+        "CountryName": "Portugal",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "N.Y. Times Bizz.",
+        "FullName": "N.Y. Times Bizz.",
+        "NewsSource": "http://www.nytimes.com/services/xml/rss/nyt/Business.xml",
+        "CountryName": "United States",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "USA Today",
+        "FullName": "USA Today",
+        "NewsSource": "http://rssfeeds.usatoday.com/usatoday-NewsTopStories",
+        "CountryName": "United States",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "Newsweek",
+        "FullName": "Newsweek",
+        "NewsSource": "http://www.newsweek.com/emea-rss",
+        "CountryName": "United States",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "Hegnar",
+        "FullName": "Digi.no",
+        "NewsSource": "http://feeds.allerinternett.no/articles/digi/rss.rss",
+        "CountryName": "Norway",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "Aftonbladet",
+        "FullName": "Aftonbladet",
+        "NewsSource": "http://www.aftonbladet.se/nyheter/rss.xml",
+        "CountryName": "Sweden",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "DN, Nyheter",
+        "FullName": "DN, Nyheter",
+        "NewsSource": "http://www.dn.se/ekonomi/rss/",
+        "CountryName": "Sweden",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "SVD- Topp",
+        "FullName": "SVD-Topp",
+        "NewsSource": "http://www.svd.se/nyheter/nyhetsdygnet/?service=rss",
+        "CountryName": "Sweden",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "SVT",
+        "FullName": "SVT",
+        "NewsSource": "http://www.svt.se/nyheter/rss.xml",
+        "CountryName": "Sweden",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "BBC Business",
+        "FullName": "BBC Business",
+        "NewsSource": "http://feeds.bbci.co.uk/news/business/rss.xml",
+        "CountryName": "United Kingdom",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "CNN Top news",
+        "FullName": "CNN Top news",
+        "NewsSource": "http://rss.cnn.com/rss/edition.rss",
+        "CountryName": "United States",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "CNN Markets",
+        "FullName": "CNN Markets",
+        "NewsSource": "http://rss.cnn.com/rss/money_news_international.rss",
+        "CountryName": "United States",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "Wall Street J.",
+        "FullName": "Wall Street J.",
+        "NewsSource": "http://online.wsj.com/xml/rss/3_7031.xml",
+        "CountryName": "United States",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "Berlingske seneste",
+        "FullName": "Berlingske seneste",
+        "NewsSource": "http://www.b.dk/seneste/rss",
+        "CountryName": "Denmark",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "DR",
+        "FullName": "DR",
+        "NewsSource": "http://www.dr.dk/nyheder/service/feeds/allenyheder",
+        "CountryName": "Denmark",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "Brsen",
+        "FullName": "Boersen",
+        "NewsSource": "http://borsen.dk/rss/",
+        "CountryName": "Denmark",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "JP-Top",
+        "FullName": "JP-Top",
+        "NewsSource": "http://jyllands-posten.dk/?service=rssfeed&mode=top",
+        "CountryName": "Denmark",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "Information",
+        "FullName": "Information",
+        "NewsSource": "http://www.information.dk/feed",
+        "CountryName": "Denmark",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "Forbes",
+        "FullName": "Forbes",
+        "NewsSource": "http://www.forbes.com/markets/feed/",
+        "CountryName": "United States",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "Inc.Com",
+        "FullName": "Inc.Com",
+        "NewsSource": "http://www.inc.com/rss/blog/staff-blog.xml",
+        "CountryName": "United States",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "AD.NL",
+        "FullName": "AD.NL",
+        "NewsSource": "http://www.ad.nl/rss.xml",
+        "CountryName": "Netherlands",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "Telegraaf",
+        "FullName": "Telegraaf",
+        "NewsSource": "http://www.telegraaf.nl/rss/",
+        "CountryName": "Netherlands",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "Volkskrant",
+        "FullName": "Volkskrant",
+        "NewsSource": "http://www.volkskrant.nl/economie/rss.xml",
+        "CountryName": "Netherlands",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "Beurs.nl",
+        "FullName": "Beurs.nl",
+        "NewsSource": "http://www.beurs.nl/rss/nieuws.rss",
+        "CountryName": "Netherlands",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "NU.NL",
+        "FullName": "NU.NL",
+        "NewsSource": "http://www.nu.nl/rss/Algemeen",
+        "CountryName": "Netherlands",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "Elmundo",
+        "FullName": "Elmundo",
+        "NewsSource": "http://estaticos.elmundo.es/elmundo/rss/portada.xml",
+        "CountryName": "Spain",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "Elpais",
+        "FullName": "Elpais",
+        "NewsSource": "http://ep00.epimg.net/rss/elpais/portada.xml",
+        "CountryName": "Spain",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "Le Figaro",
+        "FullName": "Le Figaro",
+        "NewsSource": "http://www.lefigaro.fr/rss/figaro_economie.xml",
+        "CountryName": "France",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "Le Monde",
+        "FullName": "Le Monde",
+        "NewsSource": "http://rss.lemonde.fr/c/205/f/3050/index.rss",
+        "CountryName": "France",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "Liberation",
+        "FullName": "Liberation",
+        "NewsSource": "http://liberation.fr.feedsportal.com/c/32268/fe.ed/rss.liberation.fr/rss/13/",
+        "CountryName": "France",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "Het Volk",
+        "FullName": "Het Volk",
+        "NewsSource": "http://feeds.nieuwsblad.be/economie/home",
+        "CountryName": "Belgium",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "Standaard",
+        "FullName": "Standaard",
+        "NewsSource": "http://www.standaard.be/rss/section/451c8e1e-f9e4-450e-aa1f-341eab6742cc",
+        "CountryName": "Belgium",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "NYSE",
+        "FullName": "NYSE",
+        "NewsSource": "http://markets.nyx.com//content/msa_traderupdates/all/all/rss.xml",
+        "CountryName": "United States",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "Slate",
+        "FullName": "Slate",
+        "NewsSource": "http://feeds.slate.com/slate",
+        "CountryName": "United States",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "EB",
+        "FullName": "Ekstra",
+        "NewsSource": "http://ekstrabladet.dk/rssfeed/all/",
+        "CountryName": "Denmark",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "PA",
+        "FullName": "Pravda",
+        "NewsSource": "http://www.pravda.ru/export.xml",
+        "CountryName": "Russian Federation",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "GZ",
+        "FullName": "Gazeta",
+        "NewsSource": "http://gazeta.ua/rss",
+        "CountryName": "Russian Federation",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "LL",
+        "FullName": "Le Local",
+        "NewsSource": "http://www.thelocal.ch/feeds/rss.php",
+        "CountryName": "World",
+        "Region": "Other",
+        "Active": false
+    },
+    {
+        "Symbol": "KZ",
+        "FullName": "Krone Zeitung",
+        "NewsSource": "http://www.krone.at/Nachrichten/rss.html",
+        "CountryName": "Austria",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "20M",
+        "FullName": "20 Minutes",
+        "NewsSource": "http://www.20min.ch/rss/rss.tmpl?type=channel&get=1",
+        "CountryName": "World",
+        "Region": "Other",
+        "Active": false
+    },
+    {
+        "Symbol": "TS",
+        "FullName": "The Star",
+        "NewsSource": "http://www.thestar.com/feeds.articles.news.rss",
+        "CountryName": "Canada",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "JDM",
+        "FullName": "Journal de Montreal",
+        "NewsSource": "http://www.journaldemontreal.com/actualite/rss.xml",
+        "CountryName": "Canada",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "SZ",
+        "FullName": "Suddeutscher Z.",
+        "NewsSource": "http://rss.sueddeutsche.de/rss/Wirtschaft",
+        "CountryName": "Germany",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "FAZ",
+        "FullName": "Faz.net",
+        "NewsSource": "http://www.faz.net/rss/aktuell/wirtschaft/",
+        "CountryName": "Germany",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "WLT",
+        "FullName": "Die Welt",
+        "NewsSource": "http://www.welt.de/?service=Rss",
+        "CountryName": "Germany",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "HBT",
+        "FullName": "Handelsblatt",
+        "NewsSource": "http://www.handelsblatt.com/contentexport/feed/wirtschaft",
+        "CountryName": "Germany",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "SRN",
+        "FullName": "Stern",
+        "NewsSource": "http://www.stern.de/feed/standard/all/",
+        "CountryName": "Germany",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "VA",
+        "FullName": "Veckans affarer",
+        "NewsSource": "http://www.va.se/rss/",
+        "CountryName": "Sweden",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "NT",
+        "FullName": "Ny Teknis",
+        "NewsSource": "http://www.nyteknik.se/?service=rss",
+        "CountryName": "Sweden",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "SVD",
+        "FullName": "Svenska Dagbladet",
+        "NewsSource": "http://www.svd.se/?service=rss",
+        "CountryName": "Sweden",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "SSN",
+        "FullName": "Sydsvenskan",
+        "NewsSource": "http://www.sydsvenskan.se/rss.xml?",
+        "CountryName": "Sweden",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "PL",
+        "FullName": "News Poland",
+        "NewsSource": "http://www.thenews.pl/Rss/4037dfd5-ca74-4b16-b945-d74dc2c603d7",
+        "CountryName": "Poland",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "3Sat",
+        "FullName": "#sat",
+        "NewsSource": "http://www.3sat.de/rss/article.xml",
+        "CountryName": "Germany",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "HSUN",
+        "FullName": "Herald Sun",
+        "NewsSource": "http://feeds.news.com.au/heraldsun/rss/heraldsun_news_topstories_2803.xml",
+        "CountryName": "Australia",
+        "Region": "Oceania",
+        "Active": false
+    },
+    {
+        "Symbol": "SS",
+        "FullName": "Straight Times",
+        "NewsSource": "http://straitstimes.com.feedsportal.com/c/32792/f/640962/index.rss",
+        "CountryName": "World",
+        "Region": "Other",
+        "Active": false
+    },
+    {
+        "Symbol": "CNBC-TOP",
+        "FullName": "CNBC Top news",
+        "NewsSource": "http://www.cnbc.com/id/100003114/device/rss/rss.html",
+        "CountryName": "United States",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "Cbr",
+        "FullName": "Correio Braziliense",
+        "NewsSource": "http://www.correiobraziliense.com.br/rss/noticia/brasil/rss.xml",
+        "CountryName": "Brazil",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "EM",
+        "FullName": "Estato de Minas",
+        "NewsSource": "http://www.em.com.br/rss/noticia/economia/rss.xml",
+        "CountryName": "Brazil",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "Folha",
+        "FullName": "Folha de S. Paulp",
+        "NewsSource": "http://feeds.folha.uol.com.br/mercado/rss091.xml",
+        "CountryName": "Brazil",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "Valor",
+        "FullName": "Valor Economico",
+        "NewsSource": "http://www.valor.com.br/financas/rss",
+        "CountryName": "Brazil",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "Rio",
+        "FullName": "The Rio Times",
+        "NewsSource": "http://feeds.feedburner.com/TheRioTimes",
+        "CountryName": "Brazil",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "Dia",
+        "FullName": "El Dia",
+        "NewsSource": "http://www.eldia.com/.rss",
+        "CountryName": "World",
+        "Region": "Other",
+        "Active": false
+    },
+    {
+        "Symbol": "BAH",
+        "FullName": "Buenos Aires Herald",
+        "NewsSource": "http://www.buenosairesherald.com/articles/rss.aspx",
+        "CountryName": "World",
+        "Region": "Other",
+        "Active": false
+    },
+    {
+        "Symbol": "Lito",
+        "FullName": "El Litoral",
+        "NewsSource": "http://www.ellitoral.com/rss/um.xml",
+        "CountryName": "World",
+        "Region": "Other",
+        "Active": false
+    },
+    {
+        "Symbol": "Ult",
+        "FullName": "Ultimas Noticias",
+        "NewsSource": "http://www.ultimasnoticias.com.ve/cmspages/rss/un/actualidad.aspx",
+        "CountryName": "Brazil",
+        "Region": "Americas",
+        "Active": false
+    },
+    {
+        "Symbol": "Brt",
+        "FullName": "Breakit",
+        "NewsSource": "http://breakit.se/feed/artiklar",
+        "CountryName": "Sweden",
+        "Region": "Europe",
+        "Active": true
+    },
+    {
+        "Symbol": "GRN",
+        "FullName": "Guardian",
+        "NewsSource": "http://www.theguardian.com/uk/rss",
+        "CountryName": "United Kingdom",
+        "Region": "Europe",
+        "Active": false
+    },
+    {
+        "Symbol": "TimesOfIndia",
+        "FullName": "TimesOfIndia",
+        "NewsSource": "http://dynamic.feedsportal.com/pf/555218/http://toi.timesofindia.indiatimes.com/rssfeedstopstories.cms",
+        "CountryName": "World",
+        "Region": "Other",
+        "Active": false
+    }
+]

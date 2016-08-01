@@ -1,0 +1,111 @@
+Ext.define('top.service.Settings', {
+
+    statics:{
+        changed: false
+    },
+    constructor:function (config) {
+        Ext.apply(this, config || {});
+        var settings = localStorage['top_settings'];
+        if (settings) {
+            Ext.apply(this, settings);
+        }
+
+        return this;
+    },
+
+
+    init: function(callback) {
+        var me = this, settings = {};
+
+        $(window).on('beforeunload', function(event) {
+            me.saveSettings();
+        });
+
+        me.load(me.dataPath +'/settings.json', true).then(
+            function (serverSettings) {
+                me.build = serverSettings.build;
+                Ext.apply(me, serverSettings);
+                callback()
+
+            },
+            function (error) {
+                // Do something on failure.
+            });
+    },
+
+    loadUserSettings: function(callback) {
+        var me = this;
+        me.load(me.appendBuildNumber(me.dataPath +'/settings-user.json')).then(
+            function (settings) {
+                Ext.apply(me, settings);
+                me.userSettings = settings;
+            },
+            function (error) {
+                // Do something on failure.
+            }).
+            always(function () {
+
+                var lsettings = localStorage['top_settings_'+ user_login];
+                if (lsettings) {
+                    var user_settings =  JSON.parse(lsettings);
+                    Ext.apply(me, user_settings);
+                    if (!me.fix.markets){
+                        me.fix.markets = [].concat(me.userSettings.fix.markets);
+                    }
+                } else {
+                    top.service.Settings.changed = true;
+                }
+
+                callback();
+            });
+
+    },
+
+    appendBuildNumber : function(url) {
+        if (url.indexOf("?") > 0) {
+            return url + "&topbld="+ this.build;
+        } else {
+            return url + "?topbld="+ this.build;
+        }
+    },
+
+    load: function(url, disableCaching){
+        var deferred = new Ext.Deferred();
+        Ext.Ajax.request({
+            url:url,
+            method:'GET',
+            scope:this, //the scope in which to execute the callbacks
+            disableCaching:!!disableCaching,
+            success:function (response) {
+                var values = Ext.decode(response.responseText);
+                deferred.resolve(values);
+            },
+            failure:function (response, opts) {
+                deferred.reject("Error loading Defaults.");
+            }
+
+        });
+        return deferred.promise;
+    },
+
+    save: function(value, name, parent){
+        top.service.Settings.changed = true;
+        if (parent) {
+            SETTINGS[parent][name] = value;
+        } else {
+            SETTINGS[name] = value;
+        }
+    },
+
+    saveSettings: function(){
+        if (top.service.Settings.changed) {
+            var obj = {};
+           Ext.iterate(this.userSettings, function(key, value) {
+               obj[key] = SETTINGS[key];
+           });
+            localStorage['top_settings_'+ user_login] = JSON.stringify(obj);
+        }
+    }
+
+
+});

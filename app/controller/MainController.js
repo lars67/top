@@ -1,0 +1,274 @@
+Ext.define('top.controller.MainController', {
+    extend: 'Ext.app.Controller',
+    requires: [
+        'Ext.data.Session',
+        'Ext.util.Cookies',
+        'top.service.DB',
+        'top.service.Login',
+        'top.service.Settings',
+        'top.service.Strings',
+        'top.tools.WindowsMng',
+        'top.view.login.Login',
+        'top.view.main.Main',
+        'top.service.Cache',
+        'top.ux.window.Notification',
+        'top.service.SymbolSector',
+        'top.service.fix.Controller'
+    ],
+
+    config: {
+        listen:{
+            controller: {
+                '*': {
+                    login: 'onLogin',
+                }
+
+
+            }
+        },
+        refs: [{
+            ref: 'login',
+            selector: 'login'
+        }]
+    },
+    onLaunch: function () {
+        console.log('$$$onLaunch');
+
+    },
+
+    showView : function(cls) {
+        console.log('showView '+cls);
+        var viewport = Ext.ComponentQuery.query('viewport')[0];
+        viewport.removeAll();
+
+        var view = Ext.create(cls);//'Radarlite.view.main.Main');
+        viewport.add(view);
+
+        var loadingParent = Ext.get('loading-parent');
+        if (loadingParent){
+            loadingParent.fadeOut({callback: function(){
+                loadingParent.destroy();
+            }});
+        }
+    },
+
+
+    init: function(application) {
+        var isNotApp = !!this.controlInitialized;
+        console.log('$$$Main init()');
+
+            var me = this, session = this.session = new Ext.data.Session();
+            var user_name = decodeURI(Ext.util.Cookies.get("user_name"));
+            var user_login = decodeURI(Ext.util.Cookies.get("user_login"));
+            var user_pwd = decodeURI(Ext.util.Cookies.get("user_pwd"));
+            me.isNotApp = isNotApp;
+            me.dataPath = me.dataPath || 'data';
+            me.resourcePath = me.resourcePath || '';
+            me.wsname = 'top_' + user_login || 'noname';
+            SETTINGS = Ext.create('top.service.Settings', {wsname: me.wsname, dataPath: me.dataPath});
+        Ext.StoreManager.add('top.store.YahooLookupStore', Ext.create('top.store.YahooLookupStore'));
+        window.YAHOO = {util:{ScriptNodeDataSource:{}}};
+        //YAHOO.util.ScriptNodeDataSource.callbacks
+        window.YAHOO.util.ScriptNodeDataSource['callbacks'] = function(){
+            var store = Ext.getStore('top.store.YahooLookupStore');
+            if (Ext.data.JsonP['callback' +(store.recCount+1)]) {
+                Ext.data.JsonP['callback' + (store.recCount + 1)].apply(this, arguments);
+            }
+        };
+        window.CONTROLLER = me;
+        SETTINGS.init(function () {
+
+                DB = Ext.create('top.service.DB', {
+                    callback: function (needReBuild) {
+                        if (needReBuild || (SETTINGS.clearDB && localStorage['clearTOPDBbuild'] != SETTINGS.build)) {
+                            localStorage['clearTOPDBbuild'] = SETTINGS.build;
+                            DB.deleteDB().then(function(){
+                                location.reload();
+                            });
+                        }
+                        me.serverFiles = Ext.create('top.service.ServerFiles');
+                        console.log('me.serverFiles.fillDB');
+                        me.serverFiles.fillDB();
+
+                        me.serverFiles.on('filled', function(){
+                            console.log('me.serverFiles.fillDB filled me.loginStarted='+me.loginStarted);
+                            if (!me.loginStarted && !!window.user_login){
+                                me.onLogin("OK");
+                                me.loginStarted = true;
+                            }
+                        });
+                        top.service.SymbolSector.load();
+                        me.cache =  Ext.create('top.service.Cache');
+
+
+                    }
+                });
+                STRINGS = me.strings = Ext.create('top.service.Strings', {
+                    wsname: me.wsname, callback: function () {
+                        if (isNotApp) {
+                            me.controlInitialized(); //not app
+
+                        } else {
+                            me.loginService = Ext.create('top.service.Login', {url: SETTINGS.loginUrl});
+                            if (user_name === undefined || user_name === 'null' || user_name == null || user_name.length <= 0 || !user_pwd) {
+                                    me.showView('top.view.login.Login');
+                            } else {
+                                console.log('loginService.login',user_login, user_pwd);
+                                me.loginService.login(user_login, user_pwd).then(
+                                    function (result) {
+                                        // Do something with result.
+                                        //me.dataHolder = Ext.create('Radarlite.DataHolder', {serverService:me.serverService});
+                                        //console.log("$$$Main onLounch user_name="+user_name + " user_login"+user_login);
+                                        //if (window.themeRL || Ext.manifest.theme) { //if themeRL is not set - use from app.json
+                                        //    Ext.Loader.loadScript("highstock/themes/"+(window.themeRL || Ext.manifest.theme)+".js");
+                                        //}
+                                       console.log("logined as -> " + user_name);
+                                        window.user_login = user_login;
+                                        window.user_name = user_name;
+                                        if (me.serverFiles && me.serverFiles.filled){
+                                            me.loginStarted = true;
+                                            me.onLogin("OK");
+                                        } else{
+
+                                        }
+
+
+                                    },
+                                    function (error) {
+                                        // Do something on failure.
+                                        me.showView('top.view.login.Login');
+                                    });
+                            }
+                        }
+
+                    }
+                })
+            })
+
+    },
+
+
+
+    showView : function(cls) {
+        console.log('showView '+cls);
+        var viewport = Ext.ComponentQuery.query('viewport')[0];
+        viewport.removeAll();
+
+        var view = Ext.create(cls);
+        viewport.add(view);
+
+        var loadingParent = Ext.get('loading-parent');
+        if (loadingParent){
+            loadingParent.fadeOut({callback: function(){
+                loadingParent.destroy();
+            }});
+        }
+    },
+
+    onLogin : function(res) {
+        var me = this;
+        console.log("startAPP!!!");
+        me.wsname = 'top_' + user_login;
+        SETTINGS.loadUserSettings(function() {
+
+            me.fix = Ext.create('top.service.fix.Controller');
+            me.fix.init();
+            WINDOWSMNG = me.windowsMng = Ext.create('top.tools.WindowsMng', {wsname: me.wsname});
+            me.showView('top.view.main.Main');
+            /*var urlLocaleExt = Ext.util.Format.format("/locales/ext-locale-{0}.js", localStorage['rl_' + window.user_login + '_language'] || 'en');
+             Ext.Loader.loadScript({
+             url: urlLocaleExt,
+             //onLoad: this.onSuccess,
+             //onError: this.onFailure,
+             scope: this
+             }
+             );*/
+        });
+    },
+       /* function loadGroup() {
+            var gr = underlyingsGroups[groupInd];
+            WINDOWSMNG.serverService.sendCommand("LOAD_UNDERLYING_GROUP_CONTENT", {GroupId:gr.PKid},
+                {decode:true, one:true, handler: function(ar){
+                    Ext.each(ar, function(a, index) {
+                        undf.push(a.UnderlyingId);
+                    });
+                    groupInd++;
+                    if (groupInd < underlyingsGroups.length) {
+                        setTimeout(function(){
+                            loadGroup();
+                        }, 10);
+                    } else {
+                        var rez =  _.reject(me.dataHolder.underlyings, function(u) {
+                            return undf.indexOf(u.PKid) < 0;
+                        });
+                        me.dataHolder.underlyings = rez;
+                    }
+
+                }
+                });
+
+        }
+
+        function filterByAllowedGroups(allowedGroups) {
+            //need filter by underlying
+            WINDOWSMNG.serverService.sendCommand("LOAD_UNDERLYING_GROUPS", null,
+                {decode:true, one:true, handler: function(data){
+                    underlyingsGroups =  _.filter(data, function(g){
+                        return allowedGroups.indexOf(g.FullName) >=0  || allowedGroups.indexOf(g.PKid) >= 0;
+                    })
+                    groupInd = 0;
+                    loadGroup()
+
+                }
+                });
+
+        }*/
+
+
+
+
+    onOrderResult : function(data) {
+        var txt= data.isDelete ? 'canceled' : 'sent',
+            ctx = data.result ? 'Order was ' + txt + ' successfully ' : data.msg;
+        if (!data.srcImg){
+            data.srcImg = '<image src="resources/images/camerontec140x40.png" style="display:block;margin:auto;"/>';
+        }
+        this.showNotification(data, data.isNew? 'New order' : 'Update' ,"<div>" + data.srcImg + "<br>" + ctx + "</div>");
+    },
+
+    showNotification:function(o, t,ctx, delay){
+        Ext.create('top.ux.window.Notification', {
+            title: t,
+            position: 'br',
+            iconCls: 'ux-notification-icon-information',
+            autoCloseDelay: delay || 3500,
+            paddingY : 30,
+            spacing: 30,
+            html: ctx,
+            listeners: {
+                'beforerender': function(){
+                    /*if (WINDOWSMNG.soundConfirmation) {
+                     var sound = document.getElementById('rlBeep');
+                     sound.currentTime = 0;
+                     sound.play();
+                     }*/
+                }
+            }
+        }).show();
+
+    },
+
+    alert: function(title, xml) {
+        var cmd = $(xml).children(0),
+            status = cmd.attr("_Status"),
+            msg = cmd.attr("_Msg");
+        if (status !== "0") {
+            Ext.MessageBox.alert(title, msg);
+        }
+        return status === "0";
+    }
+
+
+
+
+});

@@ -1,0 +1,846 @@
+/**
+ * Created by Victor on 12.07.2015.
+ */
+Ext.define('top.view.marketgrid.MarketGridController', {
+    extend: 'Ext.app.ViewController',
+    alias: 'controller.marketgrid',
+    requires: [
+        'Ext.data.StoreManager',
+        'Ext.util.TaskManager',
+        'Ext.Action',
+        'top.model.YahooSymbolsModel',
+        'top.tools.DataSource',
+        'top.view.marketgrid.StockSymbols'
+    ],
+    statics : {
+        tabCounter:0,
+    },
+    mixins: {
+        tabhelper : 'top.mixins.TabHelper'
+    },
+    config: {
+        listen: {
+            controller: {
+                '*': {
+                    dragOut: 'onDragOut',
+                    ongetsnapshot: function(){
+                        this.storeTab();
+                    }
+                }
+            }
+        }
+    },
+    cleared:true,
+    tabsName:'gridtabs',
+    /**
+     * Called when the view is created
+     */
+    init: function() {
+        var me = this;
+
+        me.mixins.tabhelper.init(me);
+        //if (this.view.symbols) {
+        //    Ext.Function.defer(function () {
+       //         me.startUpdates.call(me);
+       //     }, 500);
+
+       // }*/
+
+       /* var dj = Ext.create('top.service.DowJones'),
+            //    exchDisp= 'NYSE', symbol = 'SAN';
+           exchDisp= 'PCX', symbol = 'QID';
+        var datas = [{exchDisp:'PCX', symbol:'QID'},
+            {exchDisp:'NMS', symbol:'AAON'},
+            {exchDisp:'PCX', symbol:'HACK'},
+            {exchDisp:'NMS', symbol:'LOGI'},
+            {exchDisp:'PNK', symbol:'QASP'},
+            {exchDisp:'ASX', symbol:'QAN.AX'},
+        ];
+        Ext.each(datas, function(d){
+        dj.lookup(d.symbol).then(
+          function(rez){
+              console.log("dj=%j",rez)
+             var cObj =  _.find(rez, function(r){
+                 return r.ticker==symbol && (r.exchange == d.exchDisp || r.exchange.split(":").pop().replace(/^\s+|\s+$/g, "").indexOf(d.exchDisp) >= 0);
+              });
+              if (!cObj && rez.length>0) {
+                  console.log('set [0]');
+                  cObj = rez[0];
+              }
+              console.log(d.symbol+'->'+cObj.country);
+
+          },
+            function(err){
+            console.log(err);
+            }
+        );
+        });*/
+
+        me.hasSecurity = function(rec){
+            var canOpen = !!rec.data.security;
+            if (!canOpen) {
+                var symbolExchanges = CONTROLLER.fix.getSecurity(rec.data.Symbol);
+                canOpen = symbolExchanges.length > 0;
+            }
+            return canOpen;
+        }
+
+        me.gridContextMenu = Ext.create('Ext.menu.Menu', {
+            items:[
+                Ext.create('Ext.Action', {
+                    iconCls:'icon-intraday-chart',
+                    text:STRINGS.get('intradayChart'),
+                    handler:function (widget, event) {
+                        WINDOWSMNG.createWindow('top.view.intradaychart.IntradayChart', {symbol:me.contextViewRecord.data.Symbol, dynamic:true });
+                    }
+                }),
+                Ext.create('Ext.Action', {
+                    iconCls:'icon-history-chart',
+                    text:STRINGS.get('historyChart'),
+                    handler:function (widget, event) {
+                        WINDOWSMNG.createWindow('top.view.historychart.HistoryChart', {symbol:me.contextViewRecord.data.Symbol, dynamic:true });
+                    }
+                }),
+                Ext.create('Ext.Action', {
+                    iconCls:'icon-news',
+                    text:STRINGS.get('news'),
+                    handler:function (widget, event) {
+                        WINDOWSMNG.createWindow('top.view.news.News', {symbol:me.contextViewRecord.data.Symbol, dynamic:true });
+                    }
+                }),
+                Ext.create('Ext.Action', {
+                    iconCls:'icon-order_depth',
+                    text:STRINGS.get('depth'),
+                    handler:function (widget, event) {
+                        if (me.hasSecurity(me.contextViewRecord)) {
+                            WINDOWSMNG.createWindow('top.view.depth.depth', {record:me.contextViewRecord.data, dynamic:true });
+                        }
+                    }
+                }),
+
+                '-',
+                Ext.create('Ext.Action', {
+                    iconCls:'icon-order',
+                    text:STRINGS.get('order'),
+                    handler:function (widget, event) {
+                        if (me.hasSecurity(me.contextViewRecord)) {
+                            WINDOWSMNG.createWindow('top.view.order.orderWin',
+                                {
+                                    symbol: me.contextViewRecord.data.Symbol, record: me.contextViewRecord.data,
+                                    priceColumnName: me.contextRecordColumnName
+                                });
+                        } else {
+                            Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
+                        }
+                    }
+                }),
+                '-',
+                Ext.create('Ext.Action', {
+                    iconCls:'icon-remove-symbol',
+                    text:STRINGS.get('removeSymbol'),
+                    handler:function (widget, event) {
+                        me.getView().down('grid').store.remove(me.contextViewRecord);
+                        //me.removePrice(me.contextViewRecord.data);
+                    }
+
+                })
+
+            ]
+
+        });
+        if ( me.lookupReference('lookupSymbol')) {
+            me.lookupReference('lookupSymbol').getStore().useGroups = true;
+            Ext.defer(function(){
+                me.lookupReference('lookupSymbol').focus();
+                if (me.view && me.view.up('window')){
+                    me.view.up('window').on('activate', me.onWindowActivate, me);
+                }
+            }, 1000);
+        }
+
+},
+
+    cellContextMenuHandler : function(view, record, item, index, e) {
+        var me = this;
+        e.stopEvent();
+        if (me.isWindowed===false) return;
+        //me.contextRecord = record.data;
+        me.contextViewRecord = record;
+        me.gridContextMenu.showAt(e.getXY());
+        return false;
+    },
+
+    setUrl:function(symbols, newTab){
+        var me = this;
+        if (symbols) {
+            if (me.view.symbols && SETTINGS.marketgrid.questionOnGroupSwitch) {
+                Ext.MessageBox.show({
+                    title: 'Current tab is not empty',
+                    msg: 'Would you like:',
+                    modal:true,
+                    buttons: Ext.MessageBox.YESNOCANCEL,
+                    buttonText: {
+                        yes: "Override",
+                        no: "Append"
+                    },
+                    scope: this,
+                    fn: function (choice) {
+                        if (choice == 'yes') {
+                            me.clear();
+                            me.view.symbols = symbols;
+                        } else if (choice == 'no') {
+                            me.view.symbols += '+'+symbols;
+                        } else {
+                            return;
+                        }
+                        me.storeTab();
+                        me.setUrl();
+                    }
+                });
+
+               return;
+            } else {
+                me.clear();
+                me.view.symbols = symbols;
+                me.storeTab();
+                me.setUrl();
+            }
+            return;
+        }
+        if (me.cleared && !!me.view.symbols) me.view.setLoading(true);
+        if (me.ds){
+            if (me.view.symbols || me.view.fixSymbols.length > 0) {
+                if (me.view.symbols) {
+                    me.ds.setUrl("select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s=" + encodeURI(me.view.symbols) + "&f=snxt1d1l1c1p2vhgbaoprj1jkdec4&e=.csv'");
+                }
+                me.ds.resume(me.view.symbols, me.view.fixSymbols);
+            } else {
+                me.ds.stop();
+            }
+        } else {
+            me.startUpdates();
+        }
+
+    },
+
+    setTab:function(tab) {
+
+        function clearFirstPlus(s){
+            if (typeof s == 'undefined') {
+                s = '';
+            }
+            if(s.charAt(0) === "+") {
+                s = s.substr(1);
+            }
+            return s;
+        }
+        var me = this;
+        //tab - can be number - index in the me.tabs or
+        if (typeof tab == 'string') {
+            tab = _.findIndex(me.tabs, {name: tab});
+        }
+        if (me.currentTab) {
+            me.currentTab.symbols =  clearFirstPlus(me.needReSetViewSymbols ? me.setViewSymbols() : me.view.symbols);
+            me.currentTab.fixSymbols = me.view.fixSymbols || [];
+        }
+        me.clear();
+        me.currentTab = me.tabs[tab];
+
+        me.view.symbols = clearFirstPlus(me.currentTab.symbols);
+        me.view.fixSymbols = me.currentTab.fixSymbols || [];
+        me.lookupReference('btnDynamic').setPressed(!!me.currentTab.dynamic);
+
+        me.setUrl();
+    },
+
+    storeTab: function(){
+        var me = this;
+        if (me.currentTab) {
+            me.currentTab.symbols = me.needReSetViewSymbols ? me.setViewSymbols() : me.view.symbols;
+            if (me.lookupReference('btnDynamic')) {
+                me.currentTab.dynamic =  me.lookupReference('btnDynamic').pressed;
+            }
+            me.currentTab.fixSymbols =  me.view.fixSymbols;
+        }
+    },
+
+    clear:function() {
+        if (this.ds) {
+            this.storeTab();
+            this.view.symbols = "";
+            this.view.fixSymbols = [];
+            this.ds.stop();
+            this.getView().down('grid').store.loadData([])
+            this.cleared = true;
+        }
+
+    },
+    yahooTags:{Symbol: 's', Name: 'n', 	StockExchange: 'x',
+        LastTradeTime: 't1', LastTradeDate: 'd1', LastTradePrice:'l1', Change:'c1', ChangePercent: 'p2',
+        Volume: 'v', DaysHigh: 'h', ExDividendDate :'q', Bid: 'b', Ask:'a', Open:'o', PreviousClose:'p',
+        Ratio: 'r', MarketCapitalization:'j1',WeekLow:'j',WeekHigh:'k', Dividend:'d', Earnings: 'e', Currency:'c4'
+    },
+
+    getArrowCss:function(delta, ani) {
+
+        if (delta == 0)
+            return 'market-grid-cell-blank';
+        else if (delta < 0) {
+            return 'market-grid-cell-arrow-down' + (ani ? ' market-grid-cell-down' : '');
+        } else {
+            return 'market-grid-cell-arrow-up' + (ani ? ' market-grid-cell-up' : '');
+        }
+    },
+
+    symbolRenderer: function (val, meta, rec) {
+         if (!!rec.data.country){
+             return Ext.String.format('<span style="background:url('+CONTROLLER.resourcePath+'/Images/Flags/16x16/{1}.png) left center no-repeat;padding-left: 18px;">{0}</span>', val, rec.data.country.replace(" ", "-"));
+         } else {
+             return Ext.String.format('<span style="padding-left: 18px;">{0}</span>', val);
+         }
+    },
+
+    prepareGridColumns : function() {
+        var me = this, names=[];
+         me.floatFields = [];
+
+        function isHidden(nm,ind) {
+            if (me.view.columns) {
+                if (_.isObject(me.view.columns[0])) {
+                    return ind < me.view.columns.length  ? me.view.columns[ind].hidden : true;
+                } else {
+                    return  me.view.columns.indexOf(nm) < 0
+                }
+            } else {
+                return ['Symbol', 'Name', 'Sector', 'Volume', 'Bid', 'Ask', 'Open', 'Close', 'Change', 'ChangePercent','WeekLow', 'WeekHigh', 'Dividend'].indexOf(nm) < 0
+            }
+        }
+        function getRenderer(nm) {
+            var fun =   function (value, metaData, record, row, col, store) {
+                var delta = 'delta_' +  nm,
+                    ani = true ;// !!record.data.hasOwnProperty("_"+delta);
+                delta = record.data.hasOwnProperty(delta) ? (record.data[delta] || 0 ): 0;
+                metaData.tdCls = me.getArrowCss(delta, ani);
+                if(ani && delta !=0){
+                    console.log("-> "+nm + " delta= "+delta +" "+metaData.tdCls);
+
+                }
+                return value ? parseFloat(value) : '';//).toFixed(2);
+            };
+            return fun;
+
+        }
+        var columns = [];
+        var fields = Ext.ClassManager.get('top.model.YahooSymbolsModel').getFields();
+        for (var j = 0; j < fields.length; j++) {
+            var nm = fields[j].name,
+                col = {
+                    text:nm,//Radarlite.Util.getColumnText(nm, 'marketColumns'),
+                    dataIndex:nm,
+                    hidden:isHidden(nm, j),
+                    type:fields[j].type
+                };
+            names.push(nm);
+            if (fields[j].type == "float"){
+                col.renderer = getRenderer(nm);
+                me.floatFields.push(nm);
+            } else if (nm == "Symbol") {
+                col.renderer = me.symbolRenderer;
+            }
+            columns.push(col);
+        };
+        // if(me.getViewModel().getStore('Symbols')) {
+        //    me.getViewModel().getStore('Symbols').load();
+        // }
+        return columns;
+
+    },
+
+
+    lookupSymbolHandler:function (combo, record, eOpts) {
+        if (record.data){
+
+            var model = this.getViewModel(),
+                symbols = this.view.symbols,
+                symbol = record.data.symbol,
+                gridStore = this.getView().down('grid').store;
+            if (record.data.group){
+                var r = CONTROLLER.serverFiles.getData('groupItems', 'groupId', record.data.group);
+                if (r && r.symbols) {
+                    this.setUrl(r.symbols);//, Ext.getCmp('openInNewTab').getValue());
+                } else if (!r || !r.symbols) {
+                    Ext.MessageBox.show('Group is empty');
+                }
+            } else {
+                if (record.data.security) {//it is FIX
+
+/*                    Ratio
+                    Sector
+                    SecurityId
+                    SecurityIdSource
+                    StockExchange
+                    Symbol
+                    Volume
+                    WeekHigh
+                    WeekLow
+                    country*/
+             //15 :"USD" 22:"4" 48:"MT02121114456" 55:"MSFT" 106:"" 107:"Microsoft Corporation" 423:"2" 561:"100" 562:1" 574:"2" 1151:"Nasdaq"
+
+                    // this.view.symbols = symbols;
+                    var mapToYahoo = {
+                        15: 'Currency',
+                            22: 'SecurityIdSource',
+                            48: 'SecurityId',
+                            55: 'Symbol',
+                            106: 'Issuer',
+                            107: 'Name'};
+                    for (var k in mapToYahoo){
+                        record.data[mapToYahoo[k]] = record.data.security[k];
+                    }
+                    record.data.StockExchange = record.data.exchange;
+                    gridStore.add(record.data);
+                    if (!this.view.fixSymbols) {
+                        this.view.fixSymbols = [];
+                    }
+                    this.view.fixSymbols.push({Symbol: record.data.Symbol, server:record.data.security.server, exchange: record.data.security.exchange});
+                    this.setUrl();
+                } else  if (("+" + symbols).indexOf(symbol) < 0) {
+                    symbols += "+" + symbol;
+                    this.view.symbols = symbols;
+                    this.setUrl();
+                } else {
+                    var rec = gridStore.findRecord("Symbol", symbol, false, false, true);
+                    if (rec) {//&& index < store.pageSize ){//&& index >= index1 && index < index2) {
+
+                        var gridView = this.getView().down("grid").getView(),
+                            rowIndex = gridStore.indexOf(rec);
+                        gridView.getSelectionModel().select(rec, false, false);
+                        Ext.fly(gridView.getNode(rowIndex)).scrollIntoView();
+                    }
+                }
+            }
+            combo.clearValue();
+        }
+    },
+    beforequeryLookupSymbol:function(plan){
+        plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
+      console.log('plan.query '+plan.query);
+
+    },
+    collapseLookupSymbolHandler: function(combo){
+        combo.reset();
+    },
+    refreshTable:function(){
+        var model = this.getViewModel(),
+            gridStore = this.getView().down('grid').store;
+        model.notify();
+        gridStore.load();
+    },
+    setButtons: function(inprocess,all) {
+       // this.lookupReference('startBtn').setDisabled(inprocess);
+       // this.lookupReference('stopBtn').setDisabled(!inprocess || all);
+       // this.lookupReference('reqDelay').setDisabled(inprocess);
+
+    },
+
+    startUpdates:function(){
+        var me = this,
+            appendSectorRequests = [],
+            view = me.getView().down('grid'),
+            store = view.getStore(),
+            sectorSymbolservice,
+            serverFilesService = CONTROLLER.serverFiles,
+            gridColumns = view.query('gridcolumn:not([hidden])');
+            if (!serverFilesService) {
+                Ext.defer(function(){
+                    me.startUpdates();
+                }, 100);
+                return;
+            }
+        sectorSymbolservice = Ext.create('top.service.SymbolSector');
+       /* if (me.view.symbols == ""){
+            if (me.ds){
+                me.ds.stop();
+            } else {
+                return;
+            }
+        }*/
+        function getColumnIndex(dataIndex) {
+            for (var i = 0; i < gridColumns.length; i++) {
+                if (gridColumns[i].dataIndex == dataIndex) {
+                    return i;//gridColumns[i].fullColumnIndex;
+                }
+            }
+            return -1;
+        }
+
+        function doAppendSector() {
+            if (appendSectorRequests.length > 0) {
+                var row = appendSectorRequests.shift();
+                sectorSymbolservice.getRowSymbolSector(row, function (r, sector) {
+                    if (typeof sector === undefined) {
+                        sector = "";
+                    }
+                    r.Sector = sector;
+                    console.log('try set sector ' + r.Symbol + '=' + sector);
+                    var rec = store.getById(r.Symbol)
+                    if (rec) {
+                        rec.Sector = sector;
+                        var rowNode = view.view.getNode(rec);
+                        if (rowNode) {
+                            var ind = getColumnIndex('Sector');
+                            if (ind >= 0) {
+                                var cellInner = rowNode.childNodes[0].childNodes[0].childNodes[ind].childNodes[0];
+                                if (cellInner) {
+                                    Ext.fly(cellInner).dom.innerHTML = sector;
+                                    console.log('set sector-done ' + r.Symbol);
+                                }
+                            }
+                        }
+                    }
+                    doAppendSector();
+
+
+                });
+            }
+
+        }
+
+        function appendSector(data){
+            if (!(data instanceof Array)) {
+                data = [data];
+            }
+            appendSectorRequests = appendSectorRequests.concat(data);
+            doAppendSector();
+        }
+
+        var par={};
+        if (!me.fields) {
+            me.fields = Ext.ClassManager.get('top.model.YahooSymbolsModel').getFields();
+        }
+
+
+        if (me.ds) {
+            par ={url: "select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s=" + encodeURI(me.view.symbols) + "&f=snxt1d1l1c1p2vhgbaoprj1jkdec4&e=.csv'",
+            };
+            me.ds.resume(me.view.symbols, me.view.fixSymbols);
+            console.log( "q="+me.view.symbols);
+        } else {
+            me.ds = Ext.create('top.tools.DataSource', {
+                keyIndex: 'Symbol',
+                //infinity: false,
+                fixSymbols : me.view.fixSymbols,
+                delay: 1000,
+                hasSymbols :me.view.symbols.length > 0,
+                staticUrlPart: "?format=json&env=store%3A%2F%2Fdatatables.org%2Falltableswithkeys&",
+                url: "select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s=" + encodeURI(me.view.symbols) + "&f=snxt1d1l1c1p2vhgbaoprj1jkdec4&e=.csv'",
+                prepareValue: function(value, key) {
+                        if (me.floatFields.indexOf(key) >= 0) {
+                            return value ? parseFloat(value) : '';
+                        } else {
+                            return value;
+                        }
+
+
+                },
+                dataExtractor: function (data) {
+
+                    var ar = [];
+                    Ext.each(data.row, function (val, ind) {
+                        var row = {}, colind = 0;
+                        Ext.each(me.fields, function (fld, coln) {
+                            if (!fld.external){
+                                var v = val['col' + colind];
+                                row[fld.name] = (v == "N/A" ? "" : v);
+                                colind++;
+                            } else {
+                               // row[fld.name] = "";
+                            }
+                        });
+
+
+                        ar.push(row);
+                    });
+
+                    /*
+                     Ask: "663.99"
+                     Bid: "660.00"
+                     Change: "-0.20"
+                     ChangePercent: "-0.03%"
+                     Close: "662.30"
+                     Currency: "USD"
+                     DaysHigh: "678.64"
+                     Dividend: ""
+                     Earnings: "22.10"
+                     ExDividendDate: "659.00"
+                     LastTradeDate: "7/22/2015"
+                     LastTradePrice: "662.10"
+                     LastTradeTime: "4:00pm"
+                     MarketCapitalization: "453.86B"
+                     Name: "Google Inc."
+                     Open: "660.89"
+                     Ratio: "29.96"
+                     StockExchange: "NMS"
+                     Symbol: "GOOG"
+                     Volume: "3929309"
+                     WeekHigh: "678.64"
+                     WeekLow: "486.23"
+                     */
+                    return ar;
+                }
+            })
+        }
+        me.ds.start(par, function(changes, isChanges, isAdd) {
+           // console.log('REEEEEEEEEEEEEEEEEEEEEEEESULT!!! %j', changes);
+           if (!isChanges) {
+                //append external data - country
+                serverFilesService.fillCountry(changes);
+                me.view.setLoading(false);
+                me.cleared = false;
+                store.loadData(changes, isAdd);
+                appendSector(changes);
+            } else {
+                gridColumns = me.view.query('gridcolumn:not([hidden])');
+                Ext.each(changes, function (rowChange, ind) {
+                    var rowChanges = rowChange.data,
+                        rec, cellInner;
+                    if (rowChange.row){
+                        //Yahoo
+                        rec = store.getById(rowChange.row)
+                    } else {
+                        //FIX
+                        var indRec = store.findBy(function(r){
+                           return r.data.security ? (
+                                r.data.security.server + '_' + r.data.security[48] == rowChange.fixKey )
+                               : false;
+                        })
+                        if(indRec >= 0) {
+                            rec = store.getAt(indRec);
+                        }
+                    }
+                    rowNode = view.view.getNode(rec);
+                    if (rec) {
+                        Ext.iterate(rowChanges, function (ar, i) {
+                            var ind = getColumnIndex(ar[0]);
+                            //console.log('getColumnIndex '+ ar[0]+'->'+ind+' rowChange.row='+rowChange.row);
+                            if (rowNode && ind >= 0) {
+                                var td = rowNode.childNodes[0].childNodes[0].childNodes[ind],
+                                    deltaName = 'delta_' + ar[0];
+                                if (gridColumns[ind].type =='float') {
+                                    var newDelta = isNaN(ar[1]) || isNaN(ar[2]) ? 1 : ar[1] - ar[2];
+                                    if (newDelta != 0) {
+                                        rec.data[deltaName] = newDelta;
+                                        rec.data[ar[0]] = ar[1];
+                                        Ext.fly(td).removeCls(['market-grid-cell-arrow-down', 'market-grid-cell-down',
+                                            'market-grid-cell-arrow-up', 'market-grid-cell-up']);
+                                        td.offsetWidth = td.offsetWidth;//// -> triggering reflow /* The actual magic */https://css-tricks.com/restart-css-animation/
+                                        Ext.fly(td).addCls(me.getArrowCss(newDelta, true));
+                                    }
+                                }
+                                cellInner = td.childNodes[0];
+                                Ext.fly(cellInner).dom.innerHTML = ar[1] || '';
+
+                            }
+                        });
+                    }
+                });
+                if (!_.isEmpty(serverFilesService.addedCountries)) {
+                    Ext.iterate(serverFilesService.addedCountries, function (symbol, country) {
+                        var nodes =  Ext.dom.Query.select('span:nodeValue('+symbol+')');
+                        Ext.each(nodes, function (n) {
+                            if (country){
+                                Ext.fly(n).setStyle('background', 'url('+CONTROLLER.resourcePath+'/Images/Flags/16x16/' + country.replace(" ", "-") + '.png) left center no-repeat');
+                            }
+                        });
+                        //<span style="background:url(Images/Flags/16x16/.png) left center no-repeat;padding-left: 18px;">IVVB11F.SA</span>
+                    });
+                    serverFilesService.addedCountries = {};
+                }
+
+            }
+             return true;
+        },
+        function appendCallback(data){
+            appendSector(data);
+            data.country = serverFilesService.getCountry(data.Symbol)
+            var datas = store.add(data);
+            return _.find(datas,function(d) {
+                return d.Symbol == data.Symbol;
+            })
+        }
+        );
+
+        me.setButtons(true);
+
+
+    },
+
+
+    testChanges: function() {
+        var me = this,
+            view = me.getView().down('grid'),
+            gridColumns = view.query('gridcolumn:not([hidden])'),
+            store = view.getStore(),
+            storeData = store.getData().items[0].data,
+            changes = [['Bid', '100'], ['Ask', 100]],
+            rec = store.getAt(0)
+
+        function getColumnIndex(dataIndex) {
+            for (var i = 0; i < gridColumns.length; i++) {
+                if (gridColumns[i].dataIndex == dataIndex) {
+                    return i;//gridColumns[i].fullColumnIndex;
+                }
+            }
+            return -1;
+        }
+
+        rowNode = view.view.getNode(rec);
+        if (rec) {
+            Ext.iterate(changes, function (ar, i) {
+                var ind = getColumnIndex(ar[0]);
+                if (rowNode && ind >= 0) {
+                    var td = rowNode.childNodes[0].childNodes[0].childNodes[ind],
+                    //    bkgTbl = Ext.fly(node).getStyle('backgroundColor');
+                        delta = 'delta_' + ar[0];
+                    delta = 1;//rec.data.hasOwnProperty(delta) ? rec.data[delta] : 0;
+
+                    if (td) {
+                        if (Ext.fly(td).hasCls('market-grid-cell-up')) {
+                            delta = rec.data[delta] = -1;
+                        } else {
+                            delta = rec.data[delta] = 1;
+                        }
+                        Ext.fly(td).removeCls(['market-grid-cell-arrow-down', 'market-grid-cell-down',
+                            'market-grid-cell-arrow-up', 'market-grid-cell-up']);
+                        td.offsetWidth = td.offsetWidth;//// -> triggering reflow /* The actual magic */https://css-tricks.com/restart-css-animation/
+                        Ext.fly(td).addCls(me.getArrowCss(delta, true));
+                    }
+                }
+            });
+        }
+    },
+
+    getSnapshot:function () {
+        var me = this,
+            cols = [],
+            view = this.getView().down('grid');
+        for (var j = 0; j < view.columns.length; j++) {
+            cols.push({hidden:view.columns[j].hidden});
+        }
+
+        return this.view.getSnapshot(
+            {
+              // symbols:me.view.symbols,
+               tabs : me.view.tabs ,
+               columns:cols
+            }
+        );
+    },
+
+    cellBeforeDrop : function (node, data, overModel, dropPosition, eOpts) {
+        if (data.view.id == node.boundView)
+            data.copy = false;
+    },
+
+
+    setViewSymbols: function() {
+        var store = this.view.down('grid').getStore(), s= [];
+        store.each(function(r){
+            s.push(r.data.Symbol);
+        });
+        this.view.symbols = s.join('+');
+        this.needReSetViewSymbols = false;
+        return this.view.symbols;
+    },
+
+
+    cellDrop: function (node, data, overModel, dropPosition, eOpts) {
+        this.needReSetViewSymbols = true;
+    },
+
+    onDragOut:function(records, view){
+        var tv = this.view.down('tableview');
+        if (tv === view && records.length > 0) {
+            var store = this.view.down('grid').getStore();
+            store.remove(records);
+            var ar = this.view.symbols.split('+');
+            Ext.iterate(records, function(rec,i){
+                var ind = ar.indexOf(rec.data.Symbol);
+                if (ind >= 0){
+                    ar.splice(ind, 1)
+                }
+            });
+            this.view.symbols = ar.join('+');
+            this.setUrl();
+
+        }
+
+    },
+
+
+    toggleGridTab: function(container, button, pressed) {
+    //console.log("User toggled the '" + button.text + "' button: " + (pressed ? 'on' : 'off'));
+        if (pressed) {
+            this.setTab(button.getText());
+        } else {
+            this.storeTab()
+        }
+
+    },
+    chooseGroup: function(){
+        var w = Ext.create('top.view.marketgrid.GroupSelector', {marketgridController: this});
+        w.show();
+    },
+    onShowWin: function() {
+        if (this.hidden && this.ds) {
+            this.ds.resume(this.view.symbols, this.view.fixSymbols);
+        }
+    },
+    onHideWin: function() {
+        if (this.ds){
+            this.ds.stop();
+        }
+        this.hidden =true;
+
+    },
+    onCloseWin: function(){
+        this.stopped = true;
+        if (this.ds){
+            this.ds.stop();
+        }
+        this.view.up('window').un('activate', this.onWindowActivate);
+
+    },
+
+    onWindowActivate:function(){
+        var me = this,
+            l = me.lookupReference('lookupSymbol');
+        if (l){
+            l.focus('', 100);
+        }
+    },
+
+
+    selectGridRow :	function (view, record, index, eOpts) {
+            console.log("%j", record);
+            //this.currentRecord = record.data;
+        if (this.currentTab.dynamic) {
+            WINDOWSMNG.fireEvent('marketgrid_row_change', {record: record.data});
+        }
+    },
+
+        setDynamic:function(value, symbol){
+            this.currentTab.dynamic = value;
+
+        }
+
+    ,testFocus:function(){
+        this.lookupReference('lookupSymbol').focus('', 100);
+
+    },
+    containerClick:function(){
+        this.lookupReference('lookupSymbol').focus('', 50);
+    }
+
+
+});

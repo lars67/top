@@ -1,0 +1,111 @@
+<!DOCTYPE HTML>
+<html style="height:100%">
+<head>
+    <meta charset="UTF-8">
+
+    <title></title>
+
+    <script language="javascript">
+        function connect() {
+
+        var wsUri =  "ws://echo.websocket.org",//"ws://localhost:3003/",
+                me = this;
+        try {
+            var websocket = new WebSocket(wsUri);
+            var handlers = {};
+            var buffer = null;
+            websocket.binaryType = "arraybuffer";//"blob"
+            websocket.onopen = function(evt) {
+                me.wasOpened = true;
+                me.connected = true;
+                // me.fireEvent('socketconnect', me, this, arguments);
+                console.log('$ Connected');
+               // 8=FIX.4.29=8135=A52=20160517-20:40:58.89649=CLIENT156=EXECUTOR34=190=098=0108=30141=Y10=112
+                //8=FIX.4.29=13435=D52=20160517-20:40:59.89949=CLIENT156=EXECUTOR34=211=80121=138=10040=244=40554=155=EURUSD59=160=20160517-20:40:59.89910=254
+                setTimeout(function(){
+                    var SOHCHAR =  String.fromCharCode(1);
+                    websocket.send("8=FIX.4.2" +SOHCHAR+"9=81"+SOHCHAR);
+                }, 1000)
+            };
+
+            websocket.onclose = function(evt) {
+                console.log("$ DISCONNECTED");
+                me.connected = false;
+                //me.fireEvent('socketdisconnect', me, this, arguments);
+            };
+            websocket.onmessage = function(evt) {
+                onMessage(evt)
+            };
+            websocket.onerror = function(evt) {
+                console.log("$ ERROR");
+                if (!me.wasOpened) {
+                    // me.fireEvent('socketerror', me, evt);
+                }
+            };
+        } catch (e) {
+            console.log("$ SOCKET ERROR");
+            //me.fireEvent('socketerror', me, e);
+        }
+
+        function onMessage(evt) {
+            var pData;
+            console.log(evt.data);
+        }
+        }
+connect();
+    </script>
+</head>
+<body>
+    <h1>Hello</h1>
+</body>
+
+</html>
+<!DOCTYPE html>
+<html>
+<head lang="en">
+    <meta charset="UTF-8">
+    <title>Test pages</title>
+</head>
+<body>
+    <table border="0">
+        <tr>
+            <td>
+                <a onclick="window.open('./index.html');" target="_blank" href="./testMarketGrid.html">Top Application</a>
+            </td>
+            <td>
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <a onclick="window.open('./testMarketGrid.html');" target="_blank" href="./testMarketGrid.html">MarketGrid</a>
+            </td>
+            <td>
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <a  onclick="window.open('./testHistoryChart.html');" target="_blank" href="./testHistoryChart.html">History Chart</a>
+
+            </td>
+            <td>
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <a  onclick="window.open('./testInradayChart.html');" target="_blank" href="./testIntradayChart.html">Intraday Chart</a>
+
+            </td>
+            <td>
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <a  onclick="window.open('./testNews.html');" target="_blank" href="./testNews.html">News</a>
+
+            </td>
+            <td>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

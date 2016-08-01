@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head lang="en">
+    <meta charset="UTF-8">
+    <title></title>
+    <script src="js/underscore-min.js"></script>
+    <script>
+        /////////////////////////////////////////////////////////////////////
+        var msgHeader = [8, 9, 34, 35, 49, 52,56];
+        var Instrument = [55,65,48,22,454,460,461,167,762,200,541,201,224,225,239,226,227,228,255,543,470,471,472,240,202,947,206,231,223,207,106,348,349,107,350,351,691,667,875,876,873,874,668,869,913,914,915,918,788,916,917,919,898,711,15,232,555,218,220,221,222,662,663,699,761,235,236,701,696,697,698,561,562,336,625,827,58,354,355, 1151],
+                SecurityAltID = [454,455, 456],
+                EventType  = [865, 866, 867, 868];
+
+        var fix = {},
+                cmd = "8=FIX.4.49=45735=W34=249=Fats Fast Market52=20160622-22:24:46.13256=CRIMEA22=430=XVIE48=AT0000644505262=mdr_XVIE_1268=15269=0270=90.006271=1269=0270=90.005271=1269=0270=90.004271=1269=0270=90.003271=1269=0270=90.002271=1269=0270=90.001271=1269=0270=90271=100269=1270=90.993271=1269=1270=90.994271=1269=1270=90.995271=1269=1270=90.996271=1269=1270=90.997271=1269=1270=90.998271=1269=1270=90.999271=1269=1270=91271=10010=106";
+        var keyvals = cmd.split("");
+        parse_W(fix, keyvals);
+console.log(fix);
+
+        function finishGroup(currentGroup){
+            if(currentGroup && Object.keys(currentGroup.obj).length > 0){
+                tmp = Object.assign({}, currentGroup.obj);
+                currentGroup.ar.push(tmp);
+                currentGroup.obj = {};
+            }
+
+        }
+        function parse_W(fix, keyvals) {//MarketDataSnapshotFullRefresh
+            var fields = [262, 711, 555, 291, 292, 451, 268, 813, 814].concat(Instrument),
+                    NoMDEntries = [268, 269, 270, 15, 271, 272, 273, 274, 275, 336, 625, 276, 277, 282, 283, 284, 286, 59, 432, 126, 110, 18, 287, 37, 299, 288, 289, 346, 290, 546, 811, 58, 354, 355],
+                    NoUnderlyings = [711, 311, 312, 309, 305, 462, 463, 310, 763, 313, 542, 315, 241, 242, 243, 244, 245, 246, 256, 595, 592, 593, 594, 247, 316, 941, 317, 436, 435, 308, 306, 362, 363, 307, 364, 365, 877, 878, 318, 879, 810, 882, 883, 884, 885, 886],
+                    NoLegs = [555, 600, 601, 602, 603, 607, 608, 609, 764, 610, 611, 248, 249, 250, 251, 252, 253, 257, 599, 596, 597, 598, 254, 612, 942, 613, 614, 615, 616, 617, 618, 619, 620, 621, 622, 623, 624, 556, 740, 739, 955, 956],
+
+                    groups = [
+                        {keys:NoMDEntries, parent:fix, obj:{}, ar:[]},
+                        {keys:NoUnderlyings, parent:fix, obj:{}, ar:[]},
+                        {keys:NoLegs, parent:fix, obj:{}, ar:[]},
+                        {keys:SecurityAltID, parent:fix, obj:{}, ar:[]},{keys:EventType, parent:fix, obj:{}, ar:[]},//from Instrument
+                    ] ;
+            var currentGroup = null;
+            for (var kv in Object.keys(keyvals)) {
+                var kvpair = keyvals[kv].split('=');
+                if (kvpair.length == 2) {
+                    var k = parseInt(kvpair[0], 10);
+                    if (fields.indexOf(k) >= 0) {
+                        fix[k] = kvpair[1];
+                        finishGroup(currentGroup);
+                        currentGroup = null;
+                    } else if (msgHeader.indexOf(k) >=0 ){
+                    } else {
+                        if (currentGroup && currentGroup.keys.indexOf(k) >= 0) {
+                            if (!!currentGroup.obj[k]) {
+                                //есть уже -добавляем в аррай
+                                tmp = Object.assign({}, currentGroup.obj);
+                                currentGroup.ar.push(tmp);
+                                currentGroup.obj = {};
+                            }
+                            currentGroup.obj[k] = kvpair[1];
+                        } else {
+                            //findGroup
+                            finishGroup(currentGroup);
+                            currentGroup = _.find(groups, function (g) {
+                                return g.keys.indexOf(k) >= 0;
+                            });
+                            if (currentGroup) {
+                                currentGroup.obj[k] = kvpair[1];
+                            }
+                        }
+                    }
+                }
+            }
+
+            groups.forEach(function(g){
+                if (g.ar.length >0 ){
+                    var parentKey = g.keys[0];
+                        fix[parentKey] = g.ar;
+
+                }
+            });
+
+        }
+
+    </script>
+</head>
+<body>
+
+</body>
+</html>

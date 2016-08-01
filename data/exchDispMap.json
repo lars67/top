@@ -1,0 +1,167 @@
+[
+  {
+    "Symbol": "ABE.MC",
+    "ExchDisp": "MCE",
+    "CountryName": "SPAIN"
+  },
+  {
+    "Symbol": "DANSKE.CO",
+    "ExchDisp": "COPENHAGEN",
+    "CountryName": "Denmark"
+  },
+  {
+    "Symbol": "VOLV-B.ST",
+    "ExchDisp": "Stockholm",
+    "CountryName": "Sweden"
+  },
+  {
+    "Symbol": "NHY.OL",
+    "ExchDisp": "Oslo",
+    "CountryName": "Norway"
+  },
+  {
+    "Symbol": "SWI.BE",
+    "ExchDisp": "Berlin",
+    "CountryName": "Germany"
+  },
+  {
+    "Symbol": "TKA.DE",
+    "ExchDisp": "XETRA",
+    "CountryName": "Germany"
+  },
+  {
+    "Symbol": "TKA.VI",
+    "ExchDisp": "Vienna",
+    "CountryName": "Austria"
+  },
+  {
+    "Symbol": "SCMN.VX",
+    "ExchDisp": "VTX",
+    "CountryName": "Switcherland"
+  },
+  {
+    "Symbol": "IBM",
+    "ExchDisp": "NYSE",
+    "CountryName": "United States"
+  },
+  {
+    "Symbol": "000001.SS",
+    "ExchDisp": "Shanghai",
+    "CountryName": "China"
+  },
+  {
+    "Symbol": "TSLA",
+    "ExchDisp": "NasdaqGS",
+    "CountryName": "United States"
+  },
+  {
+    "Symbol": "PMI.MI",
+    "ExchDisp": "Milan",
+    "CountryName": "Italy"
+  },
+  {
+    "Symbol": "XLF",
+    "ExchDisp": "NyseArca",
+    "CountryName": "United States"
+  },
+  {
+    "Symbol": "Alpha.AT",
+    "ExchDisp": "Athens",
+    "CountryName": "Greece"
+  },
+  {
+    "Symbol": "^FCHI",
+    "ExchDisp": "Paris",
+    "CountryName": "France"
+  },
+  {
+    "Symbol": "OLVAS.HE",
+    "ExchDisp": "Helsinki",
+    "CountryName": "Finland"
+  },
+  {
+    "Symbol": "LLOY.L",
+    "ExchDisp": "LSE",
+    "CountryName": "United Kingdom"
+  },
+  {
+    "Symbol": "TECO2.BA",
+    "ExchDisp": "Buenos Aires",
+    "CountryName": "Argentina"
+  },
+  {
+    "Symbol": "BOVA11.SA",
+    "ExchDisp": "Sao Paolo",
+    "CountryName": "Brazil"
+  },
+  {
+    "Symbol": "PRY.AX",
+    "ExchDisp": "ASX",
+    "CountryName": "Australia"
+  },
+  {
+    "Symbol": "RY.TO",
+    "ExchDisp": "Toronto",
+    "CountryName": "Canada"
+  },
+  {
+    "Symbol": "AXTELCPO.MX",
+    "ExchDisp": "Mexico",
+    "CountryName": "Mexico"
+  },
+  {
+    "Symbol": "^IPSA",
+    "ExchDisp": "Santiago",
+    "CountryName": "Chile"
+  },
+  {
+    "Symbol": "BRFL.BO",
+    "ExchDisp": "BSE",
+    "CountryName": "India"
+  },
+  {
+    "Symbol": "BANKBAROD.NS",
+    "ExchDisp": "NSE",
+    "CountryName": "India"
+  },
+  {
+    "Symbol": "MAPI.JK",
+    "ExchDisp": "Jakarta",
+    "CountryName": "Indonesia"
+  },
+  {
+    "Symbol": "^TA100",
+    "ExchDisp": "Tel Aviv",
+    "CountryName": "Israel"
+  },
+  {
+    "Symbol": "AXS.AS",
+    "ExchDisp": "Amsterdam",
+    "CountryName": "Netherlands"
+  },
+  {
+    "Symbol": "NTL.NZ",
+    "ExchDisp": "NZSE",
+    "CountryName": "New Zealand"
+  },
+  {
+    "Symbol": "Z74.SI",
+    "ExchDisp": "SES",
+    "CountryName": "Singapore"
+  },
+  {
+    "Symbol": "008600.KS",
+    "ExchDisp": "KSE",
+    "CountryName": "South korea"
+  },
+  {
+    "Symbol": "ACX.MC",
+    "ExchDisp": "MCE",
+    "CountryName": "Spain"
+  },
+  {
+    "Symbol": "9924.TW",
+    "ExchDisp": "Taiwan",
+    "CountryName": "Taiwan"
+  }
+]

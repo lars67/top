@@ -1,0 +1,4 @@
+{
+"allowedGroups" : ["Testgroup"],
+"serverUrl" :  "ws://stream.camerontec.com:20004/"
+}
