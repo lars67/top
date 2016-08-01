@@ -187,6 +187,18 @@ Ext.define('top.view.settings.FixServersTab', {
                 ]
             });
         me.store = store;
+
+        function getColor (name) {
+            var fix =CONTROLLER.fix.getSession(name);
+            if(fix.notStarted){
+                return '#e2e25c';
+            } else if(fix.connected){
+                return '#0F0';
+            } else {
+                return '#F00';
+            }
+        }
+
         var panel = Ext.create(
             {
                 xtype: 'container',
@@ -234,7 +246,10 @@ Ext.define('top.view.settings.FixServersTab', {
                         columns: [
                             {
                                 text: 'Name',
-                                dataIndex: 'name'
+                                dataIndex: 'name',
+                                renderer: function (val, meta, rec) {
+                                    return Ext.String.format('<span style="display:inline-block; width:16px;height:16px;background-color:{0};margin-right:5px"></span>{1}', getColor(val), val);
+                                },
                             },
                             {
                                 text: 'url',
@@ -263,7 +278,7 @@ Ext.define('top.view.settings.FixServersTab', {
                                 menuDisabled: true,
                                 sortable: false,
                                 xtype: 'actioncolumn',
-                                width: 70,
+                                width: 35,
                                 items: [
                                     {
                                         icon: 'resources/images/edit.png',
@@ -275,18 +290,24 @@ Ext.define('top.view.settings.FixServersTab', {
                                                 name: rec.data.name,
                                                 url: rec.data.url,
                                                 fixVersion: rec.data.fixVersion,
-                                                senderCompID:rec.data.senderCompID,
-                                                targetCompID:rec.data.targetCompID,
+                                                senderCompID: rec.data.senderCompID,
+                                                targetCompID: rec.data.targetCompID,
 
-                                                rec : rec
+                                                rec: rec
 
                                             })
 
                                         }
-                                    },
+                                    }]
+                            },
+                            {
+                                menuDisabled: true,
+                                sortable: false,
+                                xtype: 'actioncolumn',
+                                width: 35,
+                                items: [
                                     {
                                         icon: 'resources/images/delete.png',
-                                        margin: '0 5',
                                         handler: function (grid, rowIndex, colIndex) {
                                             var rec = grid.getStore().getAt(rowIndex);
                                             grid.getStore().removeAt(rowIndex);

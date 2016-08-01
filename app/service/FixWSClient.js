@@ -1,6 +1,7 @@
 Ext.define('top.service.FixWSClient', {
     extend: 'Ext.util.Observable',
     connected: false,
+    notStarted : true,
     outgoingSeqNum : 0,
     subscribers : [],
     tagSubscribers : [],
@@ -82,6 +83,7 @@ Ext.define('top.service.FixWSClient', {
         var ENDOFTAG8 = 10;
         var STARTOFTAG9VAL = ENDOFTAG8 + 2;
         var SIZEOFTAG10 = 8;
+        me.notStarted = false;
         config = config || {};
         me.fixServer = config.fixServer;//SETTINGS.fix.servers[0];
         me.url = me.fixServer.url;
