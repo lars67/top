@@ -245,9 +245,35 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         }
         me.clear();
         me.currentTab = me.tabs[tab];
-
-        me.view.symbols = clearFirstPlus(me.currentTab.symbols);
-        me.view.fixSymbols = me.currentTab.fixSymbols || [];
+        if ( me.view.symbols || me.view.fixSymbols && !me.currentTab.table ) {
+            //old format
+            me.view.symbols = clearFirstPlus(me.currentTab.symbols);
+            me.view.fixSymbols = me.currentTab.fixSymbols || [];
+        } else {
+            me.currentTab.table = me.currentTab.table || [];
+            me.view.symbols = "";
+            me.view.fixSymbols = [];
+            Ext.each(me.currentTab.table, function(d){
+                if (typeof d === 'string'){
+                    me.view.symbols += "+" + d;
+                } else {
+                    me.view.fixSymbols.push(d);
+                }
+            });
+            var ar = [];
+            Ext.each(me.currentTab.table, function(i, ind){
+                if(typeof i === 'string'){
+                    ar.push({Symbol: i});
+                } else {
+                    var r = me.currentTab.table[ind];
+                    var obj = {};
+                    _.extend(obj, r);
+                    obj.security = {exchange: r.exchange, server: r.server};
+                    ar.push(obj);
+                }
+            });
+            me.getView().down('grid').store.loadData(ar);
+        }
         me.lookupReference('btnDynamic').setPressed(!!me.currentTab.dynamic);
 
         me.setUrl();
@@ -256,11 +282,17 @@ Ext.define('top.view.marketgrid.MarketGridController', {
     storeTab: function(){
         var me = this;
         if (me.currentTab) {
-            me.currentTab.symbols = me.needReSetViewSymbols ? me.setViewSymbols() : me.view.symbols;
+           //$$$ me.currentTab.symbols = me.needReSetViewSymbols ? me.setViewSymbols() : me.view.symbols;
             if (me.lookupReference('btnDynamic')) {
                 me.currentTab.dynamic =  me.lookupReference('btnDynamic').pressed;
             }
-            me.currentTab.fixSymbols =  me.view.fixSymbols;
+            //$$$me.currentTab.fixSymbols =  me.view.fixSymbols;
+            me.currentTab.table = [];
+            Ext.each(me.getView().down('grid').store.data.items, function(item){
+                var saveItem = item.data.security ?
+                {Symbol: item.data.Symbol, server:item.data.security.server,  exchange: item.data.security.exchange} : item.data.Symbol;
+                me.currentTab.table.push(saveItem);
+            });
         }
     },
 
@@ -359,8 +391,8 @@ Ext.define('top.view.marketgrid.MarketGridController', {
 
     lookupSymbolHandler:function (combo, record, eOpts) {
         if (record.data){
-
-            var model = this.getViewModel(),
+            var me = this,
+                model = this.getViewModel(),
                 symbols = this.view.symbols,
                 symbol = record.data.symbol,
                 gridStore = this.getView().down('grid').store;
@@ -373,37 +405,35 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 }
             } else {
                 if (record.data.security) {//it is FIX
-
-/*                    Ratio
-                    Sector
-                    SecurityId
-                    SecurityIdSource
-                    StockExchange
-                    Symbol
-                    Volume
-                    WeekHigh
-                    WeekLow
-                    country*/
-             //15 :"USD" 22:"4" 48:"MT02121114456" 55:"MSFT" 106:"" 107:"Microsoft Corporation" 423:"2" 561:"100" 562:1" 574:"2" 1151:"Nasdaq"
-
-                    // this.view.symbols = symbols;
-                    var mapToYahoo = {
-                        15: 'Currency',
+                    var fixKey = me.getFixKey(record.data.security.server, record.data.security.exchange, record.data.Symbol),
+                        indRec = gridStore.findBy(function(r){
+                        return r.data.security ?  (me.getFixKey(r.data.security.server,
+                        r.data.security.exchange, r.data.Symbol) == fixKey) : false;
+                    })
+                    if (indRec >=0){
+                        var gridView = this.getView().down("grid").getView(),
+                            rec = grgridStore.getAt(indRec);
+                        gridView.getSelectionModel().select(rec, false, false);
+                        Ext.fly(gridView.getNode(indRec)).scrollIntoView();
+                    } else {
+                        var mapToYahoo = {
+                            15: 'Currency',
                             22: 'SecurityIdSource',
                             48: 'SecurityId',
                             55: 'Symbol',
                             106: 'Issuer',
                             107: 'Name'};
-                    for (var k in mapToYahoo){
-                        record.data[mapToYahoo[k]] = record.data.security[k];
+                        for (var k in mapToYahoo){
+                            record.data[mapToYahoo[k]] = record.data.security[k];
+                        }
+                        record.data.StockExchange = record.data.exchange;
+                        gridStore.add(record.data);
+                        if (!this.view.fixSymbols) {
+                            this.view.fixSymbols = [];
+                        }
+                        this.view.fixSymbols.push({Symbol: record.data.Symbol, server:record.data.security.server, exchange: record.data.security.exchange});
+                        this.setUrl();
                     }
-                    record.data.StockExchange = record.data.exchange;
-                    gridStore.add(record.data);
-                    if (!this.view.fixSymbols) {
-                        this.view.fixSymbols = [];
-                    }
-                    this.view.fixSymbols.push({Symbol: record.data.Symbol, server:record.data.security.server, exchange: record.data.security.exchange});
-                    this.setUrl();
                 } else  if (("+" + symbols).indexOf(symbol) < 0) {
                     symbols += "+" + symbol;
                     this.view.symbols = symbols;
@@ -441,6 +471,10 @@ Ext.define('top.view.marketgrid.MarketGridController', {
        // this.lookupReference('stopBtn').setDisabled(!inprocess || all);
        // this.lookupReference('reqDelay').setDisabled(inprocess);
 
+    },
+
+    getFixKey:function(server, exchange, symbol){
+        return server +'_' + exchange + '_' +symbol
     },
 
     startUpdates:function(){
@@ -523,15 +557,15 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         if (me.ds) {
             par ={url: "select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s=" + encodeURI(me.view.symbols) + "&f=snxt1d1l1c1p2vhgbaoprj1jkdec4&e=.csv'",
             };
-            me.ds.resume(me.view.symbols, me.view.fixSymbols);
+            me.ds.resume(me.view.symbols, me.view.fixSymbols,true);
             console.log( "q="+me.view.symbols);
         } else {
             me.ds = Ext.create('top.tools.DataSource', {
                 keyIndex: 'Symbol',
                 //infinity: false,
                 fixSymbols : me.view.fixSymbols,
+                symbols: me.view.symbols.length,
                 delay: 1000,
-                hasSymbols :me.view.symbols.length > 0,
                 staticUrlPart: "?format=json&env=store%3A%2F%2Fdatatables.org%2Falltableswithkeys&",
                 url: "select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s=" + encodeURI(me.view.symbols) + "&f=snxt1d1l1c1p2vhgbaoprj1jkdec4&e=.csv'",
                 prepareValue: function(value, key) {
@@ -562,43 +596,50 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                         ar.push(row);
                     });
 
-                    /*
-                     Ask: "663.99"
-                     Bid: "660.00"
-                     Change: "-0.20"
-                     ChangePercent: "-0.03%"
-                     Close: "662.30"
-                     Currency: "USD"
-                     DaysHigh: "678.64"
-                     Dividend: ""
-                     Earnings: "22.10"
-                     ExDividendDate: "659.00"
-                     LastTradeDate: "7/22/2015"
-                     LastTradePrice: "662.10"
-                     LastTradeTime: "4:00pm"
-                     MarketCapitalization: "453.86B"
-                     Name: "Google Inc."
-                     Open: "660.89"
-                     Ratio: "29.96"
-                     StockExchange: "NMS"
-                     Symbol: "GOOG"
-                     Volume: "3929309"
-                     WeekHigh: "678.64"
-                     WeekLow: "486.23"
-                     */
                     return ar;
                 }
             })
-        }
         me.ds.start(par, function(changes, isChanges, isAdd) {
            // console.log('REEEEEEEEEEEEEEEEEEEEEEEESULT!!! %j', changes);
+                var gridStore = me.getView().down('grid').getStore();
            if (!isChanges) {
                 //append external data - country
                 serverFilesService.fillCountry(changes);
                 me.view.setLoading(false);
                 me.cleared = false;
-                store.loadData(changes, isAdd);
-                appendSector(changes);
+
+                //$$$store.loadData(changes, isAdd); //changes is array objects
+               Ext.each(changes, function (row, ind) {
+
+                   if (row.security){
+                       //FIX
+                       var fixKey = row.security.server +'_'+ row.security.exchange +'_'+ row.Symbol;
+                       var indRec = gridStore.findBy(function(r){
+                           if (r.data.security || r.data.server){
+                               var exc = r.data.security.exchange || r.data.exchange;
+                               var ser = r.data.security.server || r.data.server;
+                               return me.getFixKey(ser, exc, r.data.Symbol) == fixKey;
+
+                           } else {
+                               return false;
+                           }
+                       })
+                   } else {
+                       //Yahoo
+                       var indRec = gridStore.findBy(function(r){
+                           return r.data.server  ?  false :
+                            r.data.Symbol == row.Symbol;
+                       })
+                   }
+                   delete row.id;
+                   if(indRec >= 0) {
+                       rec = gridStore.getAt(indRec);
+                       rec.set(row);
+                   } else {
+                       gridStore.add(row);
+                   }
+               })
+               appendSector(changes);
             } else {
                 gridColumns = me.view.query('gridcolumn:not([hidden])');
                 Ext.each(changes, function (rowChange, ind) {
@@ -606,16 +647,16 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                         rec, cellInner;
                     if (rowChange.row){
                         //Yahoo
-                        rec = store.getById(rowChange.row)
+                        rec = gridStore.getById(rowChange.row)
                     } else {
                         //FIX
-                        var indRec = store.findBy(function(r){
+                        var indRec = gridStore.findBy(function(r){
                            return r.data.security ? (
-                                r.data.security.server + '_' + r.data.security[48] == rowChange.fixKey )
-                               : false;
+                                me.getFixKey(r.data.security.server, r.data.security.exchange,
+                                    r.data.Symbol) == rowChange.fixKey) : false;
                         })
                         if(indRec >= 0) {
-                            rec = store.getAt(indRec);
+                            rec = gridStore.getAt(indRec);
                         }
                     }
                     rowNode = view.view.getNode(rec);
@@ -669,6 +710,8 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             })
         }
         );
+            me.ds.resume(me.view.symbols,me.view.fixSymbols, true);
+        }
 
         me.setButtons(true);
 

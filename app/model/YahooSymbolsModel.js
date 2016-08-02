@@ -1,6 +1,5 @@
 Ext.define('top.model.YahooSymbolsModel', {
     extend: 'Ext.data.Model',
-    idProperty : 'Symbol',
     fields: [
         {name: 'Symbol', type: 'string'},
         {name: 'Name',  type: 'string'},

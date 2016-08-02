@@ -263,6 +263,12 @@ Ext.define('top.service.fix.Controller', {
       return enumValue;
     },
 
+  getSecurityObj:function(serverName, exchange, sec48){
+    var me =this;
+    return _.find(me.securities[serverName +'_' +exchange], function(item){
+       return  item[48] == sec48
+    });
+  },
     initParser:function(){
       var fixParser =  function fixParser(fixRules) {
         this.fields = fixRules.fields.field,

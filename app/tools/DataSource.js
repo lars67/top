@@ -1,6 +1,3 @@
-/**
- * Created by Victor on 30.06.2015.
- */
 Ext.define('top.tools.DataSource', {
     extend: 'Ext.util.Observable',
 
@@ -25,7 +22,9 @@ Ext.define('top.tools.DataSource', {
 
     stopped:false,
     data: [],
+    fixData:[],
     keyMap : {},
+    keyMapFix : {},
     needResumeYahoo: true,
     onWSubscribers: [], //array of fix session on which subscribed
     outgoingSeqNum: 0,
@@ -41,37 +40,70 @@ Ext.define('top.tools.DataSource', {
         this.initConfig(config);
     },
 
-
-    resume: function(symbols, fixSymbols){
+    lastSymbols :'',
+    lastFixSymbolsLength:0,
+    resume: function(symbols, fixSymbols, isNew){
         console.log('RESUME '+symbols+'| ', fixSymbols.length+'=>'+this.stopped+' '+this.processing);
+        var symbolsChanged = this.lastSymbols != symbols;
+        var fixSymbolsChanged = this.lastFixSymbolsLength != fixSymbols.length;
         this.setHasSymbols(symbols.length > 0);
         this.setFixSymbols(fixSymbols);
-        this.stop();
+        this.lastSymbols = symbols;
+        this.lastFixSymbolsLength = fixSymbols.length;
 
 
 
-        if(this.stopped ) {
-            this.keyMap = {};
-            this.data = [];
-            if(this.timer>0){
-                clearTimeout(this.timer);
-                this.timer =0;
+
+        //if(this.stopped ) {
+
+            if (symbolsChanged) {
+                this.keyMap = {};
+                this.data = [];
+                if(this.timer>0){
+                    clearTimeout(this.timer);
+                    this.timer = 0;
+                }
+                this.needResumeYahoo = true;
+                if (!this.processing){
+                    this.processNext()
+                } else{
+                    this.needResume = true;
+                }
             }
-            this.needResumeYahoo = true;
-            if (!this.processing){
-                this.processNext()
-            } else{
-                this.needResume = true;
+            if (fixSymbolsChanged) {
+
+                this.processFix();
             }
+//        }
+
+    },
+
+
+    processFix: function() {
+        var me = this, fixRecs = [], fixSymbols = me.getFixSymbols();
+        me.stopped = false;
+        if (fixSymbols.length > 0) {
+         //   console.log('set fixSymbols'+fixSymbols.length);
+            fixSymbols.forEach(function (fixSymbolObj) {
+                var fix = CONTROLLER.fix.getSession(fixSymbolObj.server);
+                fixRecs.push(me.subscribeFixSymbol(fixSymbolObj, fix));
+
+            });
+            Ext.Deferred.all(fixRecs).then (
+                function(recs){
+                    if (me.processCallback && !me.stopped) {
+                        me.processCallback(recs, false, true);
+                    }
+                    me.fixData = [].concat(recs);
+                }
+            )
         }
-
     },
 
     processNext:function() {
         var me = this, lastRequest = Date.now();
         function process(){
             if(me.processing) {
-                // console.log('-->');
                 return;
             }
             var r = Ext.create('top.tools.YQLRequest'),
@@ -80,7 +112,6 @@ Ext.define('top.tools.DataSource', {
             if (xpath) {
                 req+=' and xpath="' + xpath + '"';
             }
-            //console.log('run'+ req.substr(req.indexOf('?s='), 30));
 
             lastRequest = Date.now();
             me.processing = true;
@@ -91,12 +122,6 @@ Ext.define('top.tools.DataSource', {
                     next();
 
                 } else {
-                    //console.log('response' + req.substr(req.indexOf('?s='), 30) + (me.data ? me.data.length : '---'));
-
-                    // if (req.indexOf(me.getUrl())!=0){
-                    //     console.log('!!!!!!!!!!!!!!!!url changed');
-                    //     next();
-                    // }
                     var ar = result.results || result.query.results,
                         keyIndex = me.getKeyIndex(),
                         newData = !!me._dataExtractor && ar ? me.getDataExtractor()(ar) : ar,
@@ -146,11 +171,11 @@ Ext.define('top.tools.DataSource', {
                                 me.data.push(r);//contain store objects really
                             });
                             if (me.processCallback && !me.stopped) {
-                                if (me.processCallback(me.data,false, true)) {
+                                if (me.processCallback(me.data, false, true)) {
                                     next();
                                 }
                             }
-                            console.log(' keyMap filled%j', me.keyMap);
+
 
                         }
 
@@ -191,28 +216,7 @@ Ext.define('top.tools.DataSource', {
 
             process();
         }
-        processFix();
 
-        function processFix(){
-            var fixRecs = [], fixSymbols = me.getFixSymbols();
-            if (fixSymbols.length > 0) {
-                console.log('set fixSymbols'+fixSymbols.length);
-                fixSymbols.forEach(function (fixSymbolObj) {
-                    var fix = CONTROLLER.fix.getSession(fixSymbolObj.server);
-                    fixRecs.push(me.subscribeFixSymbol(fixSymbolObj, fix));
-
-                });
-                Ext.Deferred.all(fixRecs).then (
-                    function(recs){
-                        console.log(recs);
-                        if (me.processCallback && !me.stopped) {
-                            me.processCallback(recs, false, true);
-                        }
-                        me.data.concat(recs);
-                    }
-                )
-            }
-        }
     },
 
     start: function(pars, callback, appendCallback) {
@@ -222,10 +226,12 @@ Ext.define('top.tools.DataSource', {
         }
         me.processCallback = callback;
         me.processAppendCallback = appendCallback
-        me.processNext();
+        //$$$me.processNext();
+        //me.resume(me.getpars.symbols, pars.fixSymbols, true);
     },
     getFixKey: function(rec){
-      return rec.security.server +'_' +rec.security[48];
+      //return  rec.security.server +'_' +rec.security[48];
+        return  rec.security.server +'_' +rec.security.exchange+'_'+rec.Symbol;
     },
     subscribeFixSymbol: function(fixSymbolObj, fix) {
         var me = this;
@@ -263,7 +269,7 @@ Ext.define('top.tools.DataSource', {
                 rec.StockExchange = fixSymbolObj.exchange;
                 rec.security = security;
 
-                me.keyMap[me.getFixKey(rec)]= rec;
+                me.keyMapFix[me.getFixKey(rec)]= rec;
                 fix.send(msg);
                 if (me.onWSubscribers.indexOf(fix.sessionName)<0){
                     me.onWSubscribers.push(fix);
@@ -294,8 +300,10 @@ Ext.define('top.tools.DataSource', {
 
     onW : function(msg, fix){
         var me = this, mapMDEntry = {0: 'Bid', 1: 'Ask', 2: 'Last', 4: 'Open', 5: 'Close', 'B': 'Volume'};
-        var fixKey = fix.sessionName + '_' + msg[48];
-        var rec = me.keyMap[fixKey];
+        //$$$var fixKey = fix.sessionName + '_' + msg[48];
+        var symbol = CONTROLLER.fix.getSecurityObj(fix.sessionName, msg[30], msg[48])[55];
+        var fixKey = fix.sessionName + '_' + msg[30] + '_' + symbol;
+        var rec = me.keyMapFix[fixKey];
         console.log('onW'+msg);
         var changes =[];
 
@@ -343,6 +351,12 @@ Ext.define('top.tools.DataSource', {
         if (me.timer > 0){
             clearTimeout(me.timer);
         }
+        me.data = [];
+        me.fixData = [];
+        me.keyMap = {};
+        me.keyMapFix = {};
+        me.lastSymbols = '';
+        me.lastFixSymbolsLength = -1;
         me.onWSubscribers.forEach( function(f) {
             var fix = CONTROLLER.fix.getSession(f);
             if(fix){
