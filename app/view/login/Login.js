@@ -16,15 +16,14 @@ Ext.define("top.view.login.Login",{
 		"type": "login-login"
 	},
 	layout: 'center',
-    bodyCls:'body_bkg',
+  bodyCls:'body_bkg',
 	items: [{
 		title: 'Login',
 		width: 320,
         defaultType: 'textfield',
 		bodyPadding: 10,
 		xtype: 'form',
-        frame:true,
-		reference: 'login-form',
+  	reference: 'login-form',
 		items: [{
 			xtype: 'textfield',
 			name: 'login',
