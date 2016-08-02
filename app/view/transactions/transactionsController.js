@@ -90,7 +90,7 @@ Ext.define('top.view.transactions.transactionsController', {
                     fixWS.send(msg);
                   },
                   function (err) {
-                    CONTROLLER.showNotification(err, 'FIX Server', 'Error in connection establishment', 5000)
+                    CONTROLLER.showNotification(err, 'FIX Server '+fixWS.sessionName, 'Error in connection establishment', 5000)
                   }
               )
           }

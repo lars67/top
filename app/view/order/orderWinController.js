@@ -251,7 +251,7 @@ Ext.define('top.view.order.orderWinController', {
                 fix.send(msg);
                 me.getView().up('window').close();
             } else {
-                CONTROLLER.showNotification(err, 'FIX Server', 'Error in connection establishment', 5000)
+                CONTROLLER.showNotification(err, 'FIX Server ' + fix.sessionName, 'Error in connection establishment', 5000)
             }
         }
 
@@ -280,7 +280,7 @@ Ext.define('top.view.order.orderWinController', {
                     fixWS.send(msg);
                     me.getView().up('window').close();
                 } else {
-                    CONTROLLER.showNotification('', 'FIX Server', 'Error in connection establishment', 5000);
+                    CONTROLLER.showNotification('', 'FIX Server '+fixWS.sessionName, 'Error in connection establishment', 5000);
                 }
             } else {
                 CONTROLLER.showNotification('', 'FIX Server', 'Can\'t find FIX server', 5000);
