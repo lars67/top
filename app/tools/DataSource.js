@@ -71,7 +71,6 @@ Ext.define('top.tools.DataSource', {
                 }
             }
             if (fixSymbolsChanged) {
-
                 this.processFix();
             }
 //        }
@@ -175,7 +174,6 @@ Ext.define('top.tools.DataSource', {
                                     next();
                                 }
                             }
-
 
                         }
 

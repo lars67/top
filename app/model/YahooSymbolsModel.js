@@ -17,6 +17,7 @@ Ext.define('top.model.YahooSymbolsModel', {
         {name: 'Ask', type: 'float', align:'right'},
         {name: 'Open', type: 'float', align:'right'},
         {name: 'Close',type: 'float', align:'right'},
+        {name: 'Last',type: 'float', align:'right'},
         {name: 'Ratio', type: 'float', align:'right'},
         {name: 'MarketCapitalization'},
         {name: 'WeekLow', type: 'float', align:'right'},

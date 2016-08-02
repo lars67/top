@@ -619,7 +619,6 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                                var exc = r.data.security.exchange || r.data.exchange;
                                var ser = r.data.security.server || r.data.server;
                                return me.getFixKey(ser, exc, r.data.Symbol) == fixKey;
-
                            } else {
                                return false;
                            }
@@ -645,19 +644,21 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 Ext.each(changes, function (rowChange, ind) {
                     var rowChanges = rowChange.data,
                         rec, cellInner;
-                    if (rowChange.row){
-                        //Yahoo
-                        rec = gridStore.getById(rowChange.row)
-                    } else {
-                        //FIX
                         var indRec = gridStore.findBy(function(r){
-                           return r.data.security ? (
+                            if (rowChange.row){
+                                //Yahoo
+                                return r.data.server  ?  false :
+                                    r.data.Symbol == rowChange.row;
+                            } else {
+                                //FIX
+                                return r.data.security ? (
                                 me.getFixKey(r.data.security.server, r.data.security.exchange,
                                     r.data.Symbol) == rowChange.fixKey) : false;
-                        })
-                        if(indRec >= 0) {
-                            rec = gridStore.getAt(indRec);
-                        }
+                            }
+                        });
+
+                    if(indRec >= 0) {
+                        rec = gridStore.getAt(indRec);
                     }
                     rowNode = view.view.getNode(rec);
                     if (rec) {
