@@ -54,7 +54,7 @@
      */
     
     
-    "theme": "theme-neptune", //triton
+    "theme": "top",//theme-neptune", //triton
     
     
     /**
@@ -82,7 +82,15 @@
          * root namespace, change this to "". Doing so would change the mapping of
          * "top.view.Foo" to "sass/src/top/view/Foo.scss".
          */
-        "namespace": "top",
+        "namespace": "top", /*"top",By default sass directory uses for store styles related to application components. If you want to overwrite scss for core component (like Ext.*) you should replace Sass namespace in app.json file to:
+
+"sass": {
+    "namespace": ""
+
+},
+Be sure to store variables' files in sass/var directory. In your case path should be: MyApp/sass/var/Ext/form/field/Base.scss.
+
+*/
 
         /**
          * File used to save sass variables edited via Sencha Inspector. This file
