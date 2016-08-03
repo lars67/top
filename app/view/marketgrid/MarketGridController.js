@@ -331,7 +331,9 @@ Ext.define('top.view.marketgrid.MarketGridController', {
              return Ext.String.format('<span style="padding-left: 18px;">{0}</span>', val);
          }
     },
-
+    stockExchangeRenderer: function (val, meta, rec) {
+        return Ext.String.format('<span style="color:#888">{0}</span> {1}', rec.data.server, val );
+    },
     prepareGridColumns : function() {
         var me = this, names=[];
          me.floatFields = [];
@@ -375,9 +377,13 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             names.push(nm);
             if (fields[j].type == "float"){
                 col.renderer = getRenderer(nm);
+                col.align = 'right';
                 me.floatFields.push(nm);
             } else if (nm == "Symbol") {
                 col.renderer = me.symbolRenderer;
+            } else if (nm == "StockExchange") {
+                col.renderer = me.stockExchangeRenderer;
+                col.align = 'right';
             }
             columns.push(col);
         };
@@ -583,6 +589,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     Ext.each(data.row, function (val, ind) {
                         var row = {}, colind = 0;
                         Ext.each(me.fields, function (fld, coln) {
+
                             if (!fld.external){
                                 var v = val['col' + colind];
                                 row[fld.name] = (v == "N/A" ? "" : v);

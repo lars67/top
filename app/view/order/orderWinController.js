@@ -65,13 +65,13 @@ Ext.define('top.view.order.orderWinController', {
                 viewModel.set('tif', view.order[59]);//view.order.TIF);
                 viewModel.set('note', view.order.Note);
                 viewModel.set('state', view.order[39]);
-                viewModel.set('exchange',view.order[100] || view.order[30]);
+                viewModel.set('exchange',(view.order[100] || view.order[30]) +' '+view.order.server);
             } else {
                 var exs = me.record.StockExchange;
                 if (!exs && me.record.security){
                     exs = me.record.security.exchange;
                 }
-                viewModel.set('exchange', exs);
+                viewModel.set('exchange', exs+' '+ me.record.security.server);
             }
             viewModel.set('labelOrderType', STRINGS.get("orderType"));
             //      me.lookupReference('currency').hide().setDisabled(true);
@@ -208,6 +208,14 @@ Ext.define('top.view.order.orderWinController', {
             var exs = viewModel.get('exchange'),
                 secObj = me.lookupReference('exchange').selection.data ||
                     me.record.security;
+                if (secObj.exchange && me.record.security && !secObj.server){//default pair exs server
+                    secObj = me.lookupReference('exchange').store.data.findBy(function(item){
+                        return item.data.exchange +' ' +item.data.server == secObj.exchange;
+                    });
+                    if (secObj.data){
+                        secObj = secObj.data;
+                    }
+                }
                 if (!me.record.security && !secObj[22] &&  !secObj[48]) {
                     secObj = me.lookupReference('exchange').store.data.findBy(function(item){
                         return item.data.exchange == secObj.exchange;
@@ -217,7 +225,7 @@ Ext.define('top.view.order.orderWinController', {
                         return;
                     }
                 }
-                if (secObj) {
+                if (secObj && secObj[22] &&  secObj[48]) {
                    doSend(secObj);
                 } else {
                     Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');

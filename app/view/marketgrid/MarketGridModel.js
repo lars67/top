@@ -9,8 +9,8 @@ Ext.define('top.view.marketgrid.MarketGridModel', {
         'top.tools.Util'
     ],
     fields: null,
-    visibleColumns: ['Symbol', 'Name', 'Volume', 'Bid', 'Ask', 'Change', 'ChangePercent', 'Open', 'Close','WeekLow', 'WeekHigh', 'Dividend'],
-    defaultColumnsProp: {},
+    visibleColumns: ['Symbol', 'Name', 'StockExchange','Volume', 'Bid', 'Ask', 'Last', 'Open', 'Close', 'Change', 'ChangePercent'],
+    defaultColumnsProp: {StockExchange:{align: 'right'}},
 
     formulas: {
         columns: {

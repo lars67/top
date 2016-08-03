@@ -23,7 +23,7 @@ Ext.define('top.service.fix.OrdersData', {
   load: function(checkConnection){
     var me = this;
     CONTROLLER.fix.sessions.forEach(function(fixWS){
-      if(checkConnection && fixWS.connected){
+      if((checkConnection && fixWS.connected) || !checkConnection){
         me.loadSession(fixWS);
       }
     });
@@ -38,7 +38,9 @@ Ext.define('top.service.fix.OrdersData', {
       fixWS.on('msg_9', me.onOrderRejected, me);
       fixWS.on('msg_AE', me.onTradeCaptureReport, me);
       fixWS.on('msg_AR', me.onTradeCaptureReportAck, me);
-      var session = {markets:{}, fix:fixWS};
+      fixWS.on('msg_3', me.onReject, me);
+
+    var session = {markets:{}, fix:fixWS};
       me.sessions.push(session);
       me.prepareMarkets(session);
   },
@@ -301,6 +303,10 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
     var session = me.findSession(fix);//LastMkt
     session.markets[exDestination].trades.push(mes);
   },
+
+  onReject:function(mes, fix){
+    CONTROLLER.showNotification('Reject message', 'FIX Server ' + fix.sessionName, mes[58], 5000);
+  },
 //http://codebeautify.org/xmltojson
     //RDR::HRecord hRec = find_record(session_id, exDestination, orderID);
     /*
@@ -429,6 +435,7 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
     fixWS.un('msg_9', me.onOrderRejected, me);
     fixWS.un('msg_AE', me.onTradeCaptureReport, me);
     fixWS.un('msg_AR', me.onTradeCaptureReportAck, me);
+    fixWS.un('msg_3', me.onReject, me);
 
   }
 
