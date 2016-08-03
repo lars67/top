@@ -9,7 +9,6 @@ Ext.define('top.service.fix.Controller', {
     var me = this;
     me.securityPromises = [];
     me.fixParser = me.initParser();
-
     me.orders = Ext.create('top.service.fix.OrdersData');
     SETTINGS.fix.servers.forEach(function(server){
       me.securityPromises.push(me.createSession(server));
@@ -27,7 +26,25 @@ Ext.define('top.service.fix.Controller', {
 
     })
   },
-  createSession: function(server){
+
+  addSession: function(server) {
+    var me = this,
+        deferred = new  Ext.Deferred();
+    me.createSession(server).then(function(fix) {
+      if(fix.connected){
+        me.orders.reload();
+       // me.orders.loadSession(fix);
+        deferred.resolve(fix);
+      } else {
+        deferred.reject('Can\'t connect');
+      }
+     }, function(err) {
+      deferred.reject(err);
+    })
+    return deferred.promise;
+  },
+
+  createSession: function(server) {
     var me = this,
         fix =  Ext.create('top.service.FixWSClient', {fixServer: server, parser: me.fixParser}),
         deferred = new  Ext.Deferred();
@@ -38,7 +55,7 @@ Ext.define('top.service.fix.Controller', {
       fix.login(function(){
         console.log('$$$ login callback');
         me.loadSecurity(fix).then( function(){
-              deferred.resolve();
+              deferred.resolve(fix);
             }, function() {
               deferred.reject();
             },
@@ -47,7 +64,7 @@ Ext.define('top.service.fix.Controller', {
             })
       })
       fix.on('socketdisconnect', function () {
-        if(!fix.logined){
+        if(!fix.closing && !fix.logined){
           console.log('socketdisconnect');
           CONTROLLER.showNotification('', 'FIX Server '+ fix.sessionName, 'Error in connection establishment', 5000)
           deferred.reject();
@@ -56,23 +73,27 @@ Ext.define('top.service.fix.Controller', {
     })
     return deferred.promise;
   },
+
   reloadSession: function(server){
     var me = this;
     me.closeSession(server.name);
-    me.createSession(server).then (
-        function() {
-          console.log('reloadSession');
-          me.orders.reload();
-        }, function() {
-        })
+    return me.addSession(server);
   },
+
   closeSession:function(sessionName){
     var me = this,
         removedSession = _.findWhere(me.sessions, {
       sessionName: sessionName});
     if (removedSession) {
+      removedSession.closing = true;
       me.sessions =_.without(me.sessions, removedSession);
       removedSession.logout();
+      me.orders.closeSession( removedSession);
+    }
+    for( var key in me.securities){
+      if (key.indexOf(sessionName+'_')==0){
+        delete me.securities[key];
+      }
     }
   },
 

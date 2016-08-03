@@ -17,13 +17,15 @@ Ext.define('top.service.fix.OrdersData', {
   reload: function(){
     var me = this;
     me.fireEvent('order', {clear:true});
-    me.load();
+    me.load(true);
   },
 
-  load: function(){
+  load: function(checkConnection){
     var me = this;
     CONTROLLER.fix.sessions.forEach(function(fixWS){
-      me.loadSession(fixWS);
+      if(checkConnection && fixWS.connected){
+        me.loadSession(fixWS);
+      }
     });
     Ext.defer( function(){
       me.checkAllMarketsLoaded();
@@ -39,6 +41,16 @@ Ext.define('top.service.fix.OrdersData', {
       var session = {markets:{}, fix:fixWS};
       me.sessions.push(session);
       me.prepareMarkets(session);
+  },
+
+  closeSession: function(fixWS) {
+    var me = this;
+    me.unsubscribe(fixWS);
+    var removedSession = _.find(me.sessions, function(f) {
+      return f.sessionName == fixWS.sessionName});
+    if (removedSession) {
+      me.sessions = _.without(me.sessions, removedSession);
+    }
   },
 
   prepareMarkets: function(session){
@@ -411,12 +423,12 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
 
 
 
-  unsubscribe:function() {
+  unsubscribe:function(fixWS) {
     var me = this;
-    me.fixWS.un('msg_8', me.onMessage, me);
-    me.fixWS.un('msg_9', me.onOrderRejected, me);
-    me.fixWS.un('msg_AE', me.onTradeCaptureReport, me);
-    me.fixWS.un('msg_AR', me.onTradeCaptureReportAck, me);
+    fixWS.un('msg_8', me.onMessage, me);
+    fixWS.un('msg_9', me.onOrderRejected, me);
+    fixWS.un('msg_AE', me.onTradeCaptureReport, me);
+    fixWS.un('msg_AR', me.onTradeCaptureReportAck, me);
 
   }
 

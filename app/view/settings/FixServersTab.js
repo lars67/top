@@ -5,7 +5,8 @@ Ext.define('top.view.settings.FixServersTab', {
     border: 0,
     requires: [
         'top.view.settings.SettingsHeader',
-        'top.model.FixServerModel'
+        'top.model.FixServerModel',
+        'Ext.window.Toast'
     ],
 
     layout: {
@@ -25,7 +26,9 @@ Ext.define('top.view.settings.FixServersTab', {
                 minWidth: 400
             });
         }
-
+        SETTINGS.fix.servers.forEach(function(ser){
+           delete ser.id;
+        });
         var me = this,
             store =  Ext.create('Ext.data.Store', {
                 model:'top.model.FixServerModel',
@@ -108,33 +111,46 @@ Ext.define('top.view.settings.FixServersTab', {
                     {
                         text:'Load Security List',
                         handler: function() {
-                            var nmf = this.up('form').getViewModel().name;
+                            var nmf = this.up('form').getViewModel().data.name;
                             var title = 'Server ' + nmf;
                             var fix = CONTROLLER.fix.getSession(nmf);
-                            var win = Ext.MessageBox.show({
-                                title: title,
-                                msg: 'Loading security...',
-                                progressText: 'Loading...',
-                                width:300,
-                                modal : false,
-                                progress:true,
-                                closable:false,
-                                animateTarget: this
-                            });
+                            if (fix.connected){
+                                var win = Ext.MessageBox.show({
+                                    title: title,
+                                    msg: 'Loading security...',
+                                    progressText: 'Loading...',
+                                    width:300,
+                                    modal : false,
+                                    progress:true,
+                                    closable:false,
+                                    animateTarget: this
+                                });
 
-                            CONTROLLER.fix.loadSecurity(fix).then( function(){
-                                    showToast(title, 'Security sucessfully loaded');
-                                    win.hide();
-                                }, function(err) {
-                                    win.hide();
-                                    me.showToast(title, 'Problem '+ err);
-                                },
-                                function() {
-                                    loadProgress += 20;
-                                    if (loadProgress <= 100){
-                                        win.updateProgress(loadProgress,'')
-                                    }
-                                })
+                                CONTROLLER.fix.loadSecurity(fix).then( function(){
+                                        showToast(title, 'Security sucessfully loaded');
+                                        win.hide();
+                                    }, function(err) {
+                                        win.hide();
+                                        me.showToast(title, 'Problem '+ err);
+                                    },
+                                    function() {
+                                        loadProgress += 20;
+                                        if (loadProgress <= 100){
+                                            win.updateProgress(loadProgress,'')
+                                        }
+                                    })
+                            } else {
+                                Ext.MessageBox.show({
+                                    title: title,
+                                    msg: 'Connection closed',
+                                    width:300,
+                                    modal : false,
+                                    progress:true,
+                                    closable:true,
+                                    animateTarget: this
+                                });
+                            }
+
 
                         }
 
@@ -160,9 +176,16 @@ Ext.define('top.view.settings.FixServersTab', {
                                     targetCompID: f.viewModel.get('targetCompID'),
                                     updating: false}
                                 SETTINGS.fix.servers.push(rec);
-                                me.store.loadData(SETTINGS.fix.servers.concat([rec]));
-                                CONTROLLER.fix.createSession(rec);
-                            } else {
+                                me.store.loadData(SETTINGS.fix.servers);
+                                CONTROLLER.fix.addSession(rec).then ( function(fix) {
+                                    me.bindServerStatus(fix);
+                                    showToast('', 'Session '+rec.name +' created');
+                                    me.refreshGrid();
+                                }, function() {
+                                    showToast('Error', 'Session '+rec.name +' is\'t created');
+                                    me.refreshGrid();
+                                });
+                                } else {
                                 rec.set('name',f.viewModel.get('name')),
                                     rec.set('url', f.viewModel.get('url')),
                                     rec.set('fixVersion',f.viewModel.get('fixVersion')),
@@ -175,7 +198,15 @@ Ext.define('top.view.settings.FixServersTab', {
                                     icon: Ext.Msg.QUESTION,
                                     fn: function (btn) {
                                         if (btn === 'yes') {
-                                            CONTROLLER.fix.reloadSession(rec);
+                                            showToast('', 'Session '+rec.data.name +' openning');
+                                            CONTROLLER.fix.reloadSession(rec.data).then (function(fix) {
+                                                me.bindServerStatus(fix);
+                                                showToast('', 'Session '+rec.data.name +' created');
+                                                me.refreshGrid();
+                                            }, function() {
+                                                showToast('Error', 'Session '+rec.data.name +' is\'t created');
+                                                me.refreshGrid();
+                                            });
                                         }
                                     }
                                 });
@@ -187,9 +218,8 @@ Ext.define('top.view.settings.FixServersTab', {
                 ]
             });
         me.store = store;
-
         function getColor (name) {
-            var fix =CONTROLLER.fix.getSession(name);
+            var fix = CONTROLLER.fix.getSession(name);
             if(fix.notStarted){
                 return '#e2e25c';
             } else if(fix.connected){
@@ -310,10 +340,21 @@ Ext.define('top.view.settings.FixServersTab', {
                                         icon: 'resources/images/delete.png',
                                         handler: function (grid, rowIndex, colIndex) {
                                             var rec = grid.getStore().getAt(rowIndex);
-                                            grid.getStore().removeAt(rowIndex);
-                                            SETTINGS.fix.servers = _.without(SETTINGS.fix.servers, _.findWhere(SETTINGS.fix.servers, {
-                                                name: rec.data.name}));
-                                            CONTROLLER.fix.closeSession(rec.data);
+                                            Ext.Msg.show({
+                                                title: 'Current fix session "'+rec.data.name+'" will be removed?',
+                                                message: 'Continue?',
+                                                buttons: Ext.Msg.YESNO,
+                                                icon: Ext.Msg.QUESTION,
+                                                fn: function (btn) {
+                                                    if (btn === 'yes') {
+                                                        grid.getStore().removeAt(rowIndex);
+                                                        SETTINGS.fix.servers = _.without(SETTINGS.fix.servers, _.findWhere(SETTINGS.fix.servers, {
+                                                            name: rec.data.name}));
+                                                        CONTROLLER.fix.closeSession(rec.data.name);
+
+                                                    }
+                                                }
+                                            })
                                         }
                                     }
                                 ]
@@ -334,6 +375,30 @@ Ext.define('top.view.settings.FixServersTab', {
             }),
             panel];
 
+        me.refreshGrid =function(fix) {
+            store.loadData(SETTINGS.fix.servers);
+        }
+        me.bindServerStatus=function(server) {
+            var fix = CONTROLLER.fix.getSession(server.name);
+            if (fix){
+                fix.on('socketconnect', me.refreshGrid);
+                fix.on('socketdisconnect', me.refreshGrid);
+            }
+        }
+        me.unbindServerStatus=function(server) {
+            var fix = CONTROLLER.fix.getSession(server.name);
+            if (fix){
+                fix.un('socketconnect', me.refreshGrid);
+                fix.un('socketdisconnect', me.refreshGrid);
+            }
+        }
+        me.on('afterrender', function afterRender(){
+            Ext.each(SETTINGS.fix.servers, me.bindServerStatus);
+        });
+        me.on('beforeclose', function (){
+            Ext.each(SETTINGS.fix.servers, me.unbindServerStatus);
+            me.un('afterrender', afterRender);
+        });
 
         this.callParent(arguments);
     }

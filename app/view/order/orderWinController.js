@@ -251,7 +251,7 @@ Ext.define('top.view.order.orderWinController', {
                 fix.send(msg);
                 me.getView().up('window').close();
             } else {
-                CONTROLLER.showNotification(err, 'FIX Server ' + fix.sessionName, 'Error in connection establishment', 5000)
+                CONTROLLER.showNotification('', 'FIX Server ' + fix.sessionName, 'Error in connection establishment', 5000)
             }
         }
 

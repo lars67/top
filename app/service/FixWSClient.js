@@ -410,8 +410,9 @@ console.log('have parser for '+msgType);
         }
 
         this.close = function () {
-            websocket.close();
-
+            if (websocket){
+              websocket.close();
+            }
         }
         this.getMarketKey = function(m){
           return  (this.sessionName+'_'+m).replace(/\s/g, '');
