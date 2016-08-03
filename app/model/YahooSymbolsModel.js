@@ -5,6 +5,7 @@ Ext.define('top.model.YahooSymbolsModel', {
         {name: 'Name',  type: 'string'},
         {name: 'Sector', type:'string', external:true}, //additional add request
         {name: 'StockExchange', type: 'string'},
+        {name: 'server', type: 'string', external:true},
         {name: 'LastTradeTime', type: 'string'},
         {name: 'LastTradeDate', type: 'string'},
         {name: 'LastTradePrice', type: 'float', align:'right'},
@@ -17,7 +18,6 @@ Ext.define('top.model.YahooSymbolsModel', {
         {name: 'Ask', type: 'float', align:'right'},
         {name: 'Open', type: 'float', align:'right'},
         {name: 'Close',type: 'float', align:'right'},
-        {name: 'Last',type: 'float', align:'right'},
         {name: 'Ratio', type: 'float', align:'right'},
         {name: 'MarketCapitalization'},
         {name: 'WeekLow', type: 'float', align:'right'},

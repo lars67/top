@@ -297,7 +297,7 @@ Ext.define('top.tools.DataSource', {
     },
 
     onW : function(msg, fix){
-        var me = this, mapMDEntry = {0: 'Bid', 1: 'Ask', 2: 'Last', 4: 'Open', 5: 'Close', 'B': 'Volume'};
+        var me = this, mapMDEntry = {0: 'Bid', 1: 'Ask', 2: 'LastTradePrice', 4: 'Open', 5: 'Close', 'B': 'Volume'};
         //$$$var fixKey = fix.sessionName + '_' + msg[48];
         var symbol = CONTROLLER.fix.getSecurityObj(fix.sessionName, msg[30], msg[48])[55];
         var fixKey = fix.sessionName + '_' + msg[30] + '_' + symbol;

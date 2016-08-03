@@ -670,26 +670,33 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     rowNode = view.view.getNode(rec);
                     if (rec) {
                         Ext.iterate(rowChanges, function (ar, i) {
-                            var ind = getColumnIndex(ar[0]);
                             //console.log('getColumnIndex '+ ar[0]+'->'+ind+' rowChange.row='+rowChange.row);
-                            if (rowNode && ind >= 0) {
-                                var td = rowNode.childNodes[0].childNodes[0].childNodes[ind],
-                                    deltaName = 'delta_' + ar[0];
-                                if (gridColumns[ind].type =='float') {
+                            var  deltaName = 'delta_' + ar[0];
+                            rec.data[ar[0]] = ar[1];
+                            var ind = getColumnIndex(ar[0]), td=null;
+                            if (me.floatFields.indexOf(ar[0]) >=0 ) {
                                     var newDelta = isNaN(ar[1]) || isNaN(ar[2]) ? 1 : ar[1] - ar[2];
                                     if (newDelta != 0) {
                                         rec.data[deltaName] = newDelta;
-                                        rec.data[ar[0]] = ar[1];
-                                        Ext.fly(td).removeCls(['market-grid-cell-arrow-down', 'market-grid-cell-down',
-                                            'market-grid-cell-arrow-up', 'market-grid-cell-up']);
-                                        td.offsetWidth = td.offsetWidth;//// -> triggering reflow /* The actual magic */https://css-tricks.com/restart-css-animation/
-                                        Ext.fly(td).addCls(me.getArrowCss(newDelta, true));
+                                        if (rowNode && ind >= 0) {
+                                            td = rowNode.childNodes[0].childNodes[0].childNodes[ind];
+                                            Ext.fly(td).removeCls(['market-grid-cell-arrow-down', 'market-grid-cell-down',
+                                                'market-grid-cell-arrow-up', 'market-grid-cell-up']);
+                                            td.offsetWidth = td.offsetWidth;//// -> triggering reflow /* The actual magic */https://css-tricks.com/restart-css-animation/
+                                            Ext.fly(td).addCls(me.getArrowCss(newDelta, true));
+                                        }
                                     }
-                                }
-                                cellInner = td.childNodes[0];
-                                Ext.fly(cellInner).dom.innerHTML = ar[1] || '';
+                            } else {
+                                    if (rowNode && ind >= 0) {
+                                        td = rowNode.childNodes[0].childNodes[0].childNodes[ind];
+                                    }
 
                             }
+                            if(td) {
+                                cellInner = td.childNodes[0];
+                                Ext.fly(cellInner).dom.innerHTML = ar[1] || '';
+                            }
+
                         });
                     }
                 });
