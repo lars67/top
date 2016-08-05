@@ -266,14 +266,14 @@ Ext.define('top.service.fix.Controller', {
       });
       return obj && obj._name ? obj._name : type;
     },
-
-    getFieldEnumValue: function(fieldTag, value) {
-      var enumValue = value;
+    // how : false  enumValue || value  ,true  enumValue
+    getFieldEnumValue: function(fieldTag, value, how) {
+      var enumValue = how ? '' : value;
       var obj = CONTROLLER.serverFiles.fix.fields.field.find(function(f){
         return f._number == fieldTag;
       });
-      if (obj) {
-        enumValue = obj.find(function(enm) {
+      if (obj && obj.value) {
+        enumValue = obj.value.find(function(enm) {
           return enm._enum == value;
         });
         if (enumValue) {

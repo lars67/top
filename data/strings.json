@@ -251,5 +251,9 @@
     "master": "Master",
     "fixServers": "Fix Servers",
     "depth": "Depth",
+    "url": "Url",
+    "fixVersion" : "Fix Version",
+    "targetCompID" : "Target ID",
+    "senderCompID" : "Sender ID",
     "end" : "End"
 }

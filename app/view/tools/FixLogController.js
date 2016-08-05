@@ -95,34 +95,64 @@ Ext.define('top.view.tools.FixLogController', {
 
   fillDetails:function(msgAll){
     var SOHCHAR = String.fromCharCode(1);
+    this.lookupReference('mainColumn').setText(msgAll.type);
+    function processChilds(node, ar) {
+      function process(node, obj){
+        for (var m in obj) {
+          var mm = CONTROLLER.serverFiles.fix.headerFieldMap[m];
+          if(mm) {
+            items.children[0].children.push({item: (mm ? mm._name : '')+ ' ('+ m + ')', tag:m, value: tmsg[m],  leaf:true, hicon:null, iconCls:''})
+          } else {
+            var mm = CONTROLLER.serverFiles.fix.fieldMap[m];
+            if (Array.isArray(obj[m])) {
+              var newNode = {item: (mm ? mm._name : '')+ ' ('+ m + ')', leaf: false, children: []};
+              node.children.push(newNode);
+              obj[m].forEach(function(subObj, ind){
+                if (Object.keys(subObj).length > 0){
+                    var n = {item:  '[' + ind + ']', leaf: false, children: []};
+                    newNode.children.push(n);
+                    processChilds(n, subObj);
+                } else {
+                  processChilds(newNode, subObj);
+                }
+              })
+            } else {
+              node.children.push({
+                item: (mm ? mm._name : '')+ ' ('+ m + ')',
+                tag: m,
+                value: obj[m],
+                description : CONTROLLER.fix.getFieldEnumValue(m, obj[m], true),
+                leaf: true,
+                hicon: null,
+                iconCls: ''
+              })
+            }
+          }
+        }
+      }
+
+      if (Array.isArray(ar)){
+        ar.forEach(function(obj) {
+          process(node, obj)
+        });
+      } else {
+        process(node,  ar)
+      }
+
+    }
     var me = this,
         detailTree = me.lookupReference('detail'),
         items = { expanded: true, children:[]}
     if (msgAll.dir == 'in' || msgAll.dir == 'out'){
-
       items = { expanded: true, children:[
         { item: 'Header', leaf:false, children:[]},
         { item: 'Body', leaf:false, children:[],expanded: true}
       ]
       };
 
-      var tmsg ={}, ar = msgAll.msg.split(SOHCHAR);
-      ar.forEach(function(a){
-        var pair = a.split('=');
-        if (pair[0]>0){
-          tmsg[pair[0]] = pair[1];
-        }
-      })
-      for(var m in tmsg ){
-        var mm = CONTROLLER.serverFiles.fix.headerFieldMap[m];
-        if(mm) {
-          items.children[0].children.push({item:m+' '+mm._name, tag:m, value: tmsg[m], leaf:true, hicon:null, iconCls:''})
-
-        } else {
-          var mm = CONTROLLER.serverFiles.fix.fieldMap[m];
-          items.children[1].children.push({item:m+' '+ mm ? mm._name : '', tag:m, value: tmsg[m], leaf:true, hicon:null,iconCls:''})
-        }
-      };
+      var ar = msgAll.msg.split(SOHCHAR);
+          tmsg = CONTROLLER.fix.fixParser.parse(ar);
+      processChilds(items.children[1], tmsg);
     }
     detailTree.setRootNode(items);
 
@@ -140,7 +170,7 @@ Ext.define('top.view.tools.FixLogController', {
   },
 
   clearLog:function() {
-    this.fixWS.clearLog();
+   // this.fixWS.clearLog();
   },
 
   sendCmd:function() {

@@ -34,6 +34,7 @@ Ext.define('top.view.settings.FixServersTab', {
                 model:'top.model.FixServerModel',
                 data : SETTINGS.fix.servers
             }),
+
             form = Ext.create({
                 xtype:'form',
                 controller:'fixservers',
@@ -51,7 +52,7 @@ Ext.define('top.view.settings.FixServersTab', {
                     {
                         xtype: 'textfield',
                         allowBlank: false,
-                        fieldLabel: 'name',
+                        fieldLabel: STRINGS.get('name'),
                         labelWidth: 100,
                         reference: 'sessionName',
                         flex:1,
@@ -64,7 +65,7 @@ Ext.define('top.view.settings.FixServersTab', {
                     {
                         xtype: 'textfield',
                         allowBlank: false,
-                        fieldLabel: 'url',
+                        fieldLabel: STRINGS.get('url'),
                         labelWidth: 100,
                         reference: 'url',
                         flex:1,
@@ -75,7 +76,7 @@ Ext.define('top.view.settings.FixServersTab', {
                     {
                         xtype: 'textfield',
                         allowBlank: false,
-                        fieldLabel: 'senderCompID',
+                        fieldLabel: STRINGS.get('senderCompID'),
                         labelWidth: 100,
                         reference: 'senderCompID',
                         flex: 1,
@@ -86,7 +87,7 @@ Ext.define('top.view.settings.FixServersTab', {
                     {
                         xtype: 'textfield',
                         allowBlank: false,
-                        fieldLabel: 'targetCompID',
+                        fieldLabel: STRINGS.get('targetCompID'),
                         labelWidth: 100,
                         reference: 'targetCompID',
                         flex:1,
@@ -95,15 +96,16 @@ Ext.define('top.view.settings.FixServersTab', {
                         }
                     },
                     {
-                        xtype: 'textfield',
+                        xtype:'combobox',
                         allowBlank: false,
-                        fieldLabel: 'fixVersion',
+                        fieldLabel: STRINGS.get('fixVersion'),
                         labelWidth: 100,
                         reference: 'fixVersion',
                         flex:1,
                         bind: {
                             value: '{fixVersion}'
                         }
+
                     }
                 ],
 

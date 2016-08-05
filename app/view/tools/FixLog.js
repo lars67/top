@@ -50,12 +50,8 @@ Ext.define('top.view.tools.FixLog', {
             }
             return value;
           }
-        },
-        {
-          text: 'Msg',
-          flex: 1,
-          dataIndex: 'msg'
-        }],
+        }
+       ],
       listeners: {
         select: 'onSelectRow'
       },
@@ -134,14 +130,19 @@ Ext.define('top.view.tools.FixLog', {
         text: '',
         flex: 3,
         sortable: false,
-        dataIndex: 'item'
+        dataIndex: 'item',
+        reference:'mainColumn',
+        style: {
+          fontWeight: 'bold',
+          color:'#2a6e9f'
+        }
       },{
         text: 'Value',
         flex: 2,
         dataIndex: 'value',
         sortable: false
       },{
-        text: 'Descrition',
+        text: 'Description',
         flex: 1,
         dataIndex: 'description',
         sortable: false
