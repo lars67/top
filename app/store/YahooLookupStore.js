@@ -17,8 +17,8 @@ Ext.define('top.store.YahooLookupStore', {
   proxy: {
     type: 'jsonp',
     //url: 'https://s.yimg.com/aq/autoc',
-    url : 'https://query.yahooapis.com/v1/public/yql',
-    extraParams:{
+    url: 'https://query.yahooapis.com/v1/public/yql',
+    extraParams: {
       // q:  'select * from html where url ="https://s.yimg.com/aq/autoc?query=aq&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"',
       //callback: 'YAHOO.util.ScriptNodeDataSource.callbacks',
       // region: 'us',
@@ -26,50 +26,36 @@ Ext.define('top.store.YahooLookupStore', {
     },
     reader: {
       type: 'json',
-      transform: function(data){
-        /*      var res = data['ResultSet']['Result'],
-         serverFiles = CONTROLLER.serverFiles;
-         //exch:"NYQ"  exchDisp: "NYSE"   name: "Motorola Solutions, Inc."    symbol:"MSI"               type : "S" typeDisp: "Equity
-         Ext.each(res, function(r){
-         r.country = serverFiles.getCountry(r.symbol, r.exchDisp).replace(" ", "-");
-         });
-         return res;*/
-        var ar = [];
-        if (data.results.length > 0){
+      transform: function (data) {
+        var ar = [],
+            stocks = [];
+        if (data.results.length > 0) {
           var s = data.results[0],
               i1 = s.indexOf('{"ResultSet');
-          if (i1>=0){
+          if (i1 >= 0) {
             s = s.substring(i1, s.indexOf(');</body>'));
             var ar = JSON.parse(s).ResultSet.Result;
-            Ext.each(ar, function(r){
-              r.country =  CONTROLLER.serverFiles.getCountry(r.symbol, r.exchDisp).replace(" ", "-");
-              r.clr = '#BBB';
+            Ext.each(ar, function (r) {
+              if (r.type === 'S') {
+                r.country = CONTROLLER.serverFiles.getCountry(r.symbol, r.exchDisp).replace(" ", "-");
+                r.clr = '#BBB';
+                stocks.push(r);
+              }
             });
           }
         }
-        return ar;
+        return stocks;
       }
     }
   },
   listeners: {
-    beforeload: function (store, operation, eOpts) {
-      //     var data = CONTROLLER.cache.get('look_'+operation.config.params.query);
-    /*  var data = CONTROLLER.cache.get('look_' + operation.config.params.q); //TODO need hide/stop loadinbng
-      if (data && data.length > 0) {
-        store.loadData(data);
-        return false;
-      } else {
-        // this.recCount = store.recCount = Ext.data.JsonP.requestCount;
-        console.log('beforeload lookup ' + store.recCount);
-      }*/
-    },
 
     load: function (store, records, successful, readOperation) {
       var query = readOperation.config.params.q,
           serverFiles = CONTROLLER.serverFiles;
       var re = /\?query=(.*?)&/;
       var m = re.exec(query);
-      var fixSymbols = CONTROLLER.fix.findSymbol(m[1], 7);
+      var fixSymbols = CONTROLLER.fix.findSymbol(m[1], 10);
       var fixInfo = [];
       fixSymbols.forEach(function (sym) {
         fixInfo.push(
@@ -86,10 +72,10 @@ Ext.define('top.store.YahooLookupStore', {
       });
       if (fixInfo.length > 0) {
         store.insert(0, fixInfo);
-     }
+      }
 
 
-if (store.useGroups) {
+      if (store.useGroups) {
         var groups = [];
         if (query) {
           query = query.toLowerCase();
@@ -115,7 +101,7 @@ if (store.useGroups) {
         store.getData().each(function (r) {
           lookupAr.push(r.data);
         });
-        CONTROLLER.cache.put('look_' + query, lookupAr);
+        //  CONTROLLER.cache.put('look_' + query, lookupAr);
       }
 
 
