@@ -248,17 +248,20 @@ Ext.define('top.tools.DataSource', {
                         {22: security[22]}],
                     262: 'dsv_'+ fixSymbolObj.exchange+ '_' + me.outgoingSeqNum ,
                     263: 1,//FIX::SubscriptionRequestType_SNAPSHOTUPDATE
-                    264: 10, //Depth
+                    264: 1, //Depth
                     265: 0, //Fullrefresh
                     266: 'Y',
                     group2: [
-                        {267: 6},
+                        {267: 9},
                         {   269: 0},//Bid
                         {269: 1 },//Offer
-                        {269: 2 },
-                        {269: 4 },
-                        {269: 5 },
-                        {269: 'B'}]//Offer
+                        {269: 2 },//Trade
+                        {269: 3 },//Index
+                        {269: 4 },//Opening
+                        {269: 5 },//Closing
+                        {269: 'A'},//Imbalance
+                        {269: 'B'},//Trade Volume
+                        {269: 'C'}]//Opnen Interest
                 }
                 var rec = {};
                 for (var k in me.mapSecFromYahoo){
@@ -297,7 +300,7 @@ Ext.define('top.tools.DataSource', {
     },
 
     onW : function(msg, fix){
-        var me = this, mapMDEntry = {0: 'Bid', 1: 'Ask', 2: 'LastTradePrice', 4: 'Open', 5: 'Close', 'B': 'Volume'};
+        var me = this, mapMDEntry = {0: 'Bid', 1: 'Ask', 2: ['LastTradePrice', 'LastTradeVolume'], 4: 'Open', 5: 'Close', 'B': 'Volume'};
         //$$$var fixKey = fix.sessionName + '_' + msg[48];
         var symbol = CONTROLLER.fix.getSecurityObj(fix.sessionName, msg[30], msg[48])[55];
         var fixKey = fix.sessionName + '_' + msg[30] + '_' + symbol;
@@ -316,8 +319,21 @@ Ext.define('top.tools.DataSource', {
             mdEntries.forEach(function (d) {
                 var name = mapMDEntry[d[269]];
                 if(name) {
-                    setChanges(name, d[270]);
-                    setChanges(name+'Size', d[271]);
+                    if (typeof name === 'string'){
+                        setChanges(name, d[270]);
+                        if (d[271]) {
+                            setChanges(name+'Size', d[271]);
+                        }
+                    } else {
+                        setChanges(name[0], d[270]);
+                        if (d[271]) {
+                            setChanges(name[1], d[271]);
+                        }
+                        if (d[272]) {
+                            setChanges(name[2], d[272]);
+                        }
+
+                    }
                 }
             })
             if (me.processCallback && !me.stopped) {

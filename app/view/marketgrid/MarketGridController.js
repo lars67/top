@@ -37,6 +37,14 @@ Ext.define('top.view.marketgrid.MarketGridController', {
      */
     init: function() {
         var me = this;
+        me.yahooDataReq = '';
+        me.yahooTags = {};
+        Ext.ClassManager.get('top.model.YahooSymbolsModel').getFields().forEach(function(fld){
+            if (fld.yahoo){
+                me.yahooDataReq += fld.yahoo;
+                me.yahooTags[fld.name] = fld.yahoo;
+            }
+        });
 
         me.mixins.tabhelper.init(me);
         //if (this.view.symbols) {
@@ -211,7 +219,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         if (me.ds){
             if (me.view.symbols || me.view.fixSymbols.length > 0) {
                 if (me.view.symbols) {
-                    me.ds.setUrl("select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s=" + encodeURI(me.view.symbols) + "&f=snxt1d1l1c1p2vhgbaoprj1jkdec4&e=.csv'");
+                    me.ds.setUrl("select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s=" + encodeURI(me.view.symbols) + "&f="+me.yahooDataReq+"&e=.csv'");
                 }
                 me.ds.resume(me.view.symbols, me.view.fixSymbols);
             } else {
@@ -307,11 +315,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         }
 
     },
-    yahooTags:{Symbol: 's', Name: 'n', 	StockExchange: 'x',
-        LastTradeTime: 't1', LastTradeDate: 'd1', LastTradePrice:'l1', Change:'c1', ChangePercent: 'p2',
-        Volume: 'v', DaysHigh: 'h', ExDividendDate :'q', Bid: 'b', Ask:'a', Open:'o', PreviousClose:'p',
-        Ratio: 'r', MarketCapitalization:'j1',WeekLow:'j',WeekHigh:'k', Dividend:'d', Earnings: 'e', Currency:'c4'
-    },
+    //http://search.cpan.org/~edd/Finance-YahooQuote/YahooQuote.pm
 
     getArrowCss:function(delta, ani) {
 
@@ -346,7 +350,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     return  me.view.columns.indexOf(nm) < 0
                 }
             } else {
-                return ['Symbol', 'Name', 'Sector', 'Volume', 'Bid', 'Ask', 'Open', 'Close', 'Change', 'ChangePercent','WeekLow', 'WeekHigh', 'Dividend'].indexOf(nm) < 0
+                return  me.getViewModel().visibleColumns.indexOf(nm) < 0;
             }
         }
         function getRenderer(nm) {

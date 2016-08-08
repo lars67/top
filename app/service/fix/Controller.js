@@ -359,7 +359,7 @@ Ext.define('top.service.fix.Controller', {
             var kvpair = keyvals[kv].split('=');
             if (kvpair.length == 2) {
               var k = parseInt(kvpair[0], 10);
-              if (findField(me.header, k)) {
+              if (findField(me.header, k) || findField(me.trailer, k)) {
                 topItem.field[k] = kvpair[1];
               } else if (findField(currentItem.fix, k)) {
                 if (currentItem.field[k] && currentItem.type =='group'){
