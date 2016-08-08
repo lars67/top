@@ -6,7 +6,8 @@ Ext.define('top.view.settings.FixServersTab', {
     requires: [
         'top.view.settings.SettingsHeader',
         'top.model.FixServerModel',
-        'Ext.window.Toast'
+        'Ext.window.Toast',
+        'top.model.lvCombo'
     ],
 
     layout: {
@@ -34,7 +35,6 @@ Ext.define('top.view.settings.FixServersTab', {
                 model:'top.model.FixServerModel',
                 data : SETTINGS.fix.servers
             }),
-
             form = Ext.create({
                 xtype:'form',
                 controller:'fixservers',
@@ -96,16 +96,24 @@ Ext.define('top.view.settings.FixServersTab', {
                         }
                     },
                     {
-                        xtype:'combobox',
+                        xtype:'combo',
                         allowBlank: false,
                         fieldLabel: STRINGS.get('fixVersion'),
                         labelWidth: 100,
-                        reference: 'fixVersion',
+                        displayField: 'label',
+                        valueField : 'value',
                         flex:1,
-                        bind: {
-                            value: '{fixVersion}'
-                        }
-
+                        queryMode:'local',
+                        store : Ext.create('Ext.data.Store', {
+                            fields: ['label','value'],
+                            data :[
+                                {label: 'FIX.4.4', value: 'FIX.4.4'},
+                                {label: 'FIX.4.2', value: 'FIX.4.2'}
+                            ]
+                        }),
+                       bind: {
+                          value: '{fixVersion}'
+                       }
                     }
                 ],
 
@@ -318,6 +326,13 @@ Ext.define('top.view.settings.FixServersTab', {
                                         handler: function (grid, rowIndex, colIndex) {
                                             var rec = grid.getStore().getAt(rowIndex);
                                             var f = panel.getLayout().setActiveItem(1);
+                                           /* me.down('form').getComponent('fixVersion').store.loadData(
+                                                [
+                                                    {label: 'FIX.4.4', value: 'FIX.4.4'},
+                                                    {label: 'FIX.4.2', value: 'FIX.4.2'},
+                                                ]
+                                            );*/
+
                                             f.viewModel.set({
                                                 name: rec.data.name,
                                                 url: rec.data.url,
