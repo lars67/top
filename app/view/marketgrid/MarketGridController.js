@@ -415,6 +415,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 }
             } else {
                 if (record.data.security) {//it is FIX
+                    record.data.Symbol = record.data.Symbol || record.data.symbol;
                     var fixKey = me.getFixKey(record.data.security.server, record.data.security.exchange, record.data.Symbol),
                         indRec = gridStore.findBy(function(r){
                         return r.data.security ?  (me.getFixKey(r.data.security.server,
@@ -422,7 +423,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     })
                     if (indRec >=0){
                         var gridView = this.getView().down("grid").getView(),
-                            rec = grgridStore.getAt(indRec);
+                            rec = gridStore.getAt(indRec);
                         gridView.getSelectionModel().select(rec, false, false);
                         Ext.fly(gridView.getNode(indRec)).scrollIntoView();
                     } else {

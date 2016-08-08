@@ -35,14 +35,14 @@ Ext.define('top.view.transactions.transactionsController', {
   fields: [
     {name:"Symbol", dataIndex: "Symbol", def:true},
     {name:"NO", dataIndex:"NO", def:true},
+    {name:"TransactTime", dataIndex:"TransactTime", def:true},
     {name:"State", dataIndex:"State", def:true, lookup:true},
     {name:"Side", dataIndex:"Side", def:true, lookup:true},
     {name:"Type", dataIndex:"Type", def:true, lookup:true},
     {name:"Qty", dataIndex:"Qty", def:true},
     {name:"Price", dataIndex:"Price", def:true},
     {name:"Client", dataIndex:"Client", def:true},
-    {name:"Market", dataIndex:"Market"},
-    {name:"TransactTime", dataIndex:"TransactTime"}
+    {name:"Market", dataIndex:"Market"}
   ],
 
 
@@ -179,6 +179,18 @@ Ext.define('top.view.transactions.transactionsController', {
           var isTrade = record.data.hasOwnProperty(828),
               isTrade = val = _.find(values[(isTrade ? 'T_' : '' )+ metaData.column.dataIndex].value, function(v){ return v._enum == value})
           return val ? val._description : value;
+        }
+      }
+      if (me.fields[j].dataIndex == 'TransactTime'){
+        col.renderer = function(val, meta, rec) {
+          var y, m, d, time;
+          val.split('.');
+          val = typeof val === 'string' ? val : val[0];
+          y = val.substr(0, 4);
+          m = val.substr(4, 2);
+          d = val.substr(6, 2);
+          time = val.substr(val[8] == '-' ? 9 : 8);
+          return Ext.String.format('{0}-{1}-{2} {3}', y, m, d, time);
         }
       }
       view.columns.push(col);
