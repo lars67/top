@@ -18,6 +18,7 @@ Ext.define('top.view.transactions.transactionsController', {
       44:"Price",
       56:"Client",
       30:"Market",
+      14:"Filled",
       60:"TransactTime"
   },
   mapTradeFields : {
@@ -41,6 +42,7 @@ Ext.define('top.view.transactions.transactionsController', {
     {name:"Type", dataIndex:"Type", def:true, lookup:true},
     {name:"Qty", dataIndex:"Qty", def:true},
     {name:"Price", dataIndex:"Price", def:true},
+    {name:"Filled", dataIndex:"Filled"},
     {name:"Client", dataIndex:"Client", def:true},
     {name:"Market", dataIndex:"Market"}
   ],
@@ -124,11 +126,8 @@ Ext.define('top.view.transactions.transactionsController', {
 
   getSnapshot:function () {
     var me = this,
-        cols = [],
-        view = this.getView();
-    for (var j = 0; j < view.columns.length; j++) {
-      cols.push({hidden:view.columns[j].hidden});
-    }
+        view = this.getView(),
+        cols = top.tools.Util.prepareGridColumns(view.columns);
     return this.view.getSnapshot(
         {
           tabs : me.view.tabs ,
@@ -151,7 +150,8 @@ Ext.define('top.view.transactions.transactionsController', {
           "T_State": fillEntites(39)
         };
 
-    view.columns = [];
+
+    var defColumns = [];
     for (var j = 0; j < me.fields.length; j++) {
 
       var t = me.fields.type || "string",
@@ -161,12 +161,7 @@ Ext.define('top.view.transactions.transactionsController', {
             hidden: !me.fields[j].def,
             type: t
           };
-      if (view.config.columns) {
-        var configCol = _.find(view.config.columns, function (c) {
-          return c.dataIndex == col.dataIndex
-        })
-        Ext.apply(col, configCol);
-      }
+
       if (t == 'float' || t == 'int')
         col.align = 'right';
       if (t == 'float') {
@@ -177,7 +172,7 @@ Ext.define('top.view.transactions.transactionsController', {
       if (me.fields[j].lookup){
         col.renderer = function (value, metaData, record, row, col, store, gridView) {
           var isTrade = record.data.hasOwnProperty(828),
-              isTrade = val = _.find(values[(isTrade ? 'T_' : '' )+ metaData.column.dataIndex].value, function(v){ return v._enum == value})
+              val = _.find(values[(isTrade ? 'T_' : '' )+ metaData.column.dataIndex].value, function(v){ return v._enum == value})
           return val ? val._description : value;
         }
       }
@@ -192,10 +187,22 @@ Ext.define('top.view.transactions.transactionsController', {
           time = val.substr(val[8] == '-' ? 9 : 8);
           return Ext.String.format('{0}-{1}-{2} {3}', y, m, d, time);
         }
+      } else if (me.fields[j].dataIndex == 'Filled'){
+          col.width = 110;
+          col.minWidth = 110;
+          col.renderer = function (val, meta, rec) {
+            if (rec.data[38]){
+              var v = (rec.data[38] > 0 ?  Math.round(100*(rec.data[14] / rec.data[38])) : 1);
+              if (v <= 0) v=1;
+              return Ext.String.format('<div class="rl_grid_progressbar"><div style="width: {0}%;"></div></div>', v);
+            } else {
+              return '';
+            }
+          };
       }
-      view.columns.push(col);
+      defColumns.push(col);
     }
-
+    view.columns = top.tools.Util.setGridColumnsOrder(view.config.columns, defColumns);
     var modelName = 'transactionsModel' + Math.round(100000 * Math.random());
     Ext.define(modelName, {
       extend: 'Ext.data.Model', fields: getFields(me.fields)

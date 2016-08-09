@@ -125,7 +125,39 @@ Ext.define('top.tools.Util', {
             var ar = _.find(CONTROLLER.serverFiles.fix.fix.fields.field, function(f){ return f._number == tag});
             var val = _.find(ar, function(v){ return v._enum == value})
             return val ? val._description : value;
+        },
+
+        prepareGridColumns:function(columns){
+            var c, cols = [];
+            for (var j = 0; j < columns.length; j++) {
+                c = {hidden:columns[j].hidden, dataIndex:columns[j].dataIndex, width: columns[j].width};
+                if (!!columns[j].locked){
+                    c.locked =columns[j].locked
+                }
+                cols[columns[j].fullColumnIndex] = c;
+            }
+            return cols;
+        },
+
+        setGridColumnsOrder: function(columns, tempColumns){
+            var trg = [];
+            if (columns){
+                Ext.each(columns, function(c){
+                    var col =  _.find(tempColumns, function(tc){
+                        return tc.dataIndex == c.dataIndex;
+                    });
+                    if(col){
+                        Ext.apply(col, c);
+                        trg.push(col);
+                    }
+                });
+            } else {
+                trg = [].concat(tempColumns);
+            }
+            return trg;
         }
+
+
 
 
     }
