@@ -18,7 +18,7 @@ Ext.define('top.view.news.News', {
     viewModel: {
         type: 'news'
     },
-
+    onlySymbolNews: false,
     showToolbar: true,
     showTicker: true,
     isWindowed:true,
@@ -51,17 +51,30 @@ Ext.define('top.view.news.News', {
 
         });
         var model = me.getViewModel();
-        me.gridNews = me.controller.createGrid(model.getStore('storeNews'), 'center', true, me.symbol ? '70%' : '90%', {});
-        me.gridSymbolNews =  me.controller.createGrid(model.getStore('storeSymbolNews'), 'north', false,   me.symbol ? '30%' : 32, {
-            columnresize:function (headerContainer, column, width) {
-                var field = me.gridNews.query('[name=' + column.dataIndex + ']')[0];
-                if (field) {
-                    field.setWidth(width);
+
+        var position, hideHeader ,gridHeight, listeners;
+        if (!me.onlySymbolNews) {
+            me.gridNews = me.controller.createGrid(model.getStore('storeNews'), 'center', true, me.symbol ? '70%' : '90%', {});
+            position = 'north';
+            hideHeader = true;
+            gridHeight = me.symbol ? '30%' : 32;
+            listeners = {
+                columnresize: function (headerContainer, column, width) {
+                    var field = me.gridNews.query('[name=' + column.dataIndex + ']')[0];
+                    if (field) {
+                        field.setWidth(width);
+                    }
+
                 }
-
+            }
+        } else {
+            position = 'center';
+            hideHeader = false;
+            gridHeight = '100%';
+            listeners = {};
+            me.showTicker = false;
         }
-        },
-
+        me.gridSymbolNews =  me.controller.createGrid(model.getStore('storeSymbolNews'), position, hideHeader,   gridHeight, listeners,
             {
                 tbar: {
                     hidden: !me.showToolbar,
@@ -69,10 +82,6 @@ Ext.define('top.view.news.News', {
                         fieldLabel: '',
                         labelWidth: 10,
                         trigger1Cls: 'x-form-clear-trigger',
-                        onTrigger1Click: function () {
-                            // this.clearValue();
-                            // me.controller.clearChart();
-                        },
                         store: 'top.store.YahooLookupStore',// {type:'yahoolookup'},
                         viewModel: 'marketgrid',
                         xtype: 'combobox',
@@ -83,7 +92,7 @@ Ext.define('top.view.news.News', {
                         triggerAction: 'query',
                         hideTrigger: true,
                         displayField: 'name',
-                        queryParam: 'query',
+                        queryParam: 'q',//query',
                         valueField: 'name',
                         width: 100,
                         matchFieldWidth: false,
@@ -97,9 +106,9 @@ Ext.define('top.view.news.News', {
                             }
                         },
                         listeners: {
-                            select: 'lookupSymbolHandler'//,
+                            select: 'lookupSymbolHandler',
                             //collapse: 'collapseLookupSymbolHandler'
-
+                            beforequery:'beforequeryLookupSymbol'
                         }
                     },
                         {

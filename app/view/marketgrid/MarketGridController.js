@@ -113,7 +113,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     iconCls:'icon-news',
                     text:STRINGS.get('news'),
                     handler:function (widget, event) {
-                        WINDOWSMNG.createWindow('top.view.news.News', {symbol:me.contextViewRecord.data.Symbol, dynamic:true });
+                        WINDOWSMNG.createWindow('top.view.news.News', {symbol:me.contextViewRecord.data.Symbol, dynamic:true, onlySymbolNews:true });
                     }
                 }),
                 Ext.create('Ext.Action', {

@@ -347,7 +347,7 @@ Ext.define('top.view.news.NewsController', {
 
             this.getArticleView = function (a) {
                 // console.log('getArticleView %j', a);
-                return Ext.String.format('<span style="background:url(/'+CONTROLLER.resourcePath+'/Images/Flags/16x16/{1}.png) left center no-repeat;padding-left: 18px;" onMouseover="bspeed=0;" onMouseout="bspeed=1" >{0}</span>',
+                return Ext.String.format('<span style="background:url('+CONTROLLER.resourcePath+'/Images/Flags/16x16/{1}.png) left center no-repeat;padding-left: 18px;" onMouseover="bspeed=0;" onMouseout="bspeed=1" >{0}</span>',
                     a.title, a.country.replace(" ", "-"));
             }
 
@@ -548,7 +548,8 @@ Ext.define('top.view.news.NewsController', {
         return this.view.getSnapshot(
             {
                symbol: me.view.symbol,
-               dynamic: me.dynamic
+               dynamic: me.dynamic,
+               onlySymbolNews: me.view.onlySymbolNews
             }
         );
     },
@@ -578,6 +579,11 @@ Ext.define('top.view.news.NewsController', {
             combo.reset();
             me.setSymbolNews(record.data.symbol);
         }
+    },
+    beforequeryLookupSymbol:function(plan){
+        plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
+        console.log('plan.query '+plan.query);
+
     },
 
     setDynamic:function(value, symbol){
