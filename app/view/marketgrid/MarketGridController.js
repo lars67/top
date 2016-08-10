@@ -132,7 +132,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     text:STRINGS.get('order'),
                     handler:function (widget, event) {
                         if (me.hasSecurity(me.contextViewRecord)) {
-                            WINDOWSMNG.createWindow('top.view.order.orderWin',
+                            WINDOWSMNG.recreateOneWindow('top.view.order.orderWin',
                                 {
                                     symbol: me.contextViewRecord.data.Symbol, record: me.contextViewRecord.data,
                                     priceColumnName: me.contextRecordColumnName
@@ -799,6 +799,23 @@ Ext.define('top.view.marketgrid.MarketGridController', {
     cellBeforeDrop : function (node, data, overModel, dropPosition, eOpts) {
         if (data.view.id == node.boundView)
             data.copy = false;
+    },
+
+    cellDblClick : function(view, td, cellIndex, record, tr, rowIndex, e, Opts){
+        var dataIndex = view.getHeaderCt().getHeaderAtIndex(cellIndex).dataIndex,
+            isSell = dataIndex === 'Bid',
+            isBuy  = dataIndex === 'Ask';
+        if (isBuy || isSell ) {
+            if (this.hasSecurity(record)) {
+                WINDOWSMNG.recreateOneWindow('top.view.order.orderWin',
+                    {
+                        symbol: record.data.Symbol, record: record.data,
+                        priceColumnName: dataIndex
+                    });
+            } else {
+                Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
+            }
+        }
     },
 
 

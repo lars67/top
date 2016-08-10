@@ -316,6 +316,8 @@ Ext.define('top.view.order.orderWinController', {
         } else {
             //$("#ow_vol-inputEl").maskMoney('mask',0);
             $("#ow_price-inputEl").val(me.priceColumnName ? me.record[me.priceColumnName] : me.isSell ? me.record.Bid : me.record.Ask);
+            $("#ow_vol-inputEl").val(SETTINGS.general.defaultVolume);
+
         }
     },
 

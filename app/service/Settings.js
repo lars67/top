@@ -48,7 +48,13 @@ Ext.define('top.service.Settings', {
                 var lsettings = localStorage['top_settings_'+ user_login];
                 if (lsettings) {
                     var user_settings =  JSON.parse(lsettings);
-                    Ext.apply(me, user_settings);
+                    Ext.iterate(user_settings, function(key, value){
+                       if (me[key]) {
+                           Ext.apply(me[key], value);
+                       } else {
+                           me[key] = value;
+                       }
+                    });
                     if (!me.fix.markets){
                         me.fix.markets = [].concat(me.userSettings.fix.markets);
                     }

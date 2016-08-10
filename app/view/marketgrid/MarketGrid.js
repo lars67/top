@@ -216,8 +216,8 @@ Ext.define('top.view.marketgrid.MarketGrid', {
         gridObj.viewConfig.listeners ={
             beforedrop: {scope: me.controller, fn: me.controller.cellBeforeDrop},
             drop: {scope: me.controller, fn: me.controller.cellDrop},
-            itemcontextmenu: {scope: me.controller, fn: me.controller.cellContextMenuHandler}
-            // celldblclick: {scope: me.controller, fn: me.controller.cellDblClick}
+            itemcontextmenu: {scope: me.controller, fn: me.controller.cellContextMenuHandler},
+            celldblclick: {scope: me.controller, fn: me.controller.cellDblClick}
         };
         this.callParent(arguments);
         Ext.defer(function() {

@@ -254,11 +254,18 @@ Ext.define('top.tools.WindowsMng', {
         return win;
     },
 
+    getWinItemType: function(win){
+        if (win && win.items) {
+            return win.items.items[0].$className;
+        } else {
+            return 'unknown';
+        }
+    },
 
     createOneWindow:function(winType, params){
         if (this.currentScreen && this.currentScreen.wins) {
             for (var j = 0; j < this.currentScreen.wins.length; j++)
-                if (this.currentScreen.wins[j].type == winType){
+                if (this.getWinItemType(this.currentScreen.wins[j]) == winType){
                     this.setActiveWindow(this.currentScreen.wins[j]);
                     return;
                 }
@@ -269,7 +276,7 @@ Ext.define('top.tools.WindowsMng', {
     recreateOneWindow:function(winType, params){
         if (this.currentScreen  && this.currentScreen.wins) {
             for (var j = 0; j < this.currentScreen.wins.length; j++)
-                if (this.currentScreen.wins[j].type == winType){
+                if (this.getWinItemType(this.currentScreen.wins[j]) == winType){
                     this.currentScreen.wins[j].close();
                     delete this.currentScreen.wins[j];
                     break;

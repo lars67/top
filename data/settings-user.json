@@ -1,6 +1,7 @@
 {
  "general" : {
-  "useSnap": true
+  "useSnap": true,
+  "defaultVolume": 100
  },
  "marketgrid":{
   "questionOnGroupSwitch" : true
