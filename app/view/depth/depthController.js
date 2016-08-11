@@ -279,7 +279,7 @@ Ext.define('top.view.depth.depthController', {
           vb = d[270] * d[271];
           if (bmax < vb) bmax = vb;
           ind++;
-        } else {
+        } else if(d[269] == 1){
           if (ind > 0) {
             var r = prices[prices.length - ind];
             r.Ask = d[270];
