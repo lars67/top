@@ -255,5 +255,6 @@
     "fixVersion" : "Fix Version",
     "targetCompID" : "Target ID",
     "senderCompID" : "Sender ID",
+    "fixLog" :  "FIX Log",
     "end" : "End"
 }

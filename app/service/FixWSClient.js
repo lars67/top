@@ -1,20 +1,7 @@
 Ext.define('top.service.FixWSClient', {
     extend: 'Ext.util.Observable',
-    connected: false,
-    notStarted : true,
-    outgoingSeqNum : 0,
-    subscribers : [],
-    tagSubscribers : [],
 
-    defaultHeartbeatSeconds:60,
-    sendHeartbeats: true,
-    expectHeartbeats: true,
-    testRequestID :1,
-    listRequests:{},
     outinMessages:[],
-    logined : false,
-    delayedRequests: [],
-
         statics: {
           getUTCTimeStamp: function (datetime) {
             var timestamp = datetime || new Date();
@@ -63,6 +50,24 @@ Ext.define('top.service.FixWSClient', {
       me.superclass.constructor.call(
           this
       );
+
+      Ext.apply(me,{
+        connected: false,
+        notStarted : true,
+        outgoingSeqNum : 0,
+        incomingSeqNum : 0,
+        subscribers : [],
+        tagSubscribers : [],
+
+        defaultHeartbeatSeconds:60,
+        sendHeartbeats: true,
+        expectHeartbeats: true,
+        testRequestID :1,
+        listRequests:{},
+        logined : false,
+        delayedRequests: [],
+      });
+
       me.parser = config.parser;
       me.openSession(config);
     },
@@ -108,7 +113,7 @@ Ext.define('top.service.FixWSClient', {
                     me.wasOpened = true;
                     me.connected = true;
                     me.fireEvent('socketconnect', me, this, arguments);
-                    me.logChanged({msg:'socket connected '+me.sessionName, 'dir':'net', sender:me.targetCompID});
+                    me.logChanged({icon:'connected', msg:'Connected '+me.sessionName, 'dir':'net', sender:me.targetCompID});
                   }
               )
             };
@@ -119,7 +124,7 @@ Ext.define('top.service.FixWSClient', {
                 me.logined = false;
 
               me.fireEvent('socketdisconnect', me, this, arguments);
-                me.logChanged({msg:'socket disconnected '+me.sessionName, 'dir':'net', sender:me.targetCompID});
+                me.logChanged({icon:'disconnected', msg:'Disconnected '+me.sessionName, 'dir':'net', sender:me.targetCompID});
                 if (me.heartbeatIntervalID){
                     clearInterval(me.heartbeatIntervalID);
                 }
@@ -131,14 +136,14 @@ Ext.define('top.service.FixWSClient', {
             };
             websocket.onerror = function (evt) {
                me.toLog("$ ERROR");
-                me.logChanged({msg:'socket err '+me.sessionName, 'dir':'net', sender:me.targetCompID});
+                me.logChanged({msg:'Socket err '+me.sessionName, 'dir':'net', sender:me.targetCompID});
                 if (!me.wasOpened) {
                     me.fireEvent('socketerror', me, evt);
                 }
             };
         } catch (e) {
             me.fireEvent('socketerror', me, e);
-            me.logChanged({msg:'socket exeption '+me.sessionName, 'dir':'net',sender:me.targetCompID});
+            me.logChanged({msg:'Socket exeption '+me.sessionName, 'dir':'net',sender:me.targetCompID});
 
         }
 
@@ -278,11 +283,21 @@ console.log('have parser for '+msgType);
                    me.toLog(error);
                     return;
                 }
+                //$$$
 
+                ///$$$
                me.toLog(msg);
                var trgMsg = parse(msg);
                var msgType = CONTROLLER.fix.getMessageType(trgMsg[35]);
-               me.logChanged({msg:msg, type: msgType, 'dir':'in', sender:trgMsg[49], target:trgMsg[56]});
+               //$$$
+                if(!me.logined &&  trgMsg[35] != 'A'){
+                  me.toLog('[ERROR] First message must be logon:' + msg);
+                  me.websocket.close();
+                  return;
+                }
+              ///$$$
+
+              me.logChanged({msg:msg, type: msgType, 'dir':'in', sender:trgMsg[49], target:trgMsg[56]});
                 me.toLog(trgMsg);
                 me.timeOfLastIncoming = new Date().getTime();
 

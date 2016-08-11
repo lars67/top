@@ -290,6 +290,13 @@ Ext.define('top.service.fix.Controller', {
        return  item[48] == sec48
     });
   },
+
+  clearLog:function(){
+    if (this.sessions.length > 0){
+      this.sessions[0].outinMessages = [];
+    }
+
+  },
     initParser:function(){
       var fixParser =  function fixParser(fixRules) {
         this.fields = fixRules.fields.field,

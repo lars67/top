@@ -47,6 +47,11 @@ Ext.define('top.view.tools.FixLog', {
           renderer : function(value, meta, rec) {
             if(rec.data.dir == 'in' || rec.data.dir =='out'){
               meta.style = "background-color:#808080;color:#FFFFFF;text-weight:bold;border-radius:.35em;text-align:center;margin:1px 5px;";
+            } else if (rec.data.dir == 'net') {
+              if (rec.data.icon) {
+                meta.style = 'background:url(resources/images/'+rec.data.icon+'.png) left center no-repeat;padding-left:20px;left:5px;';
+              }
+              value = rec.data.msg;
             }
             return value;
           }
@@ -163,7 +168,7 @@ Ext.define('top.view.tools.FixLog', {
     function addTreeNodeParamerers(obj) {
       obj.leaf = true;
       obj.hicon = null;
-      obj.iconCls = 'icon-stock';
+      obj.iconCls = 'icon-fix';
       obj.id = top.tools.Util.getId('fl');
       //obj.qtip = obj.Symbol + ' ' + obj.NewsSource;
       //obj.checked = obj.Active;
@@ -183,7 +188,7 @@ Ext.define('top.view.tools.FixLog', {
     this.mixins.basewindow.setWinConfig({
       width:800,
       height:600,
-      iconCls:'icon-stock',
+      iconCls:'icon-fix',
       animCollapse:false,
       border:false,
       needSnapshot:false,

@@ -11,17 +11,6 @@ Ext.define('top.view.tools.FixLogController', {
   serverColors:{},
   init: function () {
     var me = this;
-   /* CONTROLLER.fix.sessions
-    WINDOWSMNG.getFixWSClient().then(
-        function(fixWS){
-          me.fixWS=fixWS;
-          me.fixWS.on('log', me.onLog, me);
-          createStore()
-        },
-        function(err){
-          CONTROLLER.showNotification(err, 'FIX Server', 'Error in connection establishment', 5000)
-        }
-    )*/
 
     createStore();
 
@@ -29,7 +18,7 @@ Ext.define('top.view.tools.FixLogController', {
       // var mess = ['8=FIX.4.49=8135=A34=149=CITY52=20160621-08:30:36.03956=Fats Fast Market98=0108=60141=Y10=042',
       //  '8=FIX.4.49=8135=A34=149=CITY52=20160621-08:33:06.05256=Fats Fast Market98=0108=60141=Y10=037',
       //  '8=FIX.4.49=10035=x34=249=CITY52=20160621-08:56:36.20956=Fats Fast Market100=XVIE263=0320=~XVIE:T-128559=410=084'];
-      var fix = Ext.create('top.service.FixWSClient', {fixServer: SETTINGS.fix.servers[0]});
+      var fix = CONTROLLER.fix.sessions[0];//Ext.create('top.service.FixWSClient', {fixServer: SETTINGS.fix.servers[0]});
 
       var rows =[];
       fix.outinMessages.forEach(function(m){
@@ -40,6 +29,9 @@ Ext.define('top.view.tools.FixLogController', {
         data:  rows //me.fixWS.outinMessages
       });
       me.lookupReference('grid').getView().setStore(store);
+      fix.on('log', me.onLog,  me);
+
+      me.fix = fix;
     }
 
   function getSessionColor(nm) {
@@ -59,7 +51,7 @@ Ext.define('top.view.tools.FixLogController', {
     me.senderRenderer = function (val, meta, rec) {
   if (rec.data.dir == 'out'){
     meta.style = "background-color:"+getSessionColor(val)+";color:white;text-weight:bold;border-radius:.35em;text-align:center;margin:1px 5px;";
-  } else if(rec.data.dir == 'in') {
+  } else if(rec.data.dir == 'in' || rec.data.dir == 'net') {
     meta.style = "background-color:"+getServerSessionColor(val)+";color:white;text-weight:bold;border-radius:.35em;text-align:center;margin:1px 5px;";
   }
   return val;
@@ -88,8 +80,8 @@ Ext.define('top.view.tools.FixLogController', {
   },
   onCloseWin: function(){
     this.stopped = true;
-    if (this.fixWS){
-      this.fixWS.un('log', this.onLog, this);
+    if (this.fix){
+      this.fix.un('log', this.onLog, this);
     }
   },
 
@@ -176,11 +168,13 @@ Ext.define('top.view.tools.FixLogController', {
       width:700,
       buttons: Ext.MessageBox.OK,
       multiline: true,
+      modal: false,
       value: this.msg
     });
   },
   clearLog:function() {
-   // this.fixWS.clearLog();
+    CONTROLLER.fix.clearLog();
+    this.lookupReference('grid').getView().store.loadDate([]);
   },
 
   sendCmd:function() {

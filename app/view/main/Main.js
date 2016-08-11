@@ -106,7 +106,7 @@ Ext.define('top.view.main.Main', {
                                 '-',
                                 {
                                     text:getStr('fixLog'),
-                                    //iconCls:'icon-news',
+                                    iconCls:'icon-fix',
                                     handler:'showLogWin'
                                 }
 
