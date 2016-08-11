@@ -132,19 +132,25 @@ Ext.define('top.view.tools.FixLog', {
         sortable: false,
         dataIndex: 'item',
         reference:'mainColumn',
+        menuDisabled:true,
         style: {
           fontWeight: 'bold',
           color:'#2a6e9f'
+        },
+        listeners: {
+          headerclick: 'mainColumnHeaserClick'
         }
       },{
         text: 'Value',
         flex: 2,
         dataIndex: 'value',
+        menuDisabled:true,
         sortable: false
       },{
         text: 'Description',
         flex: 1,
         dataIndex: 'description',
+        menuDisabled:true,
         sortable: false
       }]
     }

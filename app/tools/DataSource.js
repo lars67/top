@@ -300,7 +300,7 @@ Ext.define('top.tools.DataSource', {
     },
 
     onW : function(msg, fix){
-        var me = this, mapMDEntry = {0: 'Bid', 1: 'Ask', 2: ['LastTradePrice', 'LastTradeVolume'], 4: 'Open', 5: 'Close', 'B': 'Volume'};
+        var me = this, mapMDEntry = {0: 'Bid', 1: 'Ask', 2: ['LastTradePrice', 'LastTradeVolume', null], 4: 'Open', 5: 'Close', 'B': [null,'Volume']};
         //$$$var fixKey = fix.sessionName + '_' + msg[48];
         var symbol = CONTROLLER.fix.getSecurityObj(fix.sessionName, msg[30], msg[48])[55];
         var fixKey = fix.sessionName + '_' + msg[30] + '_' + symbol;
@@ -325,14 +325,15 @@ Ext.define('top.tools.DataSource', {
                             setChanges(name+'Size', d[271]);
                         }
                     } else {
-                        setChanges(name[0], d[270]);
-                        if (d[271]) {
+                        if (name[0] && d[270]) {
+                            setChanges(name[0], d[270]);
+                        }
+                        if (name[1] && d[271]) {
                             setChanges(name[1], d[271]);
                         }
-                        if (d[272]) {
+                        if (name[2] && d[272]) {
                             setChanges(name[2], d[272]);
                         }
-
                     }
                 }
             })

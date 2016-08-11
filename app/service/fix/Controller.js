@@ -300,8 +300,9 @@ Ext.define('top.service.fix.Controller', {
         var me = this;
 
         function findField(fix, k) {
-          var f =  _.find(fix.fields ? fix.fields.field : fix.field, function(fl){ return fl['_num'] ==k});
-
+          var f =  _.find(fix.fields ? fix.fields.field :
+              Array.isArray(fix.field) ? fix.field :
+              typeof fix.field === 'object' ? [fix.field] : fix.field, function(fl){ return fl['_num'] ==k});
           return f;
         }
 

@@ -95,7 +95,7 @@ Ext.define('top.view.tools.FixLogController', {
 
   fillDetails:function(msgAll){
     var SOHCHAR = String.fromCharCode(1);
-    this.lookupReference('mainColumn').setText(msgAll.type);
+
     function processChilds(node, ar) {
       function process(node, obj){
         for (var m in obj) {
@@ -149,9 +149,10 @@ Ext.define('top.view.tools.FixLogController', {
         { item: 'Body', leaf:false, children:[],expanded: true}
       ]
       };
-
-      var ar = msgAll.msg.split(SOHCHAR);
+      this.msg = msgAll.msg;
+      var ar = msgAll.msg.split(SOHCHAR),
           tmsg = CONTROLLER.fix.fixParser.parse(ar);
+      this.lookupReference('mainColumn').setText('<span style="color:#FF0;background-color:#2a6e9f;font-size:20px">'+tmsg[35]+'</span> '+msgAll.type);
       processChilds(items.children[1], tmsg);
     }
     detailTree.setRootNode(items);
@@ -168,7 +169,16 @@ Ext.define('top.view.tools.FixLogController', {
      ]
      */
   },
-
+  mainColumnHeaserClick:function(){
+    Ext.MessageBox.show({
+      title: this.lookupReference('mainColumn').text,
+      msg: '',
+      width:700,
+      buttons: Ext.MessageBox.OK,
+      multiline: true,
+      value: this.msg
+    });
+  },
   clearLog:function() {
    // this.fixWS.clearLog();
   },
