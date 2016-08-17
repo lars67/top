@@ -1,4 +1,5 @@
 Ext.define('top.service.fix.Controller', {
+  extend: 'Ext.util.Observable',
   requires: [
     'top.service.fix.OrdersData'
   ],
@@ -46,11 +47,28 @@ Ext.define('top.service.fix.Controller', {
 
   createSession: function(server) {
     var me = this,
-        fix =  Ext.create('top.service.FixWSClient', {fixServer: server, parser: me.fixParser}),
-        deferred = new  Ext.Deferred();
-    console.log('createSession ' +server);
-    me.sessions.push(fix);
-    fix.on('socketconnect', function () {
+      deferred = new  Ext.Deferred();
+    var fix = _.find(me.sessions, function(ses) {
+      return ses.sessionName == server.name;
+    });
+    if (fix) {
+      fix.openSession({fixServer: server, parser: me.fixParser});
+      console.log('open Session from createSession' +server.name);
+      if(!server.active) {
+        deferred.resolve(fix);
+        //return deferred.promise;
+      }
+    } else {
+      fix =  Ext.create('top.service.FixWSClient', {fixServer: server, parser: me.fixParser});
+      if(!server.active) {
+        deferred.resolve(fix);
+       // return deferred.promise;
+      }
+      console.log('createSession ' +server.name);
+      me.sessions.push(fix);
+    }
+
+    me.onSocketconnect =  function () {
       console.log('$$$ send login');
       fix.login(function(){
         console.log('$$$ login callback');
@@ -63,14 +81,20 @@ Ext.define('top.service.fix.Controller', {
               console.log('...');
             })
       })
-      fix.on('socketdisconnect', function () {
+    }
+    me.onSocketdisconnect = function () {
         if(!fix.closing && !fix.logined){
           console.log('socketdisconnect');
           CONTROLLER.showNotification('', 'FIX Server '+ fix.sessionName, 'Error in connection establishment', 5000)
           deferred.reject();
         }
-      })
-    })
+
+    }
+    if (!fix.bindedToSocketEvents) {
+      fix.on('socketconnect', me.onSocketconnect);
+      fix.on('socketdisconnect', me.onSocketdisconnect);
+      fix.bindedToSocketEvents = true;
+    }
     return deferred.promise;
   },
 
@@ -97,6 +121,28 @@ Ext.define('top.service.fix.Controller', {
     }
   },
 
+  logoutSession:function(sessionName){
+    var me = this,
+        logoutSession = _.findWhere(me.sessions, {
+          sessionName: sessionName});
+    if (logoutSession) {
+      console.log(" logoutSession ==> "+sessionName );
+      logoutSession.closing = true;
+      logoutSession.logout();
+      logoutSession.notStarted = true;
+      /*if (me.onSocketconnect) {
+        logoutSession.un('socketconnect', me.onSocketconnect);
+        logoutSession.un('socketdisconnect', me.onSocketdisconnect);
+      }*/
+
+      me.orders.closeSession(logoutSession);
+    }
+    for( var key in me.securities){
+      if (key.indexOf(sessionName+'_')==0){
+        delete me.securities[key];
+      }
+    }
+  },
   requestSecurity: function (fix, m, defer, notify) {
     var me = this;
 

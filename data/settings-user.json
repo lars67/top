@@ -27,14 +27,16 @@
     senderCompID:"CRIMEA", //"BOSKO2",
     targetCompID:"Fats Fast Market",//SERBIA",
     fixVersion:"FIX.4.4",
-    url:"ws://5.9.55.75:3002"
+    url:"ws://5.9.55.75:3002",
+    active : true
    },
    {
     name:"Ice",
     senderCompID:"ICECRIMEA", //"BOSKO2",
     targetCompID:"Fats Fast Market",//SERBIA",
     fixVersion:"FIX.4.4",
-    url:"ws://5.9.55.75:3001"
+    url:"ws://5.9.55.75:3001",
+    active : false
    }
   ],
   markets: ['XVIE']//,'XCOP', 'SMART']

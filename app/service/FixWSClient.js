@@ -1,8 +1,8 @@
 Ext.define('top.service.FixWSClient', {
     extend: 'Ext.util.Observable',
 
-    outinMessages:[],
         statics: {
+          outinMessages:[],
           getUTCTimeStamp: function (datetime) {
             var timestamp = datetime || new Date();
 
@@ -42,8 +42,9 @@ Ext.define('top.service.FixWSClient', {
     },
     logChanged:function(log){
         var me = this;
-        me.outinMessages.push(log);
-        me.fireEvent('log', log);
+        log.server = me.sessionName;
+        top.service.FixWSClient.outinMessages.push(log);
+        CONTROLLER.fix.fireEvent('log', log);
     },
     constructor: function (config) {
       var me = this;
@@ -69,7 +70,17 @@ Ext.define('top.service.FixWSClient', {
       });
 
       me.parser = config.parser;
-      me.openSession(config);
+      if (config.fixServer.active) {
+        me.openSession(config);
+      } else {
+        me.fixServer = config.fixServer;//SETTINGS.fix.servers[0];
+        me.url = me.fixServer.url;
+        me.senderCompID = me.fixServer.senderCompID;//"CRIMEA";//"CITY";//"BOSKO2";//config.senderCompID || window.user_login;UBS
+        me.targetCompID = me.fixServer.targetCompID;//"Fats Fast Market";//"Fats Fast Market";//SERBIA";//config.targetCompID || "SERBIA";//EXECUTOR";
+        me.fixVersion =  me.fixServer.fixVersion;//"FIX.4.4";//config.fixVersion ||
+        me.sessionName = me.fixServer.name;
+
+      }
     },
 
     reopenSession: function(config) {
@@ -80,6 +91,10 @@ Ext.define('top.service.FixWSClient', {
         me.openSession(config);
         CONTROLLER.fix.orders.reload();
       }, 100);
+    },
+
+    getMarketKey: function(m){
+      return  (this.sessionName+'_'+m).replace(/\s/g, '');
     },
 
     openSession:function(config) {
@@ -109,7 +124,6 @@ Ext.define('top.service.FixWSClient', {
             websocket.onopen = function (evt) {
               me.waitForConnection().then (
                   function(){
-                    me.toLog("$ CONNECTED");
                     me.wasOpened = true;
                     me.connected = true;
                     me.fireEvent('socketconnect', me, this, arguments);
@@ -380,7 +394,7 @@ console.log('have parser for '+msgType);
         }
 
         this.clearLog = function(){
-          this.outinMessages = [];
+          top.service.FixWSClient.outinMessages = [];
         }
 
         this.waitForConnection = function() {
@@ -429,9 +443,7 @@ console.log('have parser for '+msgType);
               websocket.close();
             }
         }
-        this.getMarketKey = function(m){
-          return  (this.sessionName+'_'+m).replace(/\s/g, '');
-        }
+
         //Get Security List
         //559:4, 100:XVIE 263:0
         this.securityList=function(req){
@@ -600,9 +612,11 @@ console.log('have parser for '+msgType);
 
     logout: function(){
       var me = this;
-      me.send({  '35': '5'});
+      if (me.connected) {
+        me.send({  '35': '5'});
+      }
       Ext.defer(function(){
-        me.close();
+        if(me.close)me.close();
       }, 100);
     },
 

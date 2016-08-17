@@ -57,6 +57,7 @@ Ext.define('top.view.tools.FixLog', {
           }
         }
        ],
+
       listeners: {
         select: 'onSelectRow'
       },
@@ -65,6 +66,26 @@ Ext.define('top.view.tools.FixLog', {
       },
       tbar: [
         {
+          xtype: 'button',
+          iconCls:'icon-fix',
+          text: 'Connections',
+          reference: 'connections',
+          listeners: {
+            menushow: 'onShowMenuConnections',
+          },
+          menu :  [{
+              text: 'Show all',
+              xtype: 'menucheckitem',
+              checked : true,
+              reference: 'selectAll',
+              handler: 'selectAllServers'
+
+            },
+            '-',
+          ]
+
+        },
+       /* {
           xtype: 'textfield',
           reference: 'commandText',
           width: 250,
@@ -74,7 +95,7 @@ Ext.define('top.view.tools.FixLog', {
           text: 'Send',
           tooltip: 'SendCommand',
           handler: 'sendCmd',
-        },
+        },*/
         {
           xtype: 'tbfill'
         },
@@ -83,8 +104,8 @@ Ext.define('top.view.tools.FixLog', {
           text: 'Clear',
           handler: 'clearLog'
         }
-        /*    {
-         fieldLabel: 'Fix Server',
+       /*
+         fieldLabel: 'Fix Servers',
          store: 'top.store.YahooLookupStore',// {type:'yahoolookup'},
          viewModel: 'marketgrid',
          xtype     : 'combobox',

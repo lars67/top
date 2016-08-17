@@ -11,35 +11,32 @@ Ext.define('top.view.tools.FixLogController', {
   serverColors:{},
   init: function () {
     var me = this;
-
+    me.filters = {};
+    me.selectAll = me.lookupReference('selectAll').checked,
     createStore();
 
-    function createStore(){
-      // var mess = ['8=FIX.4.49=8135=A34=149=CITY52=20160621-08:30:36.03956=Fats Fast Market98=0108=60141=Y10=042',
-      //  '8=FIX.4.49=8135=A34=149=CITY52=20160621-08:33:06.05256=Fats Fast Market98=0108=60141=Y10=037',
-      //  '8=FIX.4.49=10035=x34=249=CITY52=20160621-08:56:36.20956=Fats Fast Market100=XVIE263=0320=~XVIE:T-128559=410=084'];
-      var fix = CONTROLLER.fix.sessions[0];//Ext.create('top.service.FixWSClient', {fixServer: SETTINGS.fix.servers[0]});
 
+
+    function createStore(){
       var rows =[];
-      fix.outinMessages.forEach(function(m){
+      top.service.FixWSClient.outinMessages.forEach(function(m){
         rows.push(m);
       });
       var store = Ext.create('Ext.data.Store', {
-        fields: ['dir', 'sender', 'target', 'type',  'msg'],
-        data:  rows //me.fixWS.outinMessages
+        fields: ['dir', 'sender', 'target', 'type',  'msg', 'server'],
+        data:  rows,
+
       });
       me.lookupReference('grid').getView().setStore(store);
-      fix.on('log', me.onLog,  me);
-
-      me.fix = fix;
+      CONTROLLER.fix.on('log', me.onLog,  me);
     }
 
-  function getSessionColor(nm) {
-    if(!me.clientColors[nm]){
-      me.clientColors[nm] = me.defClientColors.shift();
+    function getSessionColor(nm) {
+      if(!me.clientColors[nm]){
+        me.clientColors[nm] = me.defClientColors.shift();
+      }
+      return me.clientColors[nm];
     }
-    return me.clientColors[nm];
-  }
     function getServerSessionColor(nm) {
       if(!me.serverColors[nm]){
         me.serverColors[nm] = me.defServerColors.shift();
@@ -49,13 +46,13 @@ Ext.define('top.view.tools.FixLogController', {
     }
 
     me.senderRenderer = function (val, meta, rec) {
-  if (rec.data.dir == 'out'){
-    meta.style = "background-color:"+getSessionColor(val)+";color:white;text-weight:bold;border-radius:.35em;text-align:center;margin:1px 5px;";
-  } else if(rec.data.dir == 'in' || rec.data.dir == 'net') {
-    meta.style = "background-color:"+getServerSessionColor(val)+";color:white;text-weight:bold;border-radius:.35em;text-align:center;margin:1px 5px;";
-  }
-  return val;
-}
+      if (rec.data.dir == 'out'){
+        meta.style = "background-color:"+getSessionColor(val)+";color:white;text-weight:bold;border-radius:.35em;text-align:center;margin:1px 5px;";
+      } else if(rec.data.dir == 'in' || rec.data.dir == 'net') {
+        meta.style = "background-color:"+getServerSessionColor(val)+";color:white;text-weight:bold;border-radius:.35em;text-align:center;margin:1px 5px;";
+      }
+      return val;
+    }
     me.targetRenderer = function (val, meta, rec) {
       if (rec.data.dir == 'out'){
         meta.style = "background-color:"+getServerSessionColor(val)+";color:white;text-weight:bold;border-radius:.35em;text-align:center;margin:1px 5px;";
@@ -80,9 +77,7 @@ Ext.define('top.view.tools.FixLogController', {
   },
   onCloseWin: function(){
     this.stopped = true;
-    if (this.fix){
-      this.fix.un('log', this.onLog, this);
-    }
+    CONTROLLER.fix.un('log', this.onLog, this);
   },
 
   fillDetails:function(msgAll){
@@ -101,9 +96,9 @@ Ext.define('top.view.tools.FixLogController', {
               node.children.push(newNode);
               obj[m].forEach(function(subObj, ind){
                 if (Object.keys(subObj).length > 0){
-                    var n = {item:  '[' + ind + ']', leaf: false, children: []};
-                    newNode.children.push(n);
-                    processChilds(n, subObj);
+                  var n = {item:  '[' + ind + ']', leaf: false, children: []};
+                  newNode.children.push(n);
+                  processChilds(n, subObj);
                 } else {
                   processChilds(newNode, subObj);
                 }
@@ -174,7 +169,7 @@ Ext.define('top.view.tools.FixLogController', {
   },
   clearLog:function() {
     CONTROLLER.fix.clearLog();
-    this.lookupReference('grid').getView().store.loadDate([]);
+    this.lookupReference('grid').getView().store.loadData([]);
   },
 
   sendCmd:function() {
@@ -233,7 +228,62 @@ Ext.define('top.view.tools.FixLogController', {
     )
   },
 
+  applyFilter: function(){
+    var me = this;
+    var store = me.lookupReference('grid').getView().getStore(store);
+    store.clearFilter();
+    store.filterBy(function (item) {
+      if (me.selectAll || Object.keys(me.filters) === 0)
+        return true;
+      else if (me.filters[item.data.server]){
+        return me.filters[item.data.server]
+      } else {
+        return false;
+      }
+    });
+  },
 
+
+  onShowMenuConnections: function() {
+    var me = this;
+    var connections = me.lookupReference('connections'),
+        selectAll = me.lookupReference('selectAll').checked,
+        menu = connections.getMenu();
+    while (menu.items.length > 2) {
+      menu.remove(menu.items.items[menu.items.length -1]);
+    }
+    CONTROLLER.fix.sessions.forEach(function(ses){
+      var item = menu.add({
+        xtype: 'menucheckitem',
+        text: ses.sessionName,
+        checked:   selectAll || me.filters[ses.sessionName],
+        handler: function(chb){
+          me.filters[chb.text] = chb.checked;
+          me.lookupReference('selectAll').setChecked(false);
+          me.selectAll = false;
+          me.applyFilter();
+        }
+      });
+      if (selectAll) {
+        me.filters[ses.sessionName] = true;
+      }
+
+    })
+
+
+  },
+
+  selectAllServers: function(){
+    var me = this;
+    var connections = me.lookupReference('connections'),
+        menu = connections.getMenu();
+    for(var j = 2; j<menu.items.length;j++) {
+      menu.items.items[j].setChecked(true);
+      me.filters[menu.items.items[j].text] = true;
+    }
+    me.selectAll = true;;
+    me.applyFilter();
+  }
 
 
 })

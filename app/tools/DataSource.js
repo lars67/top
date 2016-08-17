@@ -90,6 +90,9 @@ Ext.define('top.tools.DataSource', {
             });
             Ext.Deferred.all(fixRecs).then (
                 function(recs){
+                    recs = _.filter(recs,function(r){
+                        return r;
+                    });
                     if (me.processCallback && !me.stopped) {
                         me.processCallback(recs, false, true);
                     }
@@ -235,53 +238,57 @@ Ext.define('top.tools.DataSource', {
         var me = this;
         //var key = fixSymbolObj.Symbol +'_' + fixSymbolObj.server+ ' _'+fixSymbolObj.exchange:
         var def = new Ext.Deferred();
-        CONTROLLER.fix.getSecurityByKey(fix.getMarketKey(fixSymbolObj.exchange), fixSymbolObj.Symbol).then(
-            function(security){
-                security.server = fix.sessionName;
-                security.exchange = fixSymbolObj.exchange;
-                me.outgoingSeqNum++;
-                var msg = {
-                    35: 'V',
-                    100: fixSymbolObj.exchange,
-                    groupInstruments: [{146: 1},// instrument number
-                        {48: security[48]},
-                        {22: security[22]}],
-                    262: 'dsv_'+ fixSymbolObj.exchange+ '_' + me.outgoingSeqNum ,
-                    263: 1,//FIX::SubscriptionRequestType_SNAPSHOTUPDATE
-                    264: 1, //Depth
-                    265: 0, //Fullrefresh
-                    266: 'Y',
-                    group2: [
-                        {267: 9},
-                        {   269: 0},//Bid
-                        {269: 1 },//Offer
-                        {269: 2 },//Trade
-                        {269: 3 },//Index
-                        {269: 4 },//Opening
-                        {269: 5 },//Closing
-                        {269: 'A'},//Imbalance
-                        {269: 'B'},//Trade Volume
-                        {269: 'C'}]//Opnen Interest
-                }
-                var rec = {};
-                for (var k in me.mapSecFromYahoo){
-                    rec[me.mapSecFromYahoo[k]] = security[k];
-                }
-                rec.StockExchange = fixSymbolObj.exchange;
-                rec.security = security;
+        if (!fix) {
+            def.resolve(false);
+        } else {
+            CONTROLLER.fix.getSecurityByKey(fix.getMarketKey(fixSymbolObj.exchange), fixSymbolObj.Symbol).then(
+                function (security) {
+                    security.server = fix.sessionName;
+                    security.exchange = fixSymbolObj.exchange;
+                    me.outgoingSeqNum++;
+                    var msg = {
+                        35: 'V',
+                        100: fixSymbolObj.exchange,
+                        groupInstruments: [{146: 1},// instrument number
+                            {48: security[48]},
+                            {22: security[22]}],
+                        262: 'dsv_' + fixSymbolObj.exchange + '_' + me.outgoingSeqNum,
+                        263: 1,//FIX::SubscriptionRequestType_SNAPSHOTUPDATE
+                        264: 1, //Depth
+                        265: 0, //Fullrefresh
+                        266: 'Y',
+                        group2: [
+                            {267: 9},
+                            {269: 0},//Bid
+                            {269: 1},//Offer
+                            {269: 2},//Trade
+                            {269: 3},//Index
+                            {269: 4},//Opening
+                            {269: 5},//Closing
+                            {269: 'A'},//Imbalance
+                            {269: 'B'},//Trade Volume
+                            {269: 'C'}]//Opnen Interest
+                    }
+                    var rec = {};
+                    for (var k in me.mapSecFromYahoo) {
+                        rec[me.mapSecFromYahoo[k]] = security[k];
+                    }
+                    rec.StockExchange = fixSymbolObj.exchange;
+                    rec.security = security;
 
-                me.keyMapFix[me.getFixKey(rec)]= rec;
-                fix.send(msg);
-                if (me.onWSubscribers.indexOf(fix.sessionName)<0){
-                    me.onWSubscribers.push(fix);
-                    fix.on('msg_W', me.onW, me);
-                    fix.on('msg_Y', me.onY, me);
-                    fix.on('msg_Y', me.onf, me);
+                    me.keyMapFix[me.getFixKey(rec)] = rec;
+                    fix.send(msg);
+                    if (me.onWSubscribers.indexOf(fix.sessionName) < 0) {
+                        me.onWSubscribers.push(fix);
+                        fix.on('msg_W', me.onW, me);
+                        fix.on('msg_Y', me.onY, me);
+                        fix.on('msg_Y', me.onf, me);
+                    }
+                    // me.securityStatusRequest(security, fixSymbolObj, fix)
+                    def.resolve(rec);
                 }
-               // me.securityStatusRequest(security, fixSymbolObj, fix)
-                def.resolve(rec);
-            }
-        )
+            )
+        }
         return def.promise;
     },
 
@@ -300,11 +307,14 @@ Ext.define('top.tools.DataSource', {
     },
 
     onW : function(msg, fix){
-        var me = this, mapMDEntry = {0: 'Bid', 1: 'Ask', 2: ['LastTradePrice', 'LastTradeVolume', null], 4: 'Open', 5: 'Close', 'B': [null,'Volume']};
+        var me = this, rec, symbol, mapMDEntry = {0: 'Bid', 1: 'Ask', 2: ['LastTradePrice', 'LastTradeVolume', null], 4: 'Open', 5: 'Close', 'B': [null,'Volume']};
         //$$$var fixKey = fix.sessionName + '_' + msg[48];
-        var symbol = CONTROLLER.fix.getSecurityObj(fix.sessionName, msg[30], msg[48])[55];
-        var fixKey = fix.sessionName + '_' + msg[30] + '_' + symbol;
-        var rec = me.keyMapFix[fixKey];
+        var secObj = CONTROLLER.fix.getSecurityObj(fix.sessionName, msg[30], msg[48]);
+        if (secObj) {
+            symbol = secObj[55];
+            var fixKey = fix.sessionName + '_' + msg[30] + '_' + symbol;
+            rec = me.keyMapFix[fixKey];
+        }
         console.log('onW'+msg);
         var changes =[];
 

@@ -38,7 +38,7 @@ Ext.define('top.service.Settings', {
         me.load(me.appendBuildNumber(me.dataPath +'/settings-user.json')).then(
             function (settings) {
                 Ext.apply(me, settings);
-                me.userSettings = settings;
+                me.userSettings = (JSON.parse(JSON.stringify(settings)));
             },
             function (error) {
                 // Do something on failure.
@@ -47,6 +47,9 @@ Ext.define('top.service.Settings', {
 
                 var lsettings = localStorage['top_settings_'+ user_login];
                 if (lsettings) {
+                    if (lsettings.fix && lsettings.fix.servers) {
+                        lsettings.fix.servers.forEach(function(s){ delete s.id});
+                    }
                     var user_settings =  JSON.parse(lsettings);
                     Ext.iterate(user_settings, function(key, value){
                        if (me[key]) {

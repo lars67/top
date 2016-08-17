@@ -2,5 +2,5 @@
     "serverUrl" :  "ws://stream.camerontec.com:20004/",
     "loginUrl" : "login.json",
     "clearDB": false,
-    "build" : 22
+    "build" : 23
 }
