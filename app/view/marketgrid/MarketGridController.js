@@ -86,10 +86,10 @@ Ext.define('top.view.marketgrid.MarketGridController', {
 
         me.hasSecurity = function(rec){
             var canOpen = !!rec.data.security;
-            if (!canOpen) {
+            /*if (!canOpen) {//not allow yahoo
                 var symbolExchanges = CONTROLLER.fix.getSecurity(rec.data.Symbol);
                 canOpen = symbolExchanges.length > 0;
-            }
+            }*/
             return canOpen;
         }
 

@@ -212,7 +212,9 @@ Ext.define('top.view.order.orderWinController', {
                     secObj = me.lookupReference('exchange').store.data.findBy(function(item){
                         return item.data.exchange +' ' +item.data.server == secObj.exchange;
                     });
-                    if (secObj.data){
+                    if(!secObj) {
+                        Ext.Msg.alert('Problem', 'Can\'t find security  for current symbol');
+                    } else if (secObj.data){
                         secObj = secObj.data;
                     }
                 }

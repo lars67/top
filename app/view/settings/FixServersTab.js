@@ -196,9 +196,9 @@ Ext.define('top.view.settings.FixServersTab', {
                                 SETTINGS.fix.servers.push(rec);
                                 me.store.loadData(SETTINGS.fix.servers);
                                 CONTROLLER.fix.addSession(rec).then ( function(fix) {
-                                    me.bindServerStatus(fix);
+                                    me.bindServerStatus(rec);
                                     showToast('', 'Session '+rec.name +' created');
-                                    saveSettingActive(rec.name, rec.active);
+                                    me.saveSettingActive(rec.name, rec.active);
                                     me.refreshGrid();
                                 }, function() {
                                     showToast('Error', 'Session '+rec.name +' is\'t created');
@@ -220,7 +220,7 @@ Ext.define('top.view.settings.FixServersTab', {
                                         if (btn === 'yes') {
                                             showToast('', 'Session '+rec.data.name +' openning');
                                             CONTROLLER.fix.reloadSession(rec.data).then (function(fix) {
-                                                me.bindServerStatus(fix);
+                                                me.bindServerStatus(rec.data);
                                                 showToast('', 'Session '+rec.data.name +' created');
                                                 me.refreshGrid();
                                             }, function() {
@@ -275,20 +275,25 @@ Ext.define('top.view.settings.FixServersTab', {
                                     SETTINGS.fix.servers.forEach(function(rec){
                                         CONTROLLER.fix.closeSession(rec.name);
                                     });
-                                    SETTINGS.fix.servers = [].concat(SETTINGS.userSettings.fix.servers);
-                                    SETTINGS.fix.servers.forEach(function(s){ delete s.id});
+                                    SETTINGS.fix.servers = [];
+                                    SETTINGS.userSettings.fix.servers.forEach(function(s){
+                                        delete s.id
+                                        var sNew = {};
+                                        Ext.apply(sNew, s);
+                                        SETTINGS.fix.servers.push(s);
+                                    });
                                     store.loadData(SETTINGS.fix.servers);
                                     SETTINGS.fix.servers.forEach(function(rec, ind) {
                                        // var recs = {};
                                        //Ext.apply(recs, rec);
                                         //delete recs.id;
                                         CONTROLLER.fix.addSession(rec).then(function (fix) {
-                                            me.bindServerStatus(fix);
+                                            me.bindServerStatus(rec);
                                             showToast('', 'Session ' + rec.name + ' created');
-                                            saveSettingActive(fix.sessionName, fix.fixServer.active);
-                                            if (SETTINGS.fix.servers.length == ind - 1) {
+                                            me.saveSettingActive(fix.sessionName, fix.fixServer.active);
+//                                            if (SETTINGS.fix.servers.length == ind - 1) {
                                                 me.refreshGrid();
-                                            }
+  //                                          }
                                         }, function () {
                                             showToast('Error', 'Session ' + rec.name + ' is\'t created');
                                             me.refreshGrid();
@@ -363,7 +368,7 @@ Ext.define('top.view.settings.FixServersTab', {
                                                 fixVersion: rec.data.fixVersion,
                                                 senderCompID: rec.data.senderCompID,
                                                 targetCompID: rec.data.targetCompID,
-
+                                                updating: false,
                                                 rec: rec
 
                                             })
@@ -423,11 +428,11 @@ Ext.define('top.view.settings.FixServersTab', {
                                                 Ext.apply(startedObj, rec.data);
                                                 delete startedObj.id;
                                                 CONTROLLER.fix.addSession(startedObj).then(function(fix){
-                                                    me.bindServerStatus(fix);
-                                                    showToast('', 'Session '+fix.sessionName +' created');
+                                                    me.bindServerStatus(startedObj);
+                                                    showToast('', 'Session '+startedObj.name +' created');
                                                      me.refreshGrid();
                                                 }, function() {
-                                                    showToast('Error', 'Session ' + fix.sessionName + ' is\'t created');
+                                                    showToast('Error', 'Session ' + startedObj.name + ' is\'t created');
                                                     me.refreshGrid();
                                                 })
                                             }
@@ -464,10 +469,12 @@ Ext.define('top.view.settings.FixServersTab', {
 
 
         me.refreshGrid =function(fix) {
+            console.log('refreshGrid=> '+SETTINGS.fix.servers.length);
             store.loadData(SETTINGS.fix.servers);
         }
         me.bindServerStatus=function(server) {
             var fix = CONTROLLER.fix.getSession(server.name);
+            console.log('bindServerStatus=> '+server.name+' '+!!fix);
             if (fix){
                 fix.on('socketconnect', me.refreshGrid);
                 fix.on('socketdisconnect', me.refreshGrid);
@@ -475,6 +482,7 @@ Ext.define('top.view.settings.FixServersTab', {
         }
         me.unbindServerStatus=function(server) {
             var fix = CONTROLLER.fix.getSession(server.name);
+            console.log('unbindServerStatus=> '+server.name+' '+!!fix);
             if (fix){
                 fix.un('socketconnect', me.refreshGrid);
                 fix.un('socketdisconnect', me.refreshGrid);

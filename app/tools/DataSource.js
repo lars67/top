@@ -319,8 +319,11 @@ Ext.define('top.tools.DataSource', {
         var changes =[];
 
         function setChanges(nm, val){
-            if(!rec[nm] || rec[nm] === val){
-                changes.push([nm, val, rec[nm]]);
+            if(!rec[nm] || rec[nm] != val){
+               changes.push([nm, val, rec[nm]]);
+                if(!rec[nm]){
+                    rec[nm] = val;
+                }
             }
         }
 
