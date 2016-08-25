@@ -39,6 +39,30 @@
     active : false
    }
   ],
-  markets: ['XVIE']//,'XCOP', 'SMART']
+  markets: ['XVIE'],//,'XCOP', 'SMART']
+  ordersDefault: {
+   color:'000000',
+   bkg: 'FFFFFF',
+   bold: false
+  },
+  orders: [
+   {label:'Active Buy', name:'ActiveBuy', tags:[0], side:'buy', bkg:'FF8080'},
+   {label:'Active Sell', name:'ActiveSell', tags:[0], side:'sell', bkg:'80FF80'},
+   {label:'FilledBuy', label:'Filled Buy', tags:[2], color:'FF8080', bold:true, side:'buy'},
+   {label:'FilledSell', label:'Filled Sell', tags:[2], color:'80FF80', side:'buy', bold:true},
+   {name: 'PartiallyFilledBuy', label:'Partially Filled Buy', side:'buy', tags:[1], bkg:'FFAAAA'},
+   {name: 'PartiallyFilledSell', label:'Partially Filled Sell', side:'sell', tags:[1], bkg:'AAFFAA'},
+   {name:'PendingBuy', label:'Pending Buy', tags:[6, 'A'], side:'buy', color:'AAAAAA'},
+   {name:'PendingSell', label:'Pending Sell', tags:[6, 'A'], side:'sell', color:'AAAAAA'},
+   {label:'Canceled', tags:[4], bkg:'AAAAAA'},
+   {label:'Stopped', tags:[7], bkg:'AAAAAA'},
+   {label:'Suspended', tags:[9], bkg:'AAAAAA'}
+  ],
+  trades: [
+   {label:'boughtTrade', name:'TradeBuy', tags:[0], side:'buy', bkg:'800000',color:'FFFFFF'},
+   {label:'soldTrade', name:'TradeSell', tags:[0], side:'sell', bkg:'008000', color:'FFFFFF'},
+   {label:'deletedTrade', name:'TradeDeleted', tags:[1], side:'sell', bkg:'888888', color:'FFFFFF'}
+  ]
  }
+
 }

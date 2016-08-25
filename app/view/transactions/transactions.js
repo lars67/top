@@ -32,17 +32,22 @@ Ext.define('top.view.transactions.transactions', {
       layoutable:true,
       showLoading:true,
       needSnapshot:true
-
-
     });
 
     Ext.apply(this, {
       viewConfig: {
+        getRowClass:function (record, index, rowParams) {
+          var isTrade = record.data.hasOwnProperty(828),
+              s = isTrade ? 'tr_' : 'or_',
+              state = record.data[isTrade ? 828 :39] ,
+              side =   record.data[54] == 'buy' ? 1 : 2;
+          return Ext.String.format('{0}{1}{2}', s, state, side ? '_'+side: '');
+        },
         listeners: {
           rowdblclick : {scope: me.controller, fn: me.controller.rowDblClick},
           itemcontextmenu: {scope: me.controller, fn: me.controller.itemContextMenu}
         }
-    },
+      },
 
       tbar:{
         hidden: !me.showToolbar,
@@ -58,9 +63,7 @@ Ext.define('top.view.transactions.transactions', {
             scope: me.controller.anchor,
             hidden:true
           },
-
           {
-
             xtype: 'segmentedbutton',
             reference: 'transtabs',
             items: me.controller.prepareTabs(),
@@ -80,9 +83,5 @@ Ext.define('top.view.transactions.transactions', {
     });
     me.controller.prepareGrid();
     me.callParent(arguments);
-
-
-
-
   }
 });

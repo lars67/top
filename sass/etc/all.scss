@@ -566,3 +566,16 @@
 .x-tip-body span {
   width: auto !important;
 }*/
+
+.top-colorpicker {
+  position:absolute;
+  width: 20px;
+  height: 20px;
+  top: 2px;
+  left: 4px;
+  border: 1px dotted #888888;
+}
+
+.top-colorpicker ~ span {
+  padding-left:22px;
+}

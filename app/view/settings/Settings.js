@@ -11,14 +11,10 @@ Ext.define('top.view.settings.Settings', {
 
         onShowWin:function () {
             var me = this;
-
         },
 
         tabPosition: 'left',
         tabRotation: 0,
-
-
-
         initComponent:function () {
             var me = this;
             console.log('settingsPage initComponent');
@@ -26,11 +22,8 @@ Ext.define('top.view.settings.Settings', {
                 Ext.create('top.view.settings.GeneralTab', {title: STRINGS.get('general')}),
                 Ext.create('top.view.settings.MarketGridTab', {title: STRINGS.get('marketGrid')}),
                 Ext.create('top.view.settings.FixServersTab', {title: STRINGS.get('fixServers')}),
-
+                Ext.create('top.view.settings.TransactionsTab', {title: STRINGS.get('transaction')}),
             ];
-
-
-
 
             this.mixins.basewindow.setWinConfig({
                 title:STRINGS.get('settings'),
@@ -45,8 +38,5 @@ Ext.define('top.view.settings.Settings', {
                 layoutable:false
             });
             this.callParent(arguments);
-
         }
-
-
     })

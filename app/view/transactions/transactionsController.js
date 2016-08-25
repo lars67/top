@@ -24,7 +24,7 @@ Ext.define('top.view.transactions.transactionsController', {
   mapTradeFields : {
     55:"Symbol",
     571:"NO",
-    39:"State",
+    828:"State",
     54:"Side",
     150:"Type",
     32:"Qty",
@@ -52,6 +52,7 @@ Ext.define('top.view.transactions.transactionsController', {
   init: function () {
     var me = this,
         dt = new Date();
+    SETTINGS.prepareCSS();
     me.mixins.tabhelper.init(me);
     me.ordersData = CONTROLLER.fix.orders;
     me.contextMenu = Ext.create('Ext.menu.Menu', {
