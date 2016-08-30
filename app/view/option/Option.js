@@ -1,47 +1,145 @@
-/**
- * Created by Victor on 12.07.2015.
- */
 Ext.define('top.view.option.Option', {
-    extend: 'Ext.Container',
-    mixins: {
-        basewindow : 'top.mixins.BaseWindow'
-    },
+  extend: 'Ext.grid.Panel',
+  mixins: {
+    basewindow : 'top.mixins.BaseWindow'
+  },
 
-    requires: [
-        'Ext.layout.container.Fit',
-        'top.view.option.OptionController',
-        'top.view.option.OptionModel'
-    ],
+  requires: [
+    'Ext.layout.container.Fit',
+    'top.view.option.OptionController',
+    'top.view.option.OptionModel'
+  ],
 
-    /*
-    Uncomment to give this component an xtype
-    xtype: 'option',
-    */
 
-    viewModel: {
-        type: 'option'
-    },
+  viewModel: {
+    type: 'option'
+  },
 
-    controller: 'option',
+  controller: 'option',
+  showToolbar:true,
+  canAddTabs:true,
+  isWindowed:true,
+  listeners: {
+    render : 'renderHandler'
+  },
+  initComponent: function() {
+    var me = this;
+    this.mixins.basewindow.setWinConfig({
+      width:800,
+      height:600,
+      iconCls:'icon-stock',
+      animCollapse:false,
+      border:false,
+      needSnapshot:true,
+      showLoading: false,// this.showLoading,
+      layoutable:true,
+      isWindowed:true,
+      title: STRINGS.get('options'),
+      layout:'fit'
+    })
+   Ext.apply(this,
+        { tbar:{
+          hidden: !me.showToolbar,
+          items:[
+            {
+              xtype:'button',
+              text:null,
+              hidden: !me.canAddTabs,
+              iconCls:'icon_add',
+              scale: 'small',
+              tooltip:STRINGS.get('addNewTab'),
+              handler: me.controller.addNewTab,
+              scope: me.controller
+            },
+            {
 
-    items: [
-        /* include child components here */
-    ],
-    initComponent: function() {
-        this.mixins.basewindow.setWinConfig({
-            width:800,
-            height:600,
-            iconCls:'icon-stock',
-            animCollapse:false,
-            border:false,
-            needSnapshot:true,
-            showLoading: false,// this.showLoading,
-            layoutable:true,
-            isWindowed:true,
-            title: STRINGS.get('options'),
-            layout:'fit'
-        })
-        this.callParent(arguments);
+              xtype: 'segmentedbutton',
+              reference: 'optiontabs',
+              items: me.controller.prepareTabs(),
+              listeners: {
+                toggle: me.controller.toggleOptionTab,
+                scope:me.controller
+              }
+            },
+            {
+              xtype:'tbfill'
+            },
+            {
+              xtype: 'combobox',
+              queryMode: 'local',
+              displayField: 'label',
+              valueField: 'value',
+             // hideTrigger: true, //this will convert the combobox into a textbox
+              reference: 'expirations',
+              scope: this.controller,
+              fieldLabel: 'Expirations:',
+              store : Ext.create('Ext.data.Store', {
+                fields: ['label','value'],
+                data :[
 
-    }
+                ]
+              }),
+              labelAlign:'right',
+              width: 280,
+              listeners: {
+                select: 'selectExpiration'
+              }
+            },
+
+            {
+              fieldLabel: '',
+              labelWidth: 10,
+              hidden: !me.canAddTabs,
+              trigger1Cls: 'x-form-clear-trigger',
+
+
+              store: 'top.store.YahooLookupStore',// {type:'yahoolookup'},
+              viewModel: 'marketgrid',
+              xtype     : 'combobox',
+              emptyText : 'Symbol',
+              typeAhead : true,
+              reference: 'lookupSymbol',
+              minChars  : 2,
+              triggerAction : 'query',
+              hideTrigger   : true,
+              displayField  : 'name',
+              queryParam:'q',
+              valueField  : 'name',
+              width:100,
+              matchFieldWidth: false,
+              listConfig:{
+                loadingText:'Searching...',
+                emptyText:'No matching posts found.',
+                width:400,
+                getInnerTpl:function () {
+                  return '<div style="overflow:hidden"><div style="background:url('+CONTROLLER.resourcePath+'/Images/Flags/16x16/{country}.png) left center no-repeat;padding-left:18px;float:left;overflow:hidden;white-space:nowrap; width:100px">{symbol}</div><div style="text-overflow: ellipsis;overflow:hidden;white-space:nowrap;padding;float:left;width:200px">{name}</div><div style="overflow:hidden;float:right;width:80px;color:#BBB;text-align:right">{exch}</span></div></div>';
+                }
+              },
+              listeners:{
+                select:'lookupSymbolHandler',
+                beforequery:'beforequeryLookupSymbol'
+              }
+            },
+            {
+              xtype:'button',
+              enableToggle: true,
+              scale: 'small',
+              tooltip:STRINGS.get('slave'),
+              text:null,
+              reference: 'btnDynamic',
+              iconCls:'icon-slave',
+              componentCls: 'dynamic-button',
+              hidden:!me.isWindowed,
+              scope: me.controller,
+              handler: function (btn) {
+                me.controller.setDynamic(btn.pressed);
+              }
+            }
+          ]
+        }
+        });
+    me.controller.prepareGrid();
+    me.callParent(arguments);
+
+  }
 });

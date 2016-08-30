@@ -1,0 +1,208 @@
+Ext.define('top.view.option.DS', {
+  extend: 'Ext.util.Observable',
+
+  requires: [
+    'Ext.util.TaskManager'
+  ],
+
+  delay:30000,
+
+  fields : ['percentChange', 'openInterest', 'change', 'volume', 'ask', 'impliedVolatility',
+      'bid', 'lastPrice'],
+  stopped:false,
+  data: [],
+  keyMap : {},
+  expirationDates : [],
+
+  constructor: function(config){
+    Ext.apply(this, config);
+  },
+
+
+  getData:function(symbol, date) {
+    var me = this;
+    if (symbol != me.symbol || (!!date && me.date != date)) {
+      me.data = [];
+      me.keyMap = {};
+    } else if (me.processing){
+      return;
+    }
+
+    me.symbol = symbol;
+    me.date = date;
+
+    function request() {
+      if (me.processing) {
+        return;
+      }
+      me.processing = true;
+      var params = {
+        formatted: true,
+        lang: 'en-US',
+        region: 'US',
+        straddle: true
+        //&corsDomain=finance.yahoo.com
+      };
+      if (me.date) {
+        params.date = me.date;
+      }
+      lastRequest = Date.now();
+      Ext.data.JsonP.request({
+        url: 'https://query2.finance.yahoo.com/v7/finance/options/' + me.symbol,
+        params: params,
+        timeout: 30000,
+        success: function (result) {
+           process(result);
+        },
+        failure: function (err) {
+          console.log("not ok");
+         next();
+        }
+
+      });
+
+    }
+    function appendData(data, side, row) {
+      if (row[side]) {
+        me.fields.forEach(function(f, ind) {
+          data.push([side + '_' + f, row[side][f].fmt, undefined]);
+        })
+      }
+    }
+    function prepareExpirationDates(expDates){
+      var rez = expDates.map(function(d){
+        return {label:Ext.Date.format(new Date(1000 * d), 'Y-m-d'), value: d};
+      });
+      return rez;
+    }
+    function process(result) {
+      if (result.optionChain.error){
+        next();
+        return;
+      }
+      var res= result.optionChain.result[0];
+              newData = res.options[0].straddles,
+              underlyingSymbol = res.underlyingSymbol,
+              expDate = res.options[0].expirationDate;
+          if (!newData) {
+            next();
+          } else if (!me.stopped) {
+            if (!me.date) {
+              me.date = expDate;
+            }
+            console.log('process underlyingSymbol me.symbol= '+underlyingSymbol+ me.symbol);
+            if (underlyingSymbol == me.symbol && me.date == expDate) {
+              var changes = [];
+              var isNew = Object.keys(me.keyMap).length == 0;
+              Ext.each(newData, function (r, index) {
+                var oper;
+                var keyIndex = r.strike.raw; //keyindex = strike price
+                var ind = me.keyMap[keyIndex], //get row
+                    rowChanges = [];
+                if (ind >= 0) {
+                  oper ='changes';
+                  Ext.iterate(me.data[ind], function (key, value) {//search in fields
+                    if(key.indexOf('delta_')!=0) {
+                      var v, ar = key.split('_');
+                      var side  = ar.unshift();
+                      if (side == 'put' || side == 'call') {
+                        v = r[side][ar.join('_')];
+                      }
+                      if (v != value && !(isNaN(v) && isNaN(value))) {
+                        rowChanges.push([key, v, me.data[ind][key]]);
+                        me.data[ind][key] = v;
+                      }
+                    }
+                  });
+                } else {
+                  var obj = {};
+                  if (isNew) {
+                    me.expirationDates = prepareExpirationDates(res.expirationDates);
+                    me.expirationDate = expDate;
+                    me.fields.forEach(function(f, ind) {
+                      obj['call_' + f] = r.call ? r.call[f].fmt : '';
+                      obj['put_' + f] = r.put ? r.put[f].fmt : '';
+                    })
+                    me.keyMap[keyIndex] = index;
+                    obj.strike = r.strike.fmt;
+                  } else {
+                    //key absent, add new key
+                    me.data.splice(index, 0, r);
+                    me.keyMap[keyIndex] = index;
+                    appendData(rowChanges, 'put', r);
+                    appendData(rowChanges, 'call', r);
+                    rowChanges.push('strike', r.strike);
+                    oper ='insert';
+                  }
+                }
+                if (isNew) {
+                  changes.push(obj);
+                } else if (rowChanges.length > 0) {
+                  changes.push({row: keyIndex, data: rowChanges, oper:oper});
+                }
+              });
+              if (me.processCallback && !me.stopped && changes.length > 0) {
+                if (me.processCallback(changes)) {
+                  next()
+                }
+              }
+
+            } else {
+              //
+              if (me.processCallback && !me.stopped) {
+                //if (me.processCallback(me.data, false, true)) {
+                  next();
+                //}
+              }
+
+            }
+
+          }
+          me.processing = false;
+         /* if (me.needResume) {
+            me.needResume = false;
+            console.log('need restore done processNext');
+            request();
+          } else {*/
+            next();
+          //}
+   }
+    function next(){
+      if (me.stopped || me.timer > 0) return;
+      var d = Date.now() - lastRequest, del= me.delay;
+      if (d+100 < del) {
+        me.timer = Ext.Function.defer(function () {
+          me.timer = 0;
+          if (!me.stopped) {
+            request.call(me);
+          }
+        }, del-d);
+      } else {
+        request();
+      }
+
+    }
+
+    me.stopped = false;
+    request();
+
+
+  },
+
+  stop:function(){
+    console.log('stop');
+    var me = this;
+    me.stopped = true;
+    if (me.timer > 0){
+      me.timer = 0;
+      clearTimeout(me.timer);
+    }
+    me.data = [];
+    me.keyMap = {};
+  },
+
+  resume:function(symbol, date){
+    me.getData(symbol, date);
+  }
+
+});

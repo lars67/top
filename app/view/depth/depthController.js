@@ -184,7 +184,7 @@ Ext.define('top.view.depth.depthController', {
 
   },
 
-  onCloseFunc: function () {
+  onCloseWin: function () {
     var me = this, view = me.getView();
     me.isStopped = true;
     if (this.view.isWindowed) {

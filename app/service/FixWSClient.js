@@ -305,9 +305,14 @@ console.log('have parser for '+msgType);
                var msgType = CONTROLLER.fix.getMessageType(trgMsg[35]);
                //$$$
                 if(!me.logined &&  trgMsg[35] != 'A'){
-                  me.toLog('[ERROR] First message must be logon:' + msg);
-                  me.websocket.close();
-                  return;
+                  if (trgMsg[35] == 5){
+                    me.send({'35': 2, '7':1, '16':0}); //resend;
+                  } else {
+                    me.logChanged({msg:msg, type: msgType, 'dir':'out', sender:trgMsg[49], target:trgMsg[56]});
+                    me.toLog('[ERROR] First message must be logon:' + msg);
+                    me.websocket.close();
+                    return;
+                  }
                 }
               ///$$$
 
