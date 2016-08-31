@@ -47,15 +47,28 @@ Ext.define('top.view.option.DS', {
         params.date = me.date;
       }
       lastRequest = Date.now();
+      var paramsAr = [];
+      for(var p in params) {
+        paramsAr.push(Ext.String.format('{0}={1}', p, params[p]));
+      }
+
       Ext.data.JsonP.request({
-        url: 'https://query2.finance.yahoo.com/v7/finance/options/' + me.symbol,
-        params: params,
+        //url: 'https://query2.finance.yahoo.com/v7/finance/options/' + me.symbol,
+        url : 'https://query.yahooapis.com/v1/public/yql',
+        params : {
+          q: Ext.String.format('select * from json where url="https://query2.finance.yahoo.com/v7/finance/options/{1}?{0}"',
+              paramsAr.join('&'), me.symbol),
+          format:'json'
+        },
         timeout: 30000,
+        dataType: "json",
         success: function (result) {
-           process(result);
+           process(result.query.results);
         },
         failure: function (err) {
-          console.log("not ok");
+          console.log('failure');
+          console.log('%j', err);
+
          next();
         }
 
@@ -76,14 +89,14 @@ Ext.define('top.view.option.DS', {
       return rez;
     }
     function process(result) {
-      if (result.optionChain.error){
+      if (result.optionChain.error && result.optionChain.error != 'null' ){
         next();
         return;
       }
-      var res= result.optionChain.result[0];
-              newData = res.options[0].straddles,
+      var res= result.optionChain.result;
+              newData = res.options.straddles,
               underlyingSymbol = res.underlyingSymbol,
-              expDate = res.options[0].expirationDate;
+              expDate = res.options.expirationDate;
           if (!newData) {
             next();
           } else if (!me.stopped) {

@@ -25,7 +25,7 @@ Ext.define('top.view.option.Option', {
   initComponent: function() {
     var me = this;
     this.mixins.basewindow.setWinConfig({
-      width:800,
+      width:900,
       height:600,
       iconCls:'icon-stock',
       animCollapse:false,
@@ -62,9 +62,6 @@ Ext.define('top.view.option.Option', {
               }
             },
             {
-              xtype:'tbfill'
-            },
-            {
               xtype: 'combobox',
               queryMode: 'local',
               displayField: 'label',
@@ -84,6 +81,9 @@ Ext.define('top.view.option.Option', {
               listeners: {
                 select: 'selectExpiration'
               }
+            },
+            {
+              xtype:'tbfill'
             },
 
             {
@@ -118,6 +118,36 @@ Ext.define('top.view.option.Option', {
               listeners:{
                 select:'lookupSymbolHandler',
                 beforequery:'beforequeryLookupSymbol'
+              }
+            },
+            {
+              xtype:'textfield',
+              width: 150,
+              value: 30,
+              fieldLabel: 'Volatility',
+              labelAlign: 'right',
+              reference: 'volatility',
+              hidden:true,
+              listeners: {
+                change: 'onChangeVolatility'
+              },
+              bind: {
+                fieldLabel: '{labelVolatility}'
+              }
+            },
+            {
+              width: 150,
+              xtype:'textfield',
+              labelAlign: 'right',
+              hidden:true,
+              fieldLabel: 'Yield',
+              bind: {
+                fieldLabel: '{labelYield}'
+              },
+              value:10,
+              reference: 'yield',
+              listeners: {
+                change: 'onChangeYield'
               }
             },
             {

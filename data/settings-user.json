@@ -63,6 +63,9 @@
    {label:'soldTrade', name:'TradeSell', tags:[0], side:'sell', bkg:'008000', color:'FFFFFF'},
    {label:'deletedTrade', name:'TradeDeleted', tags:[1], side:'sell', bkg:'888888', color:'FFFFFF'}
   ]
+ },
+ option: {
+  baseValue: "Last"
  }
 
 }
