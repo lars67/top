@@ -2,7 +2,8 @@ Ext.define('top.view.option.DS', {
   extend: 'Ext.util.Observable',
 
   requires: [
-    'Ext.util.TaskManager'
+    'Ext.util.TaskManager',
+    'top.tools.URLObserver'
   ],
 
   delay:30000,
@@ -11,22 +12,31 @@ Ext.define('top.view.option.DS', {
       'bid', 'lastPrice'],
   stopped:false,
   data: [],
+  /*
+      row 0  Bid Ask
+
+   */
   keyMap : {},
   expirationDates : [],
 
   constructor: function(config){
     Ext.apply(this, config);
+    this.priceObserver = Ext.create('top.tools.URLObserver');
   },
 
 
   getData:function(symbol, date) {
     var me = this;
+    if (symbol != me.symbol) {
+      me.priceObserver.subscribe(symbol);
+    }
     if (symbol != me.symbol || (!!date && me.date != date)) {
       me.data = [];
       me.keyMap = {};
     } else if (me.processing){
       return;
     }
+
 
     me.symbol = symbol;
     me.date = date;
@@ -43,6 +53,8 @@ Ext.define('top.view.option.DS', {
         straddle: true
         //&corsDomain=finance.yahoo.com
       };
+      me.priceObserver.get(!!me.data.length, function(priceChanges){
+      console.log('priceChanges %j',priceChanges);
       if (me.date) {
         params.date = me.date;
       }
@@ -51,6 +63,7 @@ Ext.define('top.view.option.DS', {
       for(var p in params) {
         paramsAr.push(Ext.String.format('{0}={1}', p, params[p]));
       }
+
 
       Ext.data.JsonP.request({
         //url: 'https://query2.finance.yahoo.com/v7/finance/options/' + me.symbol,
@@ -63,7 +76,7 @@ Ext.define('top.view.option.DS', {
         timeout: 30000,
         dataType: "json",
         success: function (result) {
-           process(result.query.results);
+          process(result.query.results, priceChanges);
         },
         failure: function (err) {
           console.log('failure');
@@ -72,6 +85,7 @@ Ext.define('top.view.option.DS', {
          next();
         }
 
+      });
       });
 
     }
@@ -88,7 +102,7 @@ Ext.define('top.view.option.DS', {
       });
       return rez;
     }
-    function process(result) {
+    function process(result, underlying) {
       if (result.optionChain.error && result.optionChain.error != 'null' ){
         next();
         return;
@@ -106,13 +120,21 @@ Ext.define('top.view.option.DS', {
             console.log('process underlyingSymbol me.symbol= '+underlyingSymbol+ me.symbol);
             if (underlyingSymbol == me.symbol && me.date == expDate) {
               var changes = [];
-              var isNew = Object.keys(me.keyMap).length == 0;
+              var isNew = Object.keys(me.keyMap).length < 1; //first row bid/ask price
+              if (underlying){
+                  if (isNew) {
+                    changes.push(underlying);
+                  } else {
+                    changes.push({row: 0, data: [].concat(underlying)});
+                  }
+
+              }
               Ext.each(newData, function (r, index) {
                 var oper;
                 var keyIndex = r.strike.raw; //keyindex = strike price
-                var ind = me.keyMap[keyIndex], //get row
+                var ind = me.keyMap[keyIndex], //get row index
                     rowChanges = [];
-                if (ind >= 0) {
+                if (ind > 0) {
                   oper ='changes';
                   Ext.iterate(me.data[ind], function (key, value) {//search in fields
                     if(key.indexOf('delta_')!=0) {
@@ -136,22 +158,22 @@ Ext.define('top.view.option.DS', {
                       obj['call_' + f] = r.call ? r.call[f].fmt : '';
                       obj['put_' + f] = r.put ? r.put[f].fmt : '';
                     })
-                    me.keyMap[keyIndex] = index;
+                    me.keyMap[keyIndex] = index + 1;
                     obj.strike = r.strike.fmt;
                   } else {
-                    //key absent, add new key
+                    /*//key absent, add new key
                     me.data.splice(index, 0, r);
-                    me.keyMap[keyIndex] = index;
+                    me.keyMap[keyIndex] = index + 1;
                     appendData(rowChanges, 'put', r);
                     appendData(rowChanges, 'call', r);
                     rowChanges.push('strike', r.strike);
-                    oper ='insert';
+                    oper ='insert';*/
                   }
                 }
                 if (isNew) {
                   changes.push(obj);
                 } else if (rowChanges.length > 0) {
-                  changes.push({row: keyIndex, data: rowChanges, oper:oper});
+                  changes.push({row: ind, strike: keyIndex, data: rowChanges, oper: oper});
                 }
               });
               if (me.processCallback && !me.stopped && changes.length > 0) {

@@ -14,8 +14,27 @@ Ext.define('top.view.option.Option', {
   viewModel: {
     type: 'option'
   },
+  plugins:[
+    {
+      ptype: 'cellediting',
+      clicksToEdit: 1,
+      listeners: {
+        beforeedit: function(editor, e) {
+          var can = (e.rowIdx == 0 && (e.field == "call_lastPrice" || e.field == "call_bid" || e.field == "call_ask")) ||
+              ( e.record.data.strike && (e.field == "call_bid" || e.field == "put_bid" || e.field == "call_ask" || e.field == "put_ask"));
+          if(can){
+            this.cmp.controller.editRowIdx = e.rowIdx;
+          }
+          return can;
+        },
+        edit: function(editor, e) {
+          e.record.commit();
 
+        }
+      }
+  }],
   controller: 'option',
+  sortableColumns: false,
   showToolbar:true,
   canAddTabs:true,
   isWindowed:true,
@@ -60,6 +79,13 @@ Ext.define('top.view.option.Option', {
                 toggle: me.controller.toggleOptionTab,
                 scope:me.controller
               }
+            },
+            {
+              xtype:'button',
+              text:'Change Bid',
+              handler: me.controller.addChange,
+              scope: me.controller,
+              hidden:true
             },
             {
               xtype: 'combobox',
