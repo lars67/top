@@ -95,6 +95,7 @@ Ext.define('top.view.option.Option', {
              // hideTrigger: true, //this will convert the combobox into a textbox
               reference: 'expirations',
               scope: this.controller,
+              width: 220,
               fieldLabel: 'Expirations:',
               store : Ext.create('Ext.data.Store', {
                 fields: ['label','value'],
@@ -103,9 +104,37 @@ Ext.define('top.view.option.Option', {
                 ]
               }),
               labelAlign:'right',
-              width: 280,
               listeners: {
                 select: 'selectExpiration'
+              }
+            },
+            {
+              xtype:'textfield',
+              width: 135,
+              value: 30,
+              labelAlign:'right',
+              labelWidth:70,
+              reference: 'volatility',
+              listeners: {
+                change: 'onChangeVolatility'
+              },
+              bind: {
+                fieldLabel: '{labelVolatility}'
+              }
+            },
+            {
+              width: 135,
+              labelAlign:'right',
+              labelWidth:70,
+              xtype:'textfield',
+              fieldLabel: 'Yield',
+              bind: {
+                fieldLabel: '{labelYield}'
+              },
+              value:10,
+              reference: 'yield',
+              listeners: {
+                change: 'onChangeYield'
               }
             },
             {
@@ -117,8 +146,6 @@ Ext.define('top.view.option.Option', {
               labelWidth: 10,
               hidden: !me.canAddTabs,
               trigger1Cls: 'x-form-clear-trigger',
-
-
               store: 'top.store.YahooLookupStore',// {type:'yahoolookup'},
               viewModel: 'marketgrid',
               xtype     : 'combobox',
@@ -147,34 +174,13 @@ Ext.define('top.view.option.Option', {
               }
             },
             {
-              xtype:'textfield',
-              width: 150,
-              value: 30,
-              fieldLabel: 'Volatility',
-              labelAlign: 'right',
-              reference: 'volatility',
-              hidden:true,
-              listeners: {
-                change: 'onChangeVolatility'
-              },
-              bind: {
-                fieldLabel: '{labelVolatility}'
-              }
-            },
-            {
-              width: 150,
-              xtype:'textfield',
-              labelAlign: 'right',
-              hidden:true,
-              fieldLabel: 'Yield',
-              bind: {
-                fieldLabel: '{labelYield}'
-              },
-              value:10,
-              reference: 'yield',
-              listeners: {
-                change: 'onChangeYield'
-              }
+              icon: 'resources/images/chart_line.png',
+              enableToggle: true,
+              xtype: 'button',
+              enableToggle:true,
+              reference: 'btnShowChart',
+            // disabled:true,
+              handler:'showChart'
             },
             {
               xtype:'button',

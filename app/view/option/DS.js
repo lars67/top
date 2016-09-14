@@ -24,7 +24,6 @@ Ext.define('top.view.option.DS', {
     this.priceObserver = Ext.create('top.tools.URLObserver');
   },
 
-
   getData:function(symbol, date) {
     var me = this;
     if (symbol != me.symbol) {
@@ -63,7 +62,6 @@ Ext.define('top.view.option.DS', {
       for(var p in params) {
         paramsAr.push(Ext.String.format('{0}={1}', p, params[p]));
       }
-
 
       Ext.data.JsonP.request({
         //url: 'https://query2.finance.yahoo.com/v7/finance/options/' + me.symbol,

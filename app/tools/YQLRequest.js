@@ -1,6 +1,3 @@
-/**
- * Created by Victor on 11.06.2015.
- */
 Ext.define('top.tools.YQLRequest', {
 
     get: function(sql, callback, staticPart, timeout){

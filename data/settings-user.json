@@ -11,9 +11,6 @@
  "transaction": {
 
  },
- "option": {
-
- },
  "historyChart" : {
   "needShowVolume": true
  },
@@ -65,7 +62,10 @@
   ]
  },
  option: {
-  baseValue: "Last"
+  baseValue: "call_bid",
+  baseColor: "#849AB5",
+  volatility:30,
+  yield:10
  }
 
 }

@@ -125,6 +125,13 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                         }
                     }
                 }),
+                Ext.create('Ext.Action', {
+                    iconCls:'icon-order',
+                    text:STRINGS.get('optionWindow'),
+                    handler:function (widget, event) {
+                        WINDOWSMNG.createWindow('top.view.option.Option', {record:me.contextViewRecord.data, dynamic:true });
+                    }
+                }),
 
                 '-',
                 Ext.create('Ext.Action', {
