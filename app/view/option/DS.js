@@ -6,7 +6,7 @@ Ext.define('top.view.option.DS', {
     'top.tools.URLObserver'
   ],
 
-  delay:30000,
+  delay:1500,
 
   fields : ['percentChange', 'openInterest', 'change', 'volume', 'ask', 'impliedVolatility',
       'bid', 'lastPrice'],
@@ -53,7 +53,7 @@ Ext.define('top.view.option.DS', {
         //&corsDomain=finance.yahoo.com
       };
       me.priceObserver.get(!!me.data.length, function(priceChanges){
-      console.log('priceChanges %j',priceChanges);
+      //console.log('priceChanges %j',priceChanges);
       if (me.date) {
         params.date = me.date;
       }
@@ -62,7 +62,7 @@ Ext.define('top.view.option.DS', {
       for(var p in params) {
         paramsAr.push(Ext.String.format('{0}={1}', p, params[p]));
       }
-
+      //console.log('send request %s?%s', paramsAr.join('&'), me.symbol);
       Ext.data.JsonP.request({
         //url: 'https://query2.finance.yahoo.com/v7/finance/options/' + me.symbol,
         url : 'https://query.yahooapis.com/v1/public/yql',
@@ -100,8 +100,10 @@ Ext.define('top.view.option.DS', {
       });
       return rez;
     }
-    function process(result, underlying) {
-      if (result.optionChain.error && result.optionChain.error != 'null' ){
+    function process(result, underlying) {//underlying = initial underlying prices or changes array [{field: new: pold:},]
+      console.log('processrequest err=%s %j', result.optionChain.error, result.optionChain.result);
+
+      if (!result || !result.optionChain || (result.optionChain.error && result.optionChain.error != 'null') ){
         next();
         return;
       }
@@ -121,8 +123,8 @@ Ext.define('top.view.option.DS', {
               var isNew = Object.keys(me.keyMap).length < 1; //first row bid/ask price
               if (underlying){
                   if (isNew) {
-                    changes.push(underlying);
-                  } else {
+                    changes.push(underlying);//add underlying row
+                  } else if (underlying.length > 0) {
                     changes.push({row: 0, data: [].concat(underlying)});
                   }
 
@@ -137,13 +139,16 @@ Ext.define('top.view.option.DS', {
                   Ext.iterate(me.data[ind], function (key, value) {//search in fields
                     if(key.indexOf('delta_')!=0) {
                       var v, ar = key.split('_');
-                      var side  = ar.unshift();
+                      var side  = ar.shift();
                       if (side == 'put' || side == 'call') {
-                        v = r[side][ar.join('_')];
-                      }
-                      if (v != value && !(isNaN(v) && isNaN(value))) {
-                        rowChanges.push([key, v, me.data[ind][key]]);
-                        me.data[ind][key] = v;
+                        var hh = r[side];
+                        if (hh) {
+                          v = hh[ar.join('_')].fmt;
+                          if (v != value && !(isNaN(v) && isNaN(value))) {
+                            rowChanges.push([key, v, me.data[ind][key]]);
+                            me.data[ind][key] = v;
+                          }
+                        }
                       }
                     }
                   });
@@ -156,6 +161,7 @@ Ext.define('top.view.option.DS', {
                       obj['call_' + f] = r.call ? r.call[f].fmt : '';
                       obj['put_' + f] = r.put ? r.put[f].fmt : '';
                     })
+                    me.data[index + 1] = Object.assign({},obj);
                     me.keyMap[keyIndex] = index + 1;
                     obj.strike = r.strike.fmt;
                   } else {
@@ -203,9 +209,11 @@ Ext.define('top.view.option.DS', {
     function next(){
       if (me.stopped || me.timer > 0) return;
       var d = Date.now() - lastRequest, del= me.delay;
+      console.log('delay request %d',del-d);
       if (d+100 < del) {
-        me.timer = Ext.Function.defer(function () {
+        me.timer = Ext.defer(function () {
           me.timer = 0;
+          console.log('delay request finished '+me.stopped);
           if (!me.stopped) {
             request.call(me);
           }

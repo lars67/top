@@ -15,7 +15,7 @@ Ext.define('top.tools.URLObserver', {
           q: Ext.String.format("select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s={0}&f=abl1&e=.csv'",
               me.symbol),
         },
-        timeout: (timeout || 30000),
+        timeout: (timeout || 5000),
         success: function (result) {
           var obj = result.query.results.row,
               keys = Object.keys(obj),
@@ -39,7 +39,7 @@ Ext.define('top.tools.URLObserver', {
           if (isNew) {
             console.log(newObj);
             callback(newObj);
-          } else if (changes.length > 0) {
+          } else {
               console.log(changes);
               callback(changes);
           }

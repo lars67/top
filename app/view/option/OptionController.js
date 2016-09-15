@@ -43,15 +43,13 @@ Ext.define('top.view.option.OptionController', {
         me.priceFormat ='0,000.'+ '0'.repeat(me.pricePrecision);
 
         me.fillGrid(changes);
-
-    //    me.view.store.loadData(changes);
         me.requestedData = false;
         me.lookupReference('expirations').store.loadData(me.ds.expirationDates);
         me.lookupReference('expirations').setValue(me.ds.expirationDate);
        // me.calc();
       } else {
         if (changes && changes.length > 0) {
-          //////////ERROR me.applyChanges(changes);
+          me.applyChanges(changes);
         }
 
       }
@@ -279,7 +277,7 @@ Ext.define('top.view.option.OptionController', {
 
   beforequeryLookupSymbol:function(plan){
     plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
-    console.log('plan.query '+plan.query);
+   // console.log('plan.query '+plan.query);
 
   },
 
@@ -535,27 +533,21 @@ Ext.define('top.view.option.OptionController', {
       return chs;
     }
     var me = this,
-        istart = 0,
         isAll = false;
 
-    if (!changes[0].strike) {
-      //recalc full grid
-      Ext.apply(me.rows[0], getRowChanges(changes[0].data));
-      istart++;
-      isAll = true;
-      me.setPriceValues(me.rows[0]);
-    } else {
-      for (var i = istart; i < changes.length; i++) {
-        var row = _.find(me.rows, function(r){
-          return r.strike == changes.strike
-        });
-        Ext.apply(row, getRowChanges(changes[i].data));
+    for (var i = 0; i < changes.length; i++) {
+      var rowChanges = changes[i],
+          row = rowChanges.row;
+      Ext.apply(me.rows[row], getRowChanges(rowChanges.data));
+      if (!rowChanges.strike) {
+       isAll = true;
+        me.setPriceValues(me.rows[0]);
       }
     }
 
     if (true) {
       var volatiliesPromices = [];
-      console.log('-----applyChanges-------------');
+     // console.log('-----applyChanges-------------');
       Ext.Deferred.all(me.calcData(me.rows)).then (
           function(rows) {
             var optRow = -1;
@@ -568,7 +560,7 @@ Ext.define('top.view.option.OptionController', {
                 if (fld.indexOf('put') == 0 || fld.indexOf('call') == 0 ){
                   if (val != gridData.data[fld]) {
                     var del = parseFloat(val)  - parseFloat(gridData.data[fld]);
-                    console.log(fld + ':' + val + ' ' + del);
+                   // console.log(fld + ':' + val + ' ' + del);
                     deltas['delta_' + fld] = del;
                     deltas['new_' + fld] = true;
                     if (index > 0 && ['call_bid', 'call_ask', 'put_bid', 'put_ask'].indexOf(fld) >=0 ) {
@@ -587,7 +579,7 @@ Ext.define('top.view.option.OptionController', {
               }
               Ext.apply(row, deltas);
               if (Object.keys(changes).length > 0 || isAll) {
-                console.log('    applyChanges -> ' + index + ' strike:' + gridData.data.strike +' len=' + Object.keys(deltas).length);
+              //  console.log('    applyChanges -> ' + index + ' strike:' + gridData.data.strike +' len=' + Object.keys(deltas).length);
                 volatiliesPromices.push(me.calcVolatilityRow(row, changes, isAll, index));
               }
 
@@ -596,12 +588,12 @@ Ext.define('top.view.option.OptionController', {
             if (volatiliesPromices.length > 0) {
               Ext.Deferred.all(volatiliesPromices).then (
                   function(rws) {
-                    console.log('   loadData');
+                   // console.log('   loadData');
                     me.view.store.loadData(rows);
                     me.rows = me.cloneRows(rows);
                   }, me.onReject);
             } else {
-              console.log('   loadData');
+              //console.log('   loadData');
               me.view.store.loadData(rows);
               me.rows = me.cloneRows(rows);
             }
@@ -636,7 +628,7 @@ Ext.define('top.view.option.OptionController', {
     me.view.store.loadData(data);
     Ext.Deferred.all(me.calcData(data)).then (
         function(rows){
-          console.log("%j", rows);
+         // console.log("%j", rows);
        //   rows.unshift(data[0]);
           var promices = [], delOptRow = 100000, optRow;
           rows.forEach(function(row, ind){
@@ -740,7 +732,7 @@ Ext.define('top.view.option.OptionController', {
               if (fld.indexOf('put') == 0 || fld.indexOf('call') == 0 ){
                 if (val != gridData.data[fld]) {
                   var del = parseFloat(val)  - parseFloat(gridData.data[fld]);
-                  console.log(fld + ':' + val + ' ' + del);
+                 // console.log(fld + ':' + val + ' ' + del);
                   deltas['delta_' + fld] = del;
                   deltas['new_' + fld] = true;
 
@@ -756,7 +748,7 @@ Ext.define('top.view.option.OptionController', {
             }
             Ext.apply(row, deltas);
             if ( isAll) {
-              console.log('    recalc -> ' + index + ' strike:' + gridData.data.strike +' len=' + Object.keys(deltas).length);
+             // console.log('    recalc -> ' + index + ' strike:' + gridData.data.strike +' len=' + Object.keys(deltas).length);
               volatiliesPromices.push(me.calcVolatilityRow(row, {}, isAll, index));
             }
 
@@ -822,7 +814,7 @@ Ext.define('top.view.option.OptionController', {
     //  inputData.dividends = me.getDividendsForExpirationDate(expDate)
       inputData.prices = optPrices;
       inputData.usedDividend = false;//me.usedDividend;
-      console.log('    calcVolatilityRow recalcFields='+recalcFields.join(','));
+     // console.log('    calcVolatilityRow recalcFields='+recalcFields.join(','));
       me.pool2.run(me.BS, inputData)
           .done(function(result) {
             var changes = {};
@@ -1318,9 +1310,9 @@ Ext.define('top.view.option.OptionController', {
         if (price.greeks)
           rez[j] = option_price_black_scholes(ajusted_price, data.K, data.r, data.sigma, data.time);
         else if (price.volatility) {
-          console.log("thread volatility %s %s %s %s %s" , data.K, data.r, price.option_price, data.time, price.isCall);
+          //console.log("thread volatility %s %s %s %s %s" , data.K, data.r, price.option_price, data.time, price.isCall);
           rez[j] = option_price_implied_volatility_black_scholes(ajusted_price, data.K, data.r, price.option_price, data.time, price.isCall)
-          console.log("thread volatility %s" , rez[j]);
+         // console.log("thread volatility %s" , rez[j]);
         } else
           rez[j] = option_price_black_scholes_only_price(ajusted_price, data.K, data.r, data.sigma, data.time);
       }
