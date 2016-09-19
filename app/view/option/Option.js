@@ -41,6 +41,15 @@ Ext.define('top.view.option.Option', {
   listeners: {
     render : 'renderHandler'
   },
+  viewConfig : {
+    getRowClass:function (record, index) {
+      if (index == 0) {
+        return 'option-underlying-price';
+      } else {
+        return null;
+      }
+    }
+  },
   initComponent: function() {
     var me = this;
     this.mixins.basewindow.setWinConfig({
@@ -55,7 +64,7 @@ Ext.define('top.view.option.Option', {
       isWindowed:true,
       title: STRINGS.get('options'),
       layout:'fit'
-    })
+    });
    Ext.apply(this,
         { tbar:{
           hidden: !me.showToolbar,
@@ -123,9 +132,9 @@ Ext.define('top.view.option.Option', {
               }
             },
             {
-              width: 135,
+              width: 115,
               labelAlign:'right',
-              labelWidth:70,
+              labelWidth:50,
               xtype:'textfield',
               fieldLabel: 'Yield',
               bind: {
@@ -135,6 +144,28 @@ Ext.define('top.view.option.Option', {
               reference: 'yield',
               listeners: {
                 change: 'onChangeYield'
+              }
+            },
+            {
+              xtype: 'combobox',
+              queryMode: 'local',
+              displayField: 'label',
+              valueField: 'value',
+              width: 145,
+              labelWidth:60,
+              labelAlign:'right',
+              bind: {
+                fieldLabel: '{labelRoundATM}'
+              },
+              reference: 'interval',
+              scope: this.controller,
+              store : Ext.create('Ext.data.Store', {
+                fields: ['label','value'],
+                data :[
+                ]
+              }),
+              listeners: {
+                select: 'onSelectInterval'
               }
             },
             {

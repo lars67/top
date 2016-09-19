@@ -71,7 +71,7 @@ Ext.define('top.view.option.DS', {
               paramsAr.join('&'), me.symbol),
           format:'json'
         },
-        timeout: 30000,
+        timeout: 5000,
         dataType: "json",
         success: function (result) {
           process(result.query.results, priceChanges);
@@ -101,7 +101,7 @@ Ext.define('top.view.option.DS', {
       return rez;
     }
     function process(result, underlying) {//underlying = initial underlying prices or changes array [{field: new: pold:},]
-      console.log('processrequest err=%s %j', result.optionChain.error, result.optionChain.result);
+      //console.log('processrequest err=%s %j', result.optionChain.error, result.optionChain.result);
 
       if (!result || !result.optionChain || (result.optionChain.error && result.optionChain.error != 'null') ){
         next();
@@ -117,7 +117,7 @@ Ext.define('top.view.option.DS', {
             if (!me.date) {
               me.date = expDate;
             }
-            console.log('process underlyingSymbol me.symbol= '+underlyingSymbol+ me.symbol);
+            //console.log('process underlyingSymbol me.symbol= '+underlyingSymbol+ me.symbol);
             if (underlyingSymbol == me.symbol && me.date == expDate) {
               var changes = [];
               var isNew = Object.keys(me.keyMap).length < 1; //first row bid/ask price
@@ -209,11 +209,11 @@ Ext.define('top.view.option.DS', {
     function next(){
       if (me.stopped || me.timer > 0) return;
       var d = Date.now() - lastRequest, del= me.delay;
-      console.log('delay request %d',del-d);
+      //console.log('delay request %d',del-d);
       if (d+100 < del) {
         me.timer = Ext.defer(function () {
           me.timer = 0;
-          console.log('delay request finished '+me.stopped);
+          //console.log('delay request finished '+me.stopped);
           if (!me.stopped) {
             request.call(me);
           }

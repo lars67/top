@@ -115,7 +115,7 @@ Ext.define('top.service.Settings', {
             localStorage['top_settings_'+ user_login] = JSON.stringify(obj);
         }
     },
-    prepareCSS:function () {
+    prepareCSS:function (opts) {
         function getSideCode(c){
             if(!c){
                 return '';
@@ -123,18 +123,20 @@ Ext.define('top.service.Settings', {
                 return c == 'buy' ? '_1' : '_2';
             }
         }
-        SETTINGS.fix.orders.forEach(function(p){
-            var s = Ext.String.format('.or_{0}{4} .x-grid-cell {background-color:#{1} !important; color:#{2};font-weight:{3};}',
-                p.tags[0], p.bkg, p.color,  p.bold ? 'bold':'normal', getSideCode(p.side));
-            console.log(s);
-            Ext.util.CSS.createStyleSheet(s);
-        });
-        SETTINGS.fix.trades.forEach(function(p){
-            var s = Ext.String.format('.tr_{0}{4} .x-grid-cell {background-color:#{1} !important; color:#{2};font-weight:{3};}',
-                p.tags[0], p.bkg, p.color,  p.bold ? 'bold':'normal', getSideCode(p.side));
-            console.log(s);
-            Ext.util.CSS.createStyleSheet(s);
-        });
+        if (!opts || opts.fix) {
+            SETTINGS.fix.orders.forEach(function(p){
+                var s = Ext.String.format('.or_{0}{4} .x-grid-cell {background-color:#{1} !important; color:#{2};font-weight:{3};}',
+                    p.tags[0], p.bkg, p.color,  p.bold ? 'bold':'normal', getSideCode(p.side));
+                console.log(s);
+                Ext.util.CSS.createStyleSheet(s);
+            });
+            SETTINGS.fix.trades.forEach(function(p){
+                var s = Ext.String.format('.tr_{0}{4} .x-grid-cell {background-color:#{1} !important; color:#{2};font-weight:{3};}',
+                    p.tags[0], p.bkg, p.color,  p.bold ? 'bold':'normal', getSideCode(p.side));
+                console.log(s);
+                Ext.util.CSS.createStyleSheet(s);
+            });
+        }
     },
 
 

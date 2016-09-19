@@ -256,5 +256,6 @@
     "targetCompID" : "Target ID",
     "senderCompID" : "Sender ID",
     "fixLog" :  "FIX Log",
+    "roundATM" : "Strikes",
     "end" : "End"
 }

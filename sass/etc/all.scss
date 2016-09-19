@@ -501,6 +501,16 @@
   padding-right: 10px;
 }
 
+.out-of-money, .market-grid-cell-arrow-up.out-of-money, .market-grid-cell-arrow-down.out-of-money {
+  color: #aaa;
+  background-color: #eed !important;
+  padding-right: 10px;
+}
+.option-underlying-price {
+  font-weight: bold;
+  padding-right: 10px;
+}
+
 .market-grid-cell-down {
   -webkit-animation-name: market-grid-cell-down; /* Chrome, Safari, Opera */
   -webkit-animation-duration: 0.5s; /* Chrome, Safari, Opera */

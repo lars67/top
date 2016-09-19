@@ -182,7 +182,7 @@ Ext.define('top.tools.Util', {
 
                 return rgb;
             }
-            var bc = typeof baseColor === 'string' ? baseColor : decimalToHex(baseColor), mi = [bc];
+            var bc = typeof baseColor === 'string' ? baseColor : decimalToHex(baseColor), mi = [(bc[0] != '#' ? '#' :'') + bc];
             for (var j= 1; j < 100; j+=5) {
                 mi.push(colorLuminance(bc, -j*0.01 ));
                 mi.splice(0,0,colorLuminance(bc, -j*0.01 ));

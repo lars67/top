@@ -65,7 +65,8 @@
   baseValue: "call_bid",
   baseColor: "#849AB5",
   volatility:30,
-  yield:10
+  yield:10,
+  interval: 0
  }
 
 }

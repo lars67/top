@@ -23,6 +23,7 @@ Ext.define('top.view.settings.Settings', {
                 Ext.create('top.view.settings.MarketGridTab', {title: STRINGS.get('marketGrid')}),
                 Ext.create('top.view.settings.FixServersTab', {title: STRINGS.get('fixServers')}),
                 Ext.create('top.view.settings.TransactionsTab', {title: STRINGS.get('transaction')}),
+                Ext.create('top.view.settings.OptionTab', {title: STRINGS.get('optionSettings')}),
             ];
 
             this.mixins.basewindow.setWinConfig({

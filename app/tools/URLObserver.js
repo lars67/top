@@ -21,29 +21,42 @@ Ext.define('top.tools.URLObserver', {
               keys = Object.keys(obj),
               changes = [],
               newObj = {},
+              ownChanged = false;
               isNew = !getChanges || Object.keys(me.data).length == 0;
 
           keys.forEach(function (rowCell, i) {
             if (keys.length != Object.keys(me.data).length  || !getChanges) {
               if (isNew) {
                 newObj[me.fields[i]] = obj[rowCell];
-              } else {
+              } else if (obj[rowCell] != me.data[rowCell]) {
                 changes.push([me.fields[i], obj[rowCell], undefined]);
               }
               me.data[rowCell] = obj[rowCell];
             } else if (obj[rowCell] != me.data[rowCell]) {
               changes.push([me.fields[i], obj[rowCell], me.data[rowCell]]);
               me.data[rowCell] = obj[rowCell];
+              if (i < 2){
+                ownChanged = true;
+              }
             }
           });
+          if (ownChanged || isNew) {
+            var newOwn = (parseFloat(obj.col0) + parseFloat(obj.col1))/2;
+            if (isNew) {
+              me.data['own'] = newOwn;
+            } else if (me.data['own'] != newOwn ) {
+              changes.push(['call_own', newOwn, me.data['own']]);
+              me.data['own'] = newOwn;
+            }
+          }
           if (isNew) {
             console.log(newObj);
             callback(newObj);
           } else {
-              console.log(changes);
+             // console.log(changes);
               callback(changes);
           }
-          //next();
+
         },
         failure: function () {
           console.log("not ok");

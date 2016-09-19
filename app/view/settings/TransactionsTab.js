@@ -114,7 +114,7 @@ Ext.define('top.view.settings.TransactionsTab', {
       p.bold = source[nm+'_bold'];
 
     });
-    SETTINGS.prepareCSS();
+    SETTINGS.prepareCSS({fix:true});
     top.service.Settings.changed = true;
 
   },
@@ -132,7 +132,7 @@ Ext.define('top.view.settings.TransactionsTab', {
       SETTINGS.fix[nm].push(s);
     });
     source.setSource(holder.getSource(SETTINGS.fix[nm]));
-    SETTINGS.prepareCSS();
+    SETTINGS.prepareCSS({fix:true});
     top.service.Settings.changed = true;
   },
 
