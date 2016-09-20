@@ -21,10 +21,31 @@ Ext.define('top.view.settings.OptionTab', {
     return Ext.String.format('<span  class="top-colorpicker" style="background: #{0}"></span><span>{1}</span>', lower, v);
   },
 
+  fixColor: function (c) {
+    if(c[0] == '#'){
+      return c.substring(1);
+    } else {
+      return c;
+    }
+  },
   getSource: function(parOption) {
+    var me = this;
+    function toBool(b) {
+      if(b && typeof b === 'string' && b.toLowerCase()=='false')
+        return false;
+      else
+        return !!b;
+    }
     var source = {
           baseValue:  parOption.baseValue || SETTINGS.option.baseValue,
-          baseColor: parOption.baseColor || SETTINGS.option.baseColor,
+          baseColor: me.fixColor(parOption.baseColor || SETTINGS.option.baseColor),
+          delay : parOption.delay || SETTINGS.option.delay,
+          underlyingColor: me.fixColor(parOption.underlyingColor || SETTINGS.option.underlyingColor),
+          underlyingBold: toBool(parOption.underlyingBold || SETTINGS.option.underlyingBold),
+          underlyingBkg: me.fixColor(parOption.underlyingBkg || SETTINGS.option.underlyingBkg),
+          outMoneyColor: me.fixColor(parOption.outMoneyColor || SETTINGS.option.outMoneyColor),
+          outMoneyBold: toBool(parOption.outMoneyBold || SETTINGS.option.outMoneyBold),
+          outMoneyBkg: me.fixColor(parOption.outMoneyBkg || SETTINGS.option.outMoneyBkg)
     }
     return source;
   },
@@ -37,6 +58,7 @@ Ext.define('top.view.settings.OptionTab', {
           ['call_own', STRINGS.get('ownPrice')]],
         sourceConfig = {
           baseValue: {
+            displayName: STRINGS.get('baseValue'),
             editor: Ext.create('Ext.form.ComboBox', {
               fieldLabel: STRINGS.get('baseValue'),
               displayField: 'text',
@@ -55,8 +77,21 @@ Ext.define('top.view.settings.OptionTab', {
               return v[1];
             }
           },
-          baseColor: {renderer: this.colorRenderer, editor: { xtype: 'colorfield', selectOnFocus: true }}
-        }
+          baseColor: {renderer: this.colorRenderer, editor: { xtype: 'colorfield', selectOnFocus: true },
+            displayName: STRINGS.get('baseColor'),
+          },
+          delay : {displayName: STRINGS.get('optionRequestDelay')},
+          underlyingColor:{renderer: this.colorRenderer, displayName: STRINGS.get('underlyingColor'),
+            editor: { xtype: 'colorfield', selectOnFocus: true }},
+          underlyingBold:{ displayName: STRINGS.get('underlyingBold'), type:'boolean'},
+          underlyingBkg:{renderer: this.colorRenderer, displayName: STRINGS.get('underlyingBkg'),
+            editor: { xtype: 'colorfield', selectOnFocus: true }},
+          outMoneyColor:{renderer: this.colorRenderer, displayName: STRINGS.get('outMoneyColor'),
+                editor: { xtype: 'colorfield', selectOnFocus: true }},
+          outMoneyBold:{ displayName: STRINGS.get('outMoneyBold'), type:'boolean'},
+          outMoneyBkg:{renderer: this.colorRenderer, displayName: STRINGS.get('outMoneyBkg'),
+                editor: { xtype: 'colorfield', selectOnFocus: true }}
+   }
   return sourceConfig;
 },
 
@@ -98,7 +133,13 @@ Ext.define('top.view.settings.OptionTab', {
     var me = this, source = me.up('grid').getSource();
     SETTINGS.option.baseValue = source['baseValue'];
     SETTINGS.option.baseColor = source['baseColor'];
-
+    SETTINGS.option.delay = source['delay'];
+    SETTINGS.option.underlyingColor = source['underlyingColor'];
+    SETTINGS.option.underlyingBold = source['underlyingBold'];
+    SETTINGS.option.underlyingBkg = source['underlyingBkg'];
+    SETTINGS.option.outMoneyColor = source['outMoneyColor'];
+    SETTINGS.option.outMoneyBold = source['outMoneyBold'];
+    SETTINGS.option.outMoneyBkg = source['outMoneyBkg'];
     SETTINGS.prepareCSS({option:true});
     WINDOWSMNG.fireEvent('settings_option');
     top.service.Settings.changed = true;
@@ -119,7 +160,7 @@ Ext.define('top.view.settings.OptionTab', {
       Ext.apply(sNew, s);
       SETTINGS.fix[nm].push(s);
     });*/
-    source.setSource(source.getSource(SETTINGS.option));
+    source.setSource(source.up('panel').up('panel').getSource(SETTINGS.userSettings.option));
     SETTINGS.prepareCSS({option:true});
     WINDOWSMNG.fireEvent('settings_option');
     top.service.Settings.changed = true;

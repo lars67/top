@@ -66,7 +66,14 @@
   baseColor: "#849AB5",
   volatility:30,
   yield:10,
-  interval: 0
+  interval: 0,
+  underlyingColor: "#000000",
+  underlyingBold: true,
+  underlyingBkg: "#FFFFFF",
+  outMoneyColor: "#AAAAAA",
+  outMoneyBold: false,
+  outMoneyBkg: "#EEEEDD",
+  delay: 1500,
  }
 
 }

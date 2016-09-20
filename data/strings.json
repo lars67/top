@@ -257,5 +257,12 @@
     "senderCompID" : "Sender ID",
     "fixLog" :  "FIX Log",
     "roundATM" : "Strikes",
+    "underlyingColor" : "Underlying Color",
+    "underlyingBold" : "Underlying Bold",
+    "underlyingBkg" : "Underlying Bkg Color",
+    "outMoneyColor" : "Out money Color",
+    "outMoneyBold" : "Out money Bold",
+    "outMoneytBkg" : "Out money Bkg",
+    "optionRequestDelay" : "Request delay(msec)",
     "end" : "End"
 }

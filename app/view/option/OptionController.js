@@ -29,6 +29,12 @@ Ext.define('top.view.option.OptionController', {
     me.baseColor = me.viewparams.baseColor;
     me.colorScale = top.tools.Util.getColorScale(me.baseColor);
     var s = '.border-of-money, .market-grid-cell-arrow-up.border-of-money, .market-grid-cell-arrow-down.border-of-money {background-color:' + me.colorScale[20] +'!important; padding-right: 10px;}';
+     s += Ext.String.format('.option-underlying-price, .market-grid-cell-arrow-up.option-underlying-price, .market-grid-cell-arrow-down.option-underlying-price'+
+         '{color:#{0}; font-weight:{1}; background-color:#{2}; padding-right: 10px;}',
+         me.viewparams.underlyingColor, me.viewparams.underlyingBold ? 'bold' : 'normal', me.viewparams.underlyingBkg);
+    s += Ext.String.format('.out-of-money, .market-grid-cell-arrow-up.out-of-money, .market-grid-cell-arrow-down.out-of-money {' +
+        'color:#{0}; font-weight:{1}; background-color:#{2}!important; padding-right: 10px;}',
+        me.viewparams.outMoneyColor, me.viewparams.outMoneyBold ? 'bold' : 'normal', me.viewparams.outMoneyBkg);
     Ext.util.CSS.createStyleSheet(s);
   },
   init: function() {
@@ -43,10 +49,11 @@ Ext.define('top.view.option.OptionController', {
     me.interval = me.viewparams.interval || 0;
     me.lookupReference('interval').store.loadData([
       {label:'All', value: 0},
-      {label:'[-3, 3]', value: 3},
-      {label:'[-5, 5]', value: 5},
-      {label:'[-7, 7]', value: 7},
-      {label:'[-10, 10]', value: 10}]);
+      {label:'3', value: 3},
+      {label:'5', value: 5},
+      {label:'7', value: 7},
+      {label:'10', value: 10},
+      {label:'15', value: 10}]);
     me.lookupReference('interval').setValue(me.interval);
 
     me.ds = Ext.create('top.view.option.DS', {processCallback: function(changes){
@@ -155,7 +162,7 @@ Ext.define('top.view.option.OptionController', {
           } else {
             metaData.tdCls = me.getArrowCss(delta, isNewDelta);
           }
-          return value;
+          return typeof(value) == "string" ? value  : Ext.util.Format.number(value, me.priceFormat);
         };
 
     }
@@ -517,14 +524,20 @@ Ext.define('top.view.option.OptionController', {
       if (me.interval > 0) {
         var start = Math.max(me.optRow - me.interval, 1);
         me.optRowIndex = me.optRow > me.interval ? me.interval + 1 : me.optRow;
+        var actualRows = [rows[0]].concat(rows.slice(start, me.optRow + me.interval + 1));
         if (rowChanged || needClone) {
-          me.view.store.loadData([rows[0]].concat(rows.slice(start, me.optRow + me.interval)));
+          me.view.store.loadData( me.cloneRows(actualRows));
         } else {
-          me.repaintGrid();
+          me.view.store.each(function(r,i) {
+            Ext.apply(r.data, actualRows[i]);
+          });
+          me.repaintGrid(actualRows);
         }
+        me.gridInterval = [start, me.optRow + me.interval];
       } else {
         me.optRowIndex = me.optRow;
-        me.view.store.loadData(rows);
+        me.view.store.loadData(me.cloneRows(rows));
+        me.gridInterval = null;
       }
       console.log('actualize--> %d %d %d %s', me.optRowIndex, me.optRow, me.interval, needClone);
       if (needClone) {
@@ -580,6 +593,8 @@ Ext.define('top.view.option.OptionController', {
 
 
   applyChanges: function(changes) {
+    var me = this,
+        isAll = false;
     function getRowChanges(rowChanges) {
       var chs = {};
       rowChanges.forEach(function(c){
@@ -587,8 +602,18 @@ Ext.define('top.view.option.OptionController', {
       })
       return chs;
     }
-    var me = this,
-        isAll = false;
+    function getIntervalIndex(ind) {
+       if (me.gridInterval) {
+         if (ind == 0)
+            return 0;
+         else {
+           var d = ind - me.gridInterval[0];
+           return d >= 0 ? d + 1 : -1
+         }
+       } else {
+         return ind;
+       }
+    }
     if (changes) {
       for (var i = 0; i < changes.length; i++) {
         var rowChanges = changes[i],
@@ -610,38 +635,41 @@ Ext.define('top.view.option.OptionController', {
             var optRow = -1;
             var delOptRow = 100000;
             Ext.each(rows, function (row, index) {
-              var gridData = me.view.store.getAt(index);
-              var deltas = {};
-              var changes = {};
-              Ext.iterate(row, function (fld, val) {
-                if (fld.indexOf('put') == 0 || fld.indexOf('call') == 0 ){
-                  if (val != gridData.data[fld]) {
-                    var del = parseFloat(val)  - parseFloat(gridData.data[fld]);
-                   // console.log(fld + ':' + val + ' ' + del);
-                    deltas['delta_' + fld] = del;
-                    deltas['new_' + fld] = true;
-                    if (index > 0 && ['call_bid', 'call_ask', 'put_bid', 'put_ask'].indexOf(fld) >=0 ) {
-                      changes[fld] =  val;
+              var gridIndex = getIntervalIndex(index);
+              if (gridIndex>=0 && gridIndex < me.view.store.getCount()) {
+                var gridData = me.view.store.getAt(gridIndex);
+                var deltas = {};
+                var changes = {};
+                Ext.iterate(row, function (fld, val) {
+                  if (fld.indexOf('put') == 0 || fld.indexOf('call') == 0 ){
+                    if (val != gridData.data[fld]) {
+                      var del = parseFloat(val)  - parseFloat(gridData.data[fld]);
+                      // console.log(fld + ':' + val + ' ' + del);
+                      deltas['delta_' + fld] = del;
+                      deltas['new_' + fld] = true;
+                      deltas[fld] = val;
+                      if (index > 0 && ['call_bid', 'call_ask', 'put_bid', 'put_ask'].indexOf(fld) >=0 ) {
+                        changes[fld] =  val;
+                      }
+                      //$$$
                     }
-                    //$$$
                   }
+                });
+                Ext.apply(row, deltas);
+                if (row.strike && ((changes && Object.keys(changes).length > 0) || isAll)) {
+                  //  console.log('    applyChanges -> ' + index + ' strike:' + gridData.data.strike +' len=' + Object.keys(deltas).length);
+                  volatiliesPromices.push(me.calcVolatilityRow(row, changes, isAll, index));
                 }
-              });
-              if (gridData.data.strike) {
-                var d = Math.abs(parseFloat(gridData.data.strike) - me.priceValues[0].price);
+              }
+              if (row.strike) {
+                var d = Math.abs(parseFloat(row.strike) - me.priceValues[0].price);
                 if (delOptRow > d) {
                   delOptRow = d;
                   optRow = index;
                 }
               }
-              Ext.apply(row, deltas);
-              if (Object.keys(changes).length > 0 || isAll) {
-              //  console.log('    applyChanges -> ' + index + ' strike:' + gridData.data.strike +' len=' + Object.keys(deltas).length);
-                volatiliesPromices.push(me.calcVolatilityRow(row, changes, isAll, index));
-              }
 
             });
-           // me.optRow =  optRow;
             if (volatiliesPromices.length > 0) {
               Ext.Deferred.all(volatiliesPromices).then (
                   function(rws) {
@@ -652,7 +680,8 @@ Ext.define('top.view.option.OptionController', {
               //console.log('   loadData');
               me.actualizeGridInterval(rows, false, optRow);
             }
-          }
+          },
+          me.onReject
       )
 
 
@@ -706,7 +735,6 @@ Ext.define('top.view.option.OptionController', {
           }
           Ext.Deferred.all(promices).then (
               function(v) {
-                //me.optRow = optRow;
                 me.actualizeGridInterval(rows, true, optRow);
                 me.checkShowChart();
                 if(isNewSymbol){
@@ -741,11 +769,11 @@ Ext.define('top.view.option.OptionController', {
     }
   },
 
-  repaintGrid: function(){
+  repaintGrid: function(ar){
     var me = this;
     me.view.store.each(function(r, ind) {
-      if (ind > 0) {
-        Ext.apply(r.data, me.rows[ind]);
+      if (ind >= 0) {
+        Ext.apply(r.data, ar[ind]);// || me.rows[ind]);
         me.view.getView().refreshNode(r);
       }
     })

@@ -152,7 +152,7 @@ Ext.define('top.view.option.Option', {
               displayField: 'label',
               valueField: 'value',
               width: 145,
-              labelWidth:60,
+              labelWidth:50,
               labelAlign:'right',
               bind: {
                 fieldLabel: '{labelRoundATM}'

@@ -8,14 +8,14 @@ Ext.define('top.tools.URLObserver', {
 
     function request(getChanges, callback) {
 
-      Ext.data.JsonP.request({
+      var req = Ext.data.JsonP.request({
 
         url: 'https://query.yahooapis.com/v1/public/yql?format=json&env=store%3A%2F%2Fdatatables.org%2Falltableswithkeys&',
         params: {
           q: Ext.String.format("select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s={0}&f=abl1&e=.csv'",
               me.symbol),
         },
-        timeout: (timeout || 5000),
+        //timeout: (timeout || 5000),
         success: function (result) {
           var obj = result.query.results.row,
               keys = Object.keys(obj),
@@ -25,11 +25,14 @@ Ext.define('top.tools.URLObserver', {
               isNew = !getChanges || Object.keys(me.data).length == 0;
 
           keys.forEach(function (rowCell, i) {
-            if (keys.length != Object.keys(me.data).length  || !getChanges) {
+            if (!getChanges) {
               if (isNew) {
                 newObj[me.fields[i]] = obj[rowCell];
               } else if (obj[rowCell] != me.data[rowCell]) {
                 changes.push([me.fields[i], obj[rowCell], undefined]);
+                if (i < 2){
+                  ownChanged = true;
+                }
               }
               me.data[rowCell] = obj[rowCell];
             } else if (obj[rowCell] != me.data[rowCell]) {
@@ -44,6 +47,7 @@ Ext.define('top.tools.URLObserver', {
             var newOwn = (parseFloat(obj.col0) + parseFloat(obj.col1))/2;
             if (isNew) {
               me.data['own'] = newOwn;
+              newObj.call_own = newOwn;
             } else if (me.data['own'] != newOwn ) {
               changes.push(['call_own', newOwn, me.data['own']]);
               me.data['own'] = newOwn;
@@ -60,6 +64,7 @@ Ext.define('top.tools.URLObserver', {
         },
         failure: function () {
           console.log("not ok");
+          Ext.data.JsonP.abort(req);
           callback(null);
         }
 

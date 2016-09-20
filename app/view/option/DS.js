@@ -6,8 +6,6 @@ Ext.define('top.view.option.DS', {
     'top.tools.URLObserver'
   ],
 
-  delay:1500,
-
   fields : ['percentChange', 'openInterest', 'change', 'volume', 'ask', 'impliedVolatility',
       'bid', 'lastPrice'],
   stopped:false,
@@ -62,8 +60,8 @@ Ext.define('top.view.option.DS', {
       for(var p in params) {
         paramsAr.push(Ext.String.format('{0}={1}', p, params[p]));
       }
-      //console.log('send request %s?%s', paramsAr.join('&'), me.symbol);
-      Ext.data.JsonP.request({
+      console.log('send request %s?%s %d', paramsAr.join('&'), me.symbol, Ext.data.JsonP.requestCount);
+      var req = Ext.data.JsonP.request({
         //url: 'https://query2.finance.yahoo.com/v7/finance/options/' + me.symbol,
         url : 'https://query.yahooapis.com/v1/public/yql',
         params : {
@@ -71,7 +69,7 @@ Ext.define('top.view.option.DS', {
               paramsAr.join('&'), me.symbol),
           format:'json'
         },
-        timeout: 5000,
+        //timeout: 5000,
         dataType: "json",
         success: function (result) {
           process(result.query.results, priceChanges);
@@ -79,7 +77,9 @@ Ext.define('top.view.option.DS', {
         failure: function (err) {
           console.log('failure');
           console.log('%j', err);
-
+          if (err == 'timeout'){
+//            Ext.fly(req.script).destroy();
+          }
          next();
         }
 
@@ -136,6 +136,7 @@ Ext.define('top.view.option.DS', {
                     rowChanges = [];
                 if (ind > 0) {
                   oper ='changes';
+                  var own_changed = [false, false];
                   Ext.iterate(me.data[ind], function (key, value) {//search in fields
                     if(key.indexOf('delta_')!=0) {
                       var v, ar = key.split('_');
@@ -143,13 +144,30 @@ Ext.define('top.view.option.DS', {
                       if (side == 'put' || side == 'call') {
                         var hh = r[side];
                         if (hh) {
-                          v = hh[ar.join('_')].fmt;
-                          if (v != value && !(isNaN(v) && isNaN(value))) {
-                            rowChanges.push([key, v, me.data[ind][key]]);
-                            me.data[ind][key] = v;
+                          var fldnm = ar.join('_');
+                          if (fldnm != 'own') {
+                            var v = hh[fldnm].fmt;
+                            if (v != value && !(isNaN(v) && isNaN(value))) {
+                              rowChanges.push([key, v, me.data[ind][key]]);
+                              if (key == 'call_bid' || key == 'call_ask'){
+                                own_changed[0] = true;
+                              } else if (key =='put_bid' || key =='put_ask'){
+                                own_changed[1] = true;
+                              }
+                              me.data[ind][key] = v;
+                            }
                           }
                         }
                       }
+                    }
+                  });
+                  own_changed.forEach(function(c, i){
+                    if(c) {
+                      var prefix = i == 0 ? 'call' : 'put',
+                          ownSide = prefix+'_own',
+                          own = (parseFloat(r[prefix]['ask'].fmt) + parseFloat(r[prefix]['bid'].fmt))/2;
+                      rowChanges.push([ownSide, own, me.data[ind][ownSide]]);
+                      me.data[ind][ownSide] = own;
                     }
                   });
                 } else {
@@ -161,6 +179,9 @@ Ext.define('top.view.option.DS', {
                       obj['call_' + f] = r.call ? r.call[f].fmt : '';
                       obj['put_' + f] = r.put ? r.put[f].fmt : '';
                     })
+                    obj['call_own'] = r.call ? (parseFloat(obj.call_bid) + parseFloat(obj.call_ask))/2 : '';
+                    obj['put_own'] = r.put ? (parseFloat(obj.put_bid) + parseFloat(obj.put_ask))/2 : '';
+
                     me.data[index + 1] = Object.assign({},obj);
                     me.keyMap[keyIndex] = index + 1;
                     obj.strike = r.strike.fmt;
@@ -208,8 +229,8 @@ Ext.define('top.view.option.DS', {
    }
     function next(){
       if (me.stopped || me.timer > 0) return;
-      var d = Date.now() - lastRequest, del= me.delay;
-      //console.log('delay request %d',del-d);
+      var d = Date.now() - lastRequest, del = SETTINGS.option.delay;
+     console.log('delay request %d',del-d);
       if (d+100 < del) {
         me.timer = Ext.defer(function () {
           me.timer = 0;
