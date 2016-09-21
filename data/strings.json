@@ -262,7 +262,7 @@
     "underlyingBkg" : "Underlying Bkg Color",
     "outMoneyColor" : "Out money Color",
     "outMoneyBold" : "Out money Bold",
-    "outMoneytBkg" : "Out money Bkg",
+    "outMoneyBkg" : "Out money Bkg",
     "optionRequestDelay" : "Request delay(msec)",
     "end" : "End"
 }

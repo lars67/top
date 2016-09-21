@@ -267,10 +267,10 @@ Ext.define('top.tools.WindowsMng', {
             for (var j = 0; j < this.currentScreen.wins.length; j++)
                 if (this.getWinItemType(this.currentScreen.wins[j]) == winType){
                     this.setActiveWindow(this.currentScreen.wins[j]);
-                    return;
+                    return this.currentScreen.wins[j];
                 }
         }
-        this.createWindow(winType, params);
+        return this.createWindow(winType, params);
     },
 
     recreateOneWindow:function(winType, params){
@@ -282,7 +282,7 @@ Ext.define('top.tools.WindowsMng', {
                     break;
                 }
         }
-        this.createWindow(winType, params);
+        return this.createWindow(winType, params);
     },
 
     setScreenByName:function (nm) {

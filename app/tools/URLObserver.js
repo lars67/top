@@ -64,7 +64,7 @@ Ext.define('top.tools.URLObserver', {
         },
         failure: function () {
           console.log("not ok");
-          Ext.data.JsonP.abort(req);
+
           callback(null);
         }
 

@@ -536,7 +536,11 @@ Ext.define('top.view.option.OptionController', {
         me.gridInterval = [start, me.optRow + me.interval];
       } else {
         me.optRowIndex = me.optRow;
-        me.view.store.loadData(me.cloneRows(rows));
+        if (needClone){
+          me.view.store.loadData(me.cloneRows(rows));
+        } else {
+          me.repaintGrid(me.cloneRows(rows));
+        }
         me.gridInterval = null;
       }
       console.log('actualize--> %d %d %d %s', me.optRowIndex, me.optRow, me.interval, needClone);
@@ -648,7 +652,7 @@ Ext.define('top.view.option.OptionController', {
                       deltas['delta_' + fld] = del;
                       deltas['new_' + fld] = true;
                       deltas[fld] = val;
-                      if (index > 0 && ['call_bid', 'call_ask', 'put_bid', 'put_ask'].indexOf(fld) >=0 ) {
+                      if (index > 0 && ['call_bid', 'call_ask', 'put_bid', 'put_ask','call_lastPrice', 'put_lastPrice'].indexOf(fld) >=0 ) {
                         changes[fld] =  val;
                       }
                       //$$$
@@ -695,8 +699,6 @@ Ext.define('top.view.option.OptionController', {
     if (isNewSymbol) {
       this.view.store.loadData([]);
     }
-
-
     if(this.closed){
       return;
     }
@@ -735,7 +737,7 @@ Ext.define('top.view.option.OptionController', {
           }
           Ext.Deferred.all(promices).then (
               function(v) {
-                me.actualizeGridInterval(rows, true, optRow);
+                me.actualizeGridInterval(rows, isNewSymbol/*true*/, optRow);
                 me.checkShowChart();
                 if(isNewSymbol){
                   me.fireEvent('volatilityChartInit', me);
@@ -772,7 +774,7 @@ Ext.define('top.view.option.OptionController', {
   repaintGrid: function(ar){
     var me = this;
     me.view.store.each(function(r, ind) {
-      if (ind >= 0) {
+      if (ind > 0) {
         Ext.apply(r.data, ar[ind]);// || me.rows[ind]);
         me.view.getView().refreshNode(r);
       }
@@ -859,21 +861,23 @@ Ext.define('top.view.option.OptionController', {
     var me= this,
         r = row,
         indB = me.priceNames.indexOf("call_bid"),
-        indA = me.priceNames.indexOf("call_ask");
+        indA = me.priceNames.indexOf("call_ask"),
+        indL = me.priceNames.indexOf("call_lastPrice");
     if (indA<0) indA=0;//Offer - BaseValue, in first position baseValue(it ca be Offer, Bid too
     if (indB<0) indB=0;//Bid - BaseValue,
+    if (indL<0) indL=0;//Bid - BaseValue,
 
     var optPrices = [], recalcFields = [];
 
     if (isAll) {
-      ['call_bid', 'call_ask', 'put_bid', 'put_ask'].forEach(function(f){
+      ['call_bid', 'call_ask', 'put_bid', 'put_ask', 'call_lastPrice', 'put_lastPrice'].forEach(function(f){
         if (!changes[f]){
           changes[f] = row[ f];
         }
       });
     }
 
-    if (changes.call_bid) {
+    if (changes.call_bid || isAll) {
       optPrices.push({option_price: changes.call_bid, price:me.priceValues[indB].price , field:'call_theorvb', volatility:true, isCall:true})
       recalcFields.push('call_theorvb');
     }
@@ -888,6 +892,14 @@ Ext.define('top.view.option.OptionController', {
     if (changes.put_ask || isAll) {
       optPrices.push({option_price: changes.put_ask, price:me.priceValues[indA].price, field:'put_theorva', volatility:true})
       recalcFields.push('put_theorva');
+    }
+    if (changes.call_lastPrice || isAll) {
+      optPrices.push({option_price: changes.call_lastPrice, price:me.priceValues[indL].price, field:'call_theorvl', volatility:true})
+      recalcFields.push('call_theorvl');
+    }
+    if (changes.put_lastPrice || isAll) {
+      optPrices.push({option_price: changes.put_lastPrice, price:me.priceValues[indL].price, field:'put_theorvl', volatility:true})
+      recalcFields.push('put_theorvl');
     }
     var defer = new Ext.Deferred();
     if (optPrices.length) {
@@ -914,7 +926,8 @@ Ext.define('top.view.option.OptionController', {
               }
             }
      //       me.updateGridRow(row, changes);
-            if (_.has(changes, 'call_theorva') || _.has(changes, 'put_theorva') || _.has(changes, 'call_theorvb') || _.has(changes, 'put_theorvb')){
+            if (_.has(changes, 'call_theorva') || _.has(changes, 'put_theorva') || _.has(changes, 'call_theorvb') || _.has(changes, 'put_theorvb')
+                || _.has(changes, 'put_theorvl') || _.has(changes, 'call_theorvl')){
               me.fireEvent('volatilityChanged', rowIndex, changes);
             }
             console.log('defer.resolve1');
@@ -1238,7 +1251,7 @@ Ext.define('top.view.option.OptionController', {
       var ITMAX = 100;
       var EPS = 3.0e-8; //Machine floating-point precision.
       var sigma_low = 0.00001;
-      var sigma_high = 0.3;
+      var sigma_high = 0.95;
 
       function zbrent(func, x1, x2, tol) {
         //Using Brent�s method, find the root of a function func known to lie between x1 and x2. The
@@ -1319,8 +1332,7 @@ Ext.define('top.view.option.OptionController', {
             exprtime = Math.exp(-r * time);
         if (option_price < 0.99 * (S - K * exprtime)) { // check for arbitrage violations.
           return 0.0; // Option price is too low if this happens
-        }
-        ;
+        };
 
         function option_price_black_scholes_call_price(S,       // spot (underlying) price
                                                        K,       // strike (exercise) price,
