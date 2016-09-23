@@ -59,18 +59,22 @@ Ext.define('top.view.option.OptionController', {
     me.ds = Ext.create('top.view.option.DS', {processCallback: function(changes){
       console.log("----->%j", changes);
       if (me.requestedData) {
+        me.requestedData = false;
         me.view.setLoading(false);
         me.pricePrecision =  changes[0].call_bid ? changes[0].call_bid.split('.')[1].length : 2;
         me.priceFormat ='0,000.'+ '0'.repeat(me.pricePrecision);
-
+        me.fireEvent('optionData', changes);
         me.fillGrid(changes, true);
-        me.requestedData = false;
         me.lookupReference('expirations').store.loadData(me.ds.expirationDates);
         me.lookupReference('expirations').setValue(me.ds.expirationDate);
        // me.calc();
       } else {
         if (changes && changes.length > 0) {
-          me.applyChanges(changes);
+          if (me.filling) {
+            me.accumulateChanges(changes);//accumulate changes
+          } else {
+            me.applyChanges(changes);
+          }
         }
 
       }
@@ -346,7 +350,15 @@ Ext.define('top.view.option.OptionController', {
     }
 
   },
-
+  clearGrid:function() { //for testing
+    var me = this;
+    if (me.view.symbol) {
+      me.ds.stop();
+      me.view.symbol = '';
+      me.view.store.loadData([]);
+      me.view.setLoading(false);
+    }
+  },
   setTab:function(tab) {
     var me = this;
     //tab - can be number - index in the me.tabs or
@@ -512,19 +524,21 @@ Ext.define('top.view.option.OptionController', {
   },
 
   daydiff: function(first, second) {
-    return (second-first)/(1000*60*60*24);
+   return  Math.max((second-first)/(1000*60*60*24), 0)/366;
+
   },
 
   actualizeGridInterval: function(rows, needClone, optRow){
     var me = this,
         rowChanged = optRow != me.optRow;
     me.optRow = optRow;
-
+    console.log('actualizeGridInterval ' + rows.length + ' ' + needClone + ' ' + optRow+' '+rows.length);
     if (me.optRow > 0) {
       if (me.interval > 0) {
         var start = Math.max(me.optRow - me.interval, 1);
         me.optRowIndex = me.optRow > me.interval ? me.interval + 1 : me.optRow;
         var actualRows = [rows[0]].concat(rows.slice(start, me.optRow + me.interval + 1));
+        me.fireEvent('actualGridInterval',actualRows, start);
         if (rowChanged || needClone) {
           me.view.store.loadData( me.cloneRows(actualRows));
         } else {
@@ -536,6 +550,7 @@ Ext.define('top.view.option.OptionController', {
         me.gridInterval = [start, me.optRow + me.interval];
       } else {
         me.optRowIndex = me.optRow;
+        me.fireEvent('actualGridInterval',rows);
         if (needClone){
           me.view.store.loadData(me.cloneRows(rows));
         } else {
@@ -543,14 +558,17 @@ Ext.define('top.view.option.OptionController', {
         }
         me.gridInterval = null;
       }
-      console.log('actualize--> %d %d %d %s', me.optRowIndex, me.optRow, me.interval, needClone);
+      //console.log('actualize--> %d %d %d %s', me.optRowIndex, me.optRow, me.interval, needClone);
       if (needClone) {
         me.rows = me.cloneRows(rows);
+        if (me.accumulatedChanges && me.accumulatedChanges.length > 0) {
+          me.applyChanges(me.accumulatedChanges);
+          me.accumulatedChanges = [];
+        }
       }
     } else {
       console.log('!!!!!!!!!');
     }
-
 
   },
   /*
@@ -576,7 +594,7 @@ Ext.define('top.view.option.OptionController', {
         inputData.K = rec.strike;
         //$$$$$
         var expDate = new Date(1000 * me.ds.expirationDate);
-        inputData.time = me.daydiff(me.today, expDate)/365;
+        inputData.time = me.daydiff(me.today, expDate);
         //  inputData.dividends = me.getDividendsForExpirationDate(expDate)
         //row.strikePrice = parseFloat(data.strike);
         //row.ExpirationDate = rec.ExpirationDate;
@@ -595,6 +613,27 @@ Ext.define('top.view.option.OptionController', {
     });
   },
 
+  accumulateChanges: function (changes) {
+    var me = this;
+    if(!me.accumulatedChanges) {
+      me.accumulatedChanges = [];
+    }
+    for (var i = 0; i < changes.length; i++) {
+      var rowChanges = changes[i],
+          row = rowChanges.row,
+          achanges =  me.accumulatedChanges.find(function(c) {
+            return c.row == row;
+          });
+      if (!achanges) {
+        me.accumulatedChanges.push(rowChanges);
+        console.log('add accumulatedChanges row'+row);
+      } else {
+        achanges.data = achanges.data.concat(rowChanges.data);
+        console.log('concat accumulatedChanges row'+row+' '+achanges.data.length);
+      }
+    }
+    return me.accumulatedChanges;
+  },
 
   applyChanges: function(changes) {
     var me = this,
@@ -634,60 +673,90 @@ Ext.define('top.view.option.OptionController', {
 
       var volatiliesPromices = [];
      // console.log('-----applyChanges-------------');
-      Ext.Deferred.all(me.calcData(me.rows)).then (
-          function(rows) {
-            var optRow = -1;
-            var delOptRow = 100000;
-            Ext.each(rows, function (row, index) {
-              var gridIndex = getIntervalIndex(index);
-              if (gridIndex>=0 && gridIndex < me.view.store.getCount()) {
-                var gridData = me.view.store.getAt(gridIndex);
-                var deltas = {};
-                var changes = {};
-                Ext.iterate(row, function (fld, val) {
-                  if (fld.indexOf('put') == 0 || fld.indexOf('call') == 0 ){
-                    if (val != gridData.data[fld]) {
-                      var del = parseFloat(val)  - parseFloat(gridData.data[fld]);
-                      // console.log(fld + ':' + val + ' ' + del);
-                      deltas['delta_' + fld] = del;
-                      deltas['new_' + fld] = true;
-                      deltas[fld] = val;
-                      if (index > 0 && ['call_bid', 'call_ask', 'put_bid', 'put_ask','call_lastPrice', 'put_lastPrice'].indexOf(fld) >=0 ) {
-                        changes[fld] =  val;
+      if (isAll) {
+        Ext.Deferred.all(me.calcData(me.rows)).then (
+            function(rows) {
+              var optRow = -1;
+              var delOptRow = 100000;
+              Ext.each(rows, function (row, index) {
+                var gridIndex = getIntervalIndex(index);
+                if (gridIndex>=0 && gridIndex < me.view.store.getCount()) {
+                  var gridData = me.view.store.getAt(gridIndex);
+                  var deltas = {};
+                  var changes = {};
+                  Ext.iterate(row, function (fld, val) {
+                    if (fld.indexOf('put') == 0 || fld.indexOf('call') == 0 ){
+                      if (val != gridData.data[fld]) {
+                        var del = parseFloat(val)  - parseFloat(gridData.data[fld]);
+                        // console.log(fld + ':' + val + ' ' + del);
+                        deltas['delta_' + fld] = del;
+                        deltas['new_' + fld] = true;
+                        deltas[fld] = val;
+                        if (index > 0 && ['call_bid', 'call_ask', 'put_bid', 'put_ask','call_lastPrice', 'put_lastPrice'].indexOf(fld) >=0 ) {
+                          changes[fld] =  val;
+                        }
+                        //$$$
                       }
-                      //$$$
                     }
+                  });
+                  Ext.apply(row, deltas);
+                  if (row.strike && ((changes && Object.keys(changes).length > 0) || isAll)) {
+                    //  console.log('    applyChanges -> ' + index + ' strike:' + gridData.data.strike +' len=' + Object.keys(deltas).length);
+                    volatiliesPromices.push(me.calcVolatilityRow(row, changes, isAll, index));
                   }
-                });
-                Ext.apply(row, deltas);
-                if (row.strike && ((changes && Object.keys(changes).length > 0) || isAll)) {
-                  //  console.log('    applyChanges -> ' + index + ' strike:' + gridData.data.strike +' len=' + Object.keys(deltas).length);
-                  volatiliesPromices.push(me.calcVolatilityRow(row, changes, isAll, index));
                 }
-              }
-              if (row.strike) {
-                var d = Math.abs(parseFloat(row.strike) - me.priceValues[0].price);
-                if (delOptRow > d) {
-                  delOptRow = d;
-                  optRow = index;
+                if (row.strike) {
+                  var d = Math.abs(parseFloat(row.strike) - me.priceValues[0].price);
+                  if (delOptRow > d) {
+                    delOptRow = d;
+                    optRow = index;
+                  }
                 }
-              }
 
-            });
-            if (volatiliesPromices.length > 0) {
-              Ext.Deferred.all(volatiliesPromices).then (
-                  function(rws) {
-                   // console.log('   loadData');
-                    me.actualizeGridInterval(rows, false, optRow);
-                  }, me.onReject);
-            } else {
-              //console.log('   loadData');
-              me.actualizeGridInterval(rows, false, optRow);
+              });
+              if (volatiliesPromices.length > 0) {
+                Ext.Deferred.all(volatiliesPromices).then (
+                    function(rws) {
+                      // console.log('   loadData');
+                      me.actualizeGridInterval(rows, false, optRow);
+                    }, me.onReject);
+              } else {
+                //console.log('   loadData');
+                me.actualizeGridInterval(rows, false, optRow);
+              }
+            },
+            me.onReject
+        )
+      } else {
+        for (var i = 0; i < changes.length; i++) {
+          var rowChanges = changes[i],
+              row = rowChanges.row,
+             vchanges = {}, deltas={};
+          Ext.iterate(rowChanges.data, function (ar) {
+            var del = parseFloat(ar[1]) - parseFloat(ar[2] || 0),
+              fld = ar[0];
+            deltas['delta_' + fld] = del;
+            deltas['new_' + fld] = true;
+            if (['call_bid', 'call_ask', 'put_bid', 'put_ask', 'call_lastPrice', 'put_lastPrice'].indexOf(fld) >= 0) {
+              vchanges[fld] = ar[1];
             }
-          },
-          me.onReject
-      )
-
+          });
+          if(!me.rows){
+            console.log('!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!me.rows');
+          }
+          Ext.apply(me.rows[row], deltas);
+          volatiliesPromices.push(me.calcVolatilityRow(me.rows[row], vchanges, isAll, row));
+        }
+        if (volatiliesPromices.length > 0) {
+          Ext.Deferred.all(volatiliesPromices).then(
+              function (rws) {
+                me.actualizeGridInterval(me.rows, false, me.optRow);
+              }, me.onReject);
+        } else {
+          //console.log('   loadData');
+          me.actualizeGridInterval(me.rows, false, me.optRow);
+        }
+      }
 
   },
 
@@ -710,6 +779,7 @@ Ext.define('top.view.option.OptionController', {
     if (!data){
       return;
     }
+    me.filling = true;
     me.setPriceValues.call(me, data[0]);
    // me.checkShowChart();
     Ext.Deferred.all(me.calcData(data)).then (
@@ -717,14 +787,14 @@ Ext.define('top.view.option.OptionController', {
           var promices = [], delOptRow = 100000, optRow;
           rows.forEach(function(row, ind){
             if(ind > 0 ) {
-              console.log('promice ind=%d', ind)
+              //console.log('promice ind=%d', ind)
               promices.push(me.calcVolatilityRow(row, row, false, ind));
                 var d = Math.abs(parseFloat(row.strike) - me.priceValues[0].price);
                 if (delOptRow > d) {
                   delOptRow = d;
                   optRow = ind;
                 }
-              console.log('d=%f optRow=%d delOptRow=%f', d, optRow, delOptRow);
+              //console.log('d=%f optRow=%d delOptRow=%f', d, optRow, delOptRow);
             }
           })
           me.mami = 35;
@@ -738,14 +808,13 @@ Ext.define('top.view.option.OptionController', {
           Ext.Deferred.all(promices).then (
               function(v) {
                 me.actualizeGridInterval(rows, isNewSymbol/*true*/, optRow);
+                me.filling = false;
                 me.checkShowChart();
                 if(isNewSymbol){
-                  me.fireEvent('volatilityChartInit', me);
+                  me.fireEvent('volatilityChartInit', me, rows);
                 }
-
               }, me.onReject);
         }
-
     )
   },
 
@@ -774,7 +843,7 @@ Ext.define('top.view.option.OptionController', {
   repaintGrid: function(ar){
     var me = this;
     me.view.store.each(function(r, ind) {
-      if (ind > 0) {
+      if (ind >= 0) {
         Ext.apply(r.data, ar[ind]);// || me.rows[ind]);
         me.view.getView().refreshNode(r);
       }
@@ -907,11 +976,11 @@ Ext.define('top.view.option.OptionController', {
       Ext.apply(inputData, me.inputData);
       var expDate = new Date(1000 * me.ds.expirationDate);
       inputData.K = r.strike;
-      inputData.time = me.daydiff(me.today, expDate)/365;
+      inputData.time = me.daydiff(me.today, expDate);
     //  inputData.dividends = me.getDividendsForExpirationDate(expDate)
       inputData.prices = optPrices;
       inputData.usedDividend = false;//me.usedDividend;
-     console.log('    calcVolatilityRow recalcFields='+recalcFields.join(','));
+     //console.log('    calcVolatilityRow recalcFields='+recalcFields.join(','));
       me.pool2.run(me.BS, inputData)
           .done(function(result) {
             var changes = {};
@@ -1251,7 +1320,7 @@ Ext.define('top.view.option.OptionController', {
       var ITMAX = 100;
       var EPS = 3.0e-8; //Machine floating-point precision.
       var sigma_low = 0.00001;
-      var sigma_high = 0.95;
+      var sigma_high = 5;
 
       function zbrent(func, x1, x2, tol) {
         //Using Brent�s method, find the root of a function func known to lie between x1 and x2. The
@@ -1378,9 +1447,10 @@ Ext.define('top.view.option.OptionController', {
         if (price.greeks)
           rez[j] = option_price_black_scholes(ajusted_price, data.K, data.r, data.sigma, data.time);
         else if (price.volatility) {
-          //console.log("thread volatility %s %s %s %s %s" , data.K, data.r, price.option_price, data.time, price.isCall);
           rez[j] = option_price_implied_volatility_black_scholes(ajusted_price, data.K, data.r, price.option_price, data.time, price.isCall)
-         // console.log("thread volatility %s" , rez[j]);
+         // console.log("thread volatility", ajusted_price, data.K, data.r, price.option_price, data.time, price.isCall);
+         // console.log("thread volatility %s %s %s %s %s %s" ,ajusted_price, data.K, data.r, price.option_price, data.time, price.isCall);
+         // console.log("thread volatility %j" , rez[j]);
         } else
           rez[j] = option_price_black_scholes_only_price(ajusted_price, data.K, data.r, data.sigma, data.time);
       }

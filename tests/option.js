@@ -4,9 +4,11 @@
 
 
 describe("Option tests", function() {
-  var top, win, calcResult;
+  var top, win, calcResult, controller;
+  var tempDelay;
   var percent = 0.03;
-  this.timeout(30000);
+  var gridRows;
+  this.timeout(300000);
 
   before(function (done) {
     document.getElementById('top_frame').onload = function () {
@@ -14,14 +16,18 @@ describe("Option tests", function() {
       setTimeout(function () {
         //top.WINDOWSMNG.currentScreen.wins[0].items.items[0].controller:
         top = window.frames[0].frameElement.contentWindow;
-        win = top.WINDOWSMNG.createOneWindow('top.view.option.Option');
-        if (win.active) {
-          done();
-        } else {
-          win.on('show', function () {
+        win = top.WINDOWSMNG.getWindowByType(('top.view.option.Option'))
+        win.close();
+        setTimeout( function(){
+          win = top.WINDOWSMNG.createOneWindow('top.view.option.Option');
+          if (win.active) {
             done();
-          });
-        }
+          } else {
+            win.on('show', function () {
+              done();
+            });
+          }
+        }, 100);
       }, 5000);
     };
   });
@@ -32,12 +38,18 @@ describe("Option tests", function() {
     chai.expect(val).gt(trg - del).lt(trg + del);
   }
 
-  function calculate(win, inputData, done) {
-    var controller = win.items.items[0].controller;
+  function calculate(inputData, done) {
     var bs = controller.BS(inputData, function(rez) {
       done(rez);
     })
   }
+
+  function getDif(r1, r2) {
+    return _.omit(r1, function(v, k) {
+      return r2[k] === v;
+    })
+  }
+
   describe("Black Scholes Calculations", function() {
 
     var inputData = {
@@ -51,7 +63,8 @@ describe("Option tests", function() {
 
 
     before(function (done) {
-      calculate(win, inputData, function(rez){
+      controller = win.items.items[0].controller;
+      calculate(inputData, function(rez){
         console.log('%j', rez)
         calcResult = rez[0];
         done();
@@ -126,8 +139,7 @@ describe("Option tests", function() {
 
     before(function (done) {
       calcResult = undefined;
-      calculate(win, inputData, function (rez) {
-        console.log('%j', rez)
+      calculate(inputData, function (rez) {
         calcResult = rez;
         done();
       })
@@ -140,13 +152,93 @@ describe("Option tests", function() {
       assert.lengthOf(calcResult, 2)
 
     });
-    it("Compare Call", function () {
+    it("Compare Call Volatility Calculations", function () {
       comparePercent(calcResult[0], 51.02);
     })
 
-    it("Compare Put", function () {
+    it("Compare Put Volatility Calculations", function () {
       comparePercent(calcResult[1], 36.81);
     })
+
+  });
+
+  describe("Options Data from YAHOO", function() {
+    var promice2;
+    before(function(){
+      controller = win.items.items[0].controller;
+    });
+    after(function(){
+      //controller.ds.resume();
+    });
+    it("Retrieve Options Data from YAHOO for symbol INTC as array. ", function(done){
+      controller.on('optionData', function onSymbol(rows){
+          controller.ds.stop(true);
+          controller.un('optionData', onSymbol);
+          assert.isDefined(rows);
+          assert.isArray(rows);
+          chai.expect(rows.length).gt(1);
+          gridRows = rows;
+          done();
+      })
+      controller.requestData('INTC');
+    });
+
+    it("IV.Emulate changes in the option CALL BID price", function(done){
+      var optBuyCall;
+        setTimeout(function() {
+          promice2 = new Promise(function (resolve, reject) {
+            controller.on('actualGridInterval', function actualGridIntervalChange(rows, start){
+              controller.un('actualGridInterval', actualGridIntervalChange);
+              var i = optBuyCall - (start || 0);
+              console.log("%j",getDif(rows[i], gridRows[optBuyCall]));
+              var inputData = Object.assign({}, controller.inputData,
+                {
+                  K: gridRows[optBuyCall].strike,
+                  time: controller.daydiff(controller.today, new Date(1000 * controller.ds.expirationDate)),
+                  prices: [{ price: gridRows[0].call_bid, option_price: rows[i].call_bid, volatility: true, isCall: true}]});
+              calculate(inputData,function(rez) {
+                comparePercent(rows[i].call_theorvb, rez[0]);
+                done();
+                resolve();
+              })
+            })
+          });
+          var optCallBid = 0;
+          gridRows.forEach(function(r, ind){
+            if (ind > 0 && r.call_bid > 0 &&  r.put_bid > 0  && r.call_bid > 0 &&  r.put_bid > 0 ) {
+              var v = Math.abs(parseFloat(r.call_theorvb));
+              if (v > optCallBid) {
+                optCallBid = v;
+                optBuyCall = ind;
+              }
+            }
+          });
+          if (optBuyCall) {
+            var v = parseFloat(gridRows[optBuyCall].call_bid);
+            console.log('gridRows[optBuyCall] %j',gridRows[optBuyCall]);
+            var rowChanges =[['call_bid', v + 1, v]];
+            controller.ds.applyChanges([{row:optBuyCall, strike: gridRows[optBuyCall].strike, data: rowChanges, oper: 'changes'}]);
+          } else {
+              done('skipped');
+          }
+        }, 1000)
+
+    });
+
+    /*it("IV.Emulate changes in the option PUT BID price. As result IV Bid must be changed", function(done){
+      promice2.then(function() {
+        controller.on('actualGridInterval', function actualGridIntervalChange(rows, start){
+          console.log('IV.Emulate PUT');
+          controller.un('actualGridInterval', actualGridIntervalChange);
+          console.log("%j",getDif(rows[controller.optRow], gridRows[controller.optRow]));
+          done();
+        })
+        var v = parseFloat(gridRows[1].put_bid) || 0;
+        var rowChanges = [['put_bid', v + 1, v]];
+        console.log('applyChanges');
+        controller.ds.applyChanges([{row:1, strike: gridRows[controller.optRow].strike, data: rowChanges, oper: 'changes'}])
+      })
+    });*/
 
   });
 

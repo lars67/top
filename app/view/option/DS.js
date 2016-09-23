@@ -77,9 +77,8 @@ Ext.define('top.view.option.DS', {
         failure: function (err) {
           console.log('failure');
           console.log('%j', err);
-          if (err == 'timeout'){
-//            Ext.fly(req.script).destroy();
-          }
+          me.processing = false;
+
          next();
         }
 
@@ -102,7 +101,7 @@ Ext.define('top.view.option.DS', {
     }
     function process(result, underlying) {//underlying = initial underlying prices or changes array [{field: new: pold:},]
       //console.log('processrequest err=%s %j', result.optionChain.error, result.optionChain.result);
-
+      me.processing = false;
       if (!result || !result.optionChain || (result.optionChain.error && result.optionChain.error != 'null') ){
         next();
         return;
@@ -251,7 +250,7 @@ Ext.define('top.view.option.DS', {
 
   },
 
-  stop:function(){
+  stop:function(preserveData){
     console.log('stop');
     var me = this;
     me.stopped = true;
@@ -259,12 +258,19 @@ Ext.define('top.view.option.DS', {
       me.timer = 0;
       clearTimeout(me.timer);
     }
-    me.data = [];
-    me.keyMap = {};
+    if (!preserveData) {
+      me.data = [];
+      me.keyMap = {};
+    }
   },
 
   resume:function(symbol, date){
-    me.getData(symbol, date);
+      this.getData(symbol, date);
+  },
+
+  applyChanges:function (changes) {
+    console.log('applyChanges %j',changes);
+    this.processCallback(changes);
   }
 
 });
