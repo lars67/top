@@ -39,7 +39,9 @@ Ext.define('top.view.option.Option', {
   canAddTabs:true,
   isWindowed:true,
   listeners: {
-    render : 'renderHandler'
+    beforerender: 'beforeRenderHandler',
+    render : 'renderHandler',
+    afterrender: 'afterRenderHandler'
   },
   viewConfig : {
     getRowClass:function (record, index) {

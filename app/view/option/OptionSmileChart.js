@@ -144,10 +144,12 @@ Ext.define("top.view.option.OptionSmileChart", {
         }
       }
 
-      me.onVolatilityChartInit =function(changes){
+      me.onVolatilityChartInit =function(controller){
         console.log('volatilityChartInit '+ me.symbol+" "+me.option.currentTab.symbol);
-        if (me.symbol && me.symbol != me.option.currentTab.symbol ){
-          me.switching =true;
+        if ((me.symbol && me.symbol != me.option.currentTab.symbol) ||
+            me.interval != controller.interval){
+          me.switching = true;
+          me.interval = controller.interval;
           me.stopTimer();
           startChart(true);
         }

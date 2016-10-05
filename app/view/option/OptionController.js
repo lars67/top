@@ -293,7 +293,7 @@ Ext.define('top.view.option.OptionController', {
     if (record.data){
       record.data.Symbol = record.data.symbol;
       me.record = me.view.record = record;
-      me.requestData(record.data);
+      me.requestData(record.data, null, true);
       combo.reset();
     }
   },
@@ -312,7 +312,7 @@ Ext.define('top.view.option.OptionController', {
     }
     if (me.currentTab.dynamic) {
       me.record = me.view.record = rowObj.record;
-      me.requestData(me.record.Symbol);
+      me.requestData(me.record.Symbol, null, true);
     }else {
       me.masterSymbol = rowObj.record.Symbol;
     }
@@ -326,7 +326,7 @@ Ext.define('top.view.option.OptionController', {
 
     if (value){
       if (me.masterRecord) {
-        me.requestData(me.masterSymbol);
+        me.requestData(me.masterSymbol, null, true);
       }
     }
   },
@@ -405,10 +405,59 @@ Ext.define('top.view.option.OptionController', {
     this.cleared = true;
   },
 
+  getColumnMenu2: function (getColumnMenu) {
+    return function(headerContainer) {
+      var menuItems = [],
+          i = 0,
+          item,
+          items = headerContainer.query('>gridcolumn[hideable]'),
+          itemsLn = items.length,
+          menuItem;
+      for (; i < itemsLn; i++) {
+        item = items[i];
+        if (!item.isGroupHeader){
+          menuItem = new Ext.menu.CheckItem({
+            text: item.menuText || item.text,
+            checked: !item.hidden,
+            hideOnClick: false,
+            headerId: item.id,
+            menu: item.isGroupHeader ? getColumnMenu(item) : undefined,
+            checkHandler: this.onColumnCheckChange,
+            scope: this
+          });
+
+        } else{
+          menuItem = new Ext.menu.Item({
+            text: item.menuText || item.text,
+            checked: true,
+            hideOnClick: false,
+            headerId: item.id,
+            menu: item.isGroupHeader ? getColumnMenu(item) : undefined,
+            scope: this
+          });
+        }
+        menuItems.push(menuItem);
+      }
+      return menuItems;
+    }
+  },
+
+
+  beforeRenderHandler: function(){
+    var getColumnMenuOrig = this.view.columnManager.headerCt.getColumnMenu.bind(this.view.columnManager.headerCt);
+     this.view.columnManager.headerCt.getColumnMenu = this.getColumnMenu2(getColumnMenuOrig)
+         .bind(this.view.columnManager.headerCt);
+  },
+
   renderHandler: function () {
     var me = this;
     me.setTab(0);
 
+  },
+
+  afterRenderHandler: function() {
+    var me = this,
+        menu = this.view.columnManager.headerCt.getMenu();
   },
 
   settingsOptionChanged: function() {
@@ -431,7 +480,7 @@ Ext.define('top.view.option.OptionController', {
     me.pool2.terminateAll();
   },
 
-  requestData: function (record, date) {
+  requestData: function (record, date, checkName) {
     var me = this;
     if (typeof record  == 'string') {
       me.view.symbol = record;
@@ -443,8 +492,10 @@ Ext.define('top.view.option.OptionController', {
     if (!me.currentBtnTab){
       me.currentBtnTab =  me.findTab(tab.name)
     }
-    tab.name = me.checkNewName(me.view.symbol);
-    tab.symbol = me.view.symbol;
+    if (checkName || !tab.symbol) {
+      tab.name = me.checkNewName(me.view.symbol);
+      tab.symbol = me.view.symbol;
+    }
     if (date) {
       tab.date = date;
     }
@@ -470,7 +521,7 @@ Ext.define('top.view.option.OptionController', {
     me.setTitle();
     me.fireEvent('symbolClosed', me);
     me.ds.getData(tab.symbol, tab.date);
-    //me.fireEvent('volatilityChartInit', me);
+
 
   },
 
@@ -798,15 +849,25 @@ Ext.define('top.view.option.OptionController', {
             }
           })
           me.mami = 35;
-          if(rows.length> 0) {
+          if(rows.length > 1) {
             var minStrikePrice = parseFloat(rows[1].strike), maxStrikePrice = parseFloat(rows[rows.length - 1].strike);
             var dd = Math.abs(maxStrikePrice - minStrikePrice);
             if (maxStrikePrice > 0 && dd>0) {
               me.mami = 7 * (minStrikePrice + maxStrikePrice) / dd;
             }
+          } else {
+            me.view.store.loadData(me.cloneRows(rows));
+            me.filling = false;
+            me.checkShowChart();
+            if(isNewSymbol){
+              me.fireEvent('volatilityChartInit', me, rows);
+            }
           }
           Ext.Deferred.all(promices).then (
               function(v) {
+                if(!optRow){
+                  console.log('empty optRow');
+                }
                 me.actualizeGridInterval(rows, isNewSymbol/*true*/, optRow);
                 me.filling = false;
                 me.checkShowChart();

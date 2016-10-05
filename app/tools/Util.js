@@ -140,7 +140,7 @@ Ext.define('top.tools.Util', {
         },
 
         setGridColumnsOrder: function(columns, tempColumns){
-            var trg = [];
+            var trg = [], otherColumns = [] ;
             if (columns){
                 Ext.each(columns, function(c){
                     var col =  _.find(tempColumns, function(tc){
@@ -151,6 +151,15 @@ Ext.define('top.tools.Util', {
                         trg.push(col);
                     }
                 });
+                tempColumns.forEach(function(col){
+                    var c = _.find(columns, function(tc){
+                        return tc.dataIndex == col.dataIndex;
+                    });
+                    if(!c){
+                        trg.push(col);
+                    }
+                })
+
             } else {
                 trg = [].concat(tempColumns);
             }

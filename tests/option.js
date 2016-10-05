@@ -17,7 +17,10 @@ describe("Option tests", function() {
         //top.WINDOWSMNG.currentScreen.wins[0].items.items[0].controller:
         top = window.frames[0].frameElement.contentWindow;
         win = top.WINDOWSMNG.getWindowByType(('top.view.option.Option'))
-        win.close();
+        if(win) {
+          win.close();
+        }
+
         setTimeout( function(){
           win = top.WINDOWSMNG.createOneWindow('top.view.option.Option');
           if (win.active) {
@@ -162,13 +165,10 @@ describe("Option tests", function() {
 
   });
 
-  describe("Options Data from YAHOO", function() {
+ describe("Options Data from YAHOO", function() {
     var promice2;
     before(function(){
       controller = win.items.items[0].controller;
-    });
-    after(function(){
-      //controller.ds.resume();
     });
     it("Retrieve Options Data from YAHOO for symbol INTC as array. ", function(done){
       controller.on('optionData', function onSymbol(rows){
@@ -183,7 +183,7 @@ describe("Option tests", function() {
       controller.requestData('INTC');
     });
 
-    it("IV.Emulate changes in the option CALL BID price", function(done){
+    it("IV.Emulate changes in the option CALL BID price and compare value in the grid cell call_theorvb", function(done){
       var optBuyCall;
         setTimeout(function() {
           promice2 = new Promise(function (resolve, reject) {
@@ -215,9 +215,9 @@ describe("Option tests", function() {
           });
           if (optBuyCall) {
             var v = parseFloat(gridRows[optBuyCall].call_bid);
-            console.log('gridRows[optBuyCall] %j',gridRows[optBuyCall]);
+            console.log('set changes gridRows[optBuyCall] %j',gridRows[optBuyCall]);
             var rowChanges =[['call_bid', v + 1, v]];
-            controller.ds.applyChanges([{row:optBuyCall, strike: gridRows[optBuyCall].strike, data: rowChanges, oper: 'changes'}]);
+          //  controller.ds.applyChanges([{row:optBuyCall, strike: gridRows[optBuyCall].strike, data: rowChanges, oper: 'changes'}]);
           } else {
               done('skipped');
           }
@@ -241,6 +241,26 @@ describe("Option tests", function() {
     });*/
 
   });
+/*
+  describe("Check changes in the grid", function() {
+
+    it("Value call_bid, call_ask in the grid row 1 must be changed to values 2 and 4, own to 3", function(done) {
+      controller.on('actualGridInterval', function actualGridIntervalChange(rows, start) {
+        controller.un('actualGridInterval', actualGridIntervalChange);
+        var i = optBuyCall - (start || 0);
+        chai.expect(rows[1].call_bid).eq(2);
+        chai.expect(rows[1].call_ask).eq(4);
+        chai.expect(rows[1].call_own).eq(3);
+        done();
+      });
+      controller.ds.applyChanges([{row:1, oper: 'changes'
+          [['call_bid', 1, gridRows[1].call_bid],
+          ['call_ask', 2, gridRows[1].call_ask]]}]);
+    });
+
+   
+  })*/
+
 
 })
 
