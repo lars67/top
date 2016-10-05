@@ -8,7 +8,6 @@ Ext.define('top.tools.URLObserver', {
     me.symbol = symbol;
 
     function request(getChanges, callback) {
-      me.processing = true;
       console.log('URLObserver: send price request '+me.symbol);
       var req = Ext.data.JsonP.request({
 
@@ -17,19 +16,17 @@ Ext.define('top.tools.URLObserver', {
           q: Ext.String.format("select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s={0}&f=abl1s&e=.csv'",
               me.symbol),
         },
-        timeout: (timeout || 5000),
+        //timeout: (timeout || 5000),
         success: function (result) {
-          me.processing = false;
-          var isNew = !getChanges || Object.keys(me.data).length == 0;
-          if (me.stopped) {
-            callback(null, isNew);
-          } else {
-            var obj = result.query.results.row,
-                keys = Object.keys(obj),
-                changes = [],
-                newObj = {},
-                ownChanged = false;
-
+          var obj = result.query.results.row,
+              reqSymbol = obj && obj.col3;
+          console.log('URLObserver: request succesful reqSymbol='+reqSymbol+' me.symbol='+me.symbol+' '+me.stopped);
+          if (me.symbol === reqSymbol && !me.stopped) {
+            var isNew = !getChanges || Object.keys(me.data).length == 0,
+            keys = Object.keys(obj),
+            changes = [],
+            newObj = {},
+            ownChanged = false;
             keys.forEach(function (rowCell, i) {
               if (!getChanges) {
                 if (isNew) {
@@ -61,31 +58,25 @@ Ext.define('top.tools.URLObserver', {
             }
             if (isNew) {
               console.log(newObj);
-              callback(newObj, isNew);
+              callback(newObj, isNew, reqSymbol);
             } else {
               // console.log(changes);
-              callback(changes);
+              callback(changes, isNew, reqSymbol);
             }
           }
         },
         failure: function () {
           console.log("URLObserver not ok");
-          me.processing = false;
-          callback(null, isNew);
+
+          callback(null);
         }
 
       });
     }
-
-
     me.stopped = true;
     me.get = function(getChanges, callback){
-      if (me.stopped && me.processing) {
-        console.log('URLObserver waiting request is finished');
-      } else {
         me.stopped = false;
         request(getChanges, callback);
-      }
     }
 
   },

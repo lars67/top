@@ -11,6 +11,10 @@ Ext.define('top.view.option.OptionController', {
   getSnapshot:function () {
     var me = this,
         view = me.getView();
+    if(view.columns.length<40) {
+      console.log('------------------------------>>>>>>>>>>>>>>>>>>>'+view.columns.
+              map(function(c){return c.dataIndex}).join(' '));
+    }
     cols = top.tools.Util.prepareGridColumns(view.columns),
         cfg =         {
           tabs : me.view.tabs ,

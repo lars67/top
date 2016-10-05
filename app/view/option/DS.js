@@ -25,27 +25,20 @@ Ext.define('top.view.option.DS', {
   getData:function(symbol, date) {
     var me = this;
         var lastRequest = 0;
-console.log('getData: %s, %s , processing=%s | %s %s',symbol, date, me.processing, symbol, me.symbol);
+console.log('getData: %s, %s ,  | %s %s',symbol, date,  symbol, me.symbol);
     if (symbol != me.symbol) {
       me.priceObserver.subscribe(symbol);
     }
     if (symbol != me.symbol || (!!date && me.date != date)) {
       me.data = [];
       me.keyMap = {};
-      me.requestNotActual =  me.processing;
     }
-    if (me.processing){
-      return;
-    }
+
     me.symbol = symbol;
     me.date = date;
-
+    var prevTime = Date.now();
     function request() {
       //var promise = new Ext.Deferred();
-      if (me.processing) {
-        return;
-      }
-      me.processing = true;
       var params = {
         formatted: true,
         lang: 'en-US',
@@ -53,14 +46,14 @@ console.log('getData: %s, %s , processing=%s | %s %s',symbol, date, me.processin
         straddle: true
         //&corsDomain=finance.yahoo.com
       };
+      console.log('me.priceObserver.get =' +(Date.now()-prevTime));
+      prevTime = Date.now();
       me.priceObserver.get(!!me.data.length, function(priceChanges, isNew, reqSymbol){
-        console.log('priceChanges me.stopped=%s isNew=%s me.requestNotActual=%s', me.stopped, isNew, me.requestNotActual);
-        if (me.stopped && !me.requestNotActual) {
+        console.log('priceChanges me.stopped=%s isNew=%s ', me.stopped, isNew);
+        if (me.stopped || reqSymbol !== me.symbol) {
           return;
-        } else if (me.requestNotActual || (!priceChanges && isNew)){
-          me.processing = false;
+        } else if (!priceChanges && isNew){
           me.stopped = false;
-          me.requestNotActual = false;
           console.log('priceChanges next()');
           next();
         } else {
@@ -80,18 +73,13 @@ console.log('getData: %s, %s , processing=%s | %s %s',symbol, date, me.processin
                   paramsAr.join('&'), me.symbol),
               format:'json'
             },
-            timeout: 7000,
+            //timeout: 7000,
             dataType: "json",
             success: function (result) {
               process(result.query.results, priceChanges, isNew);
             },
             failure: function (err) {
               console.log('failure '+err+' me.stopped='+me.stopped);
-              me.processing = false;
-              if (me.requestNotActual) {
-                me.stopped = false;
-                me.requestNotActual = false;
-              }
               next();
             }
 
@@ -115,15 +103,9 @@ console.log('getData: %s, %s , processing=%s | %s %s',symbol, date, me.processin
       return rez;
     }
     function process(result, underlying) {//underlying = initial underlying prices or changes array [{field: new: pold:},]
-      me.processing = false;
-      if (me.requestNotActual || !result || !result.optionChain || (result.optionChain.error && result.optionChain.error != 'null') ){
-        if(me.requestNotActual) {
-          me.requestNotActual = false;
-          me.stopped = false;
-        }
+      if (!result || !result.optionChain || (result.optionChain.error && result.optionChain.error != 'null') ){
         return;
       }
-      var reqSymbol = result.optionChain.result.quote.symbol;
       var res= result.optionChain.result;
       newData = (res.options && res.options.straddles) || null ,
           underlyingSymbol = res.underlyingSymbol,
@@ -225,19 +207,17 @@ console.log('getData: %s, %s , processing=%s | %s %s',symbol, date, me.processin
             }
           }
 
-        } else {
+       // } else {
           //
-          if (me.processCallback && !me.stopped) {
+        //  if (me.processCallback && !me.stopped) {
             //if (me.processCallback(me.data, false, true)) {
-            next();
+         //   next();
             //}
-          }
+        //  }
 
         }
 
       }
-      me.processing = false;
-      me.requestNotActual = false;
       /* if (me.needResume) {
        me.needResume = false;
        console.log('need restore done processNext');
@@ -248,9 +228,9 @@ console.log('getData: %s, %s , processing=%s | %s %s',symbol, date, me.processin
     }
 
     function next(){
-      if (me.processing || me.stopped || me.timer > 0) return;
+      if ( me.stopped || me.timer > 0) return;
       var d = Date.now() - lastRequest, del = SETTINGS.option.delay;
-      //console.log('delay request %d',del-d);
+      console.log('delay request %d',del-d);
       if (lastRequest != 0 && d+100 < del) {
         me.timer = Ext.defer(function () {
           me.timer = 0;

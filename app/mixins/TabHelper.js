@@ -54,7 +54,10 @@ Ext.define('top.mixins.TabHelper', {
                                 if (cmp.tabs.length > 0) {
                                     tabInd = tabInd <= cmp.tabs.length - 1 ? tabInd : cmp.tabs.length - 1
                                     cmp.setTab(tabInd);
-                                    btnTabs.items.items[tabInd].setPressed(true);
+                                    if (btnTabs.items.items[tabInd]) {
+                                        btnTabs.items.items[tabInd].setPressed(true);
+                                    }
+
                                 }
                             }
 
