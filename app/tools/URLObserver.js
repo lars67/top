@@ -63,6 +63,10 @@ Ext.define('top.tools.URLObserver', {
               // console.log(changes);
               callback(changes, isNew, reqSymbol);
             }
+          } else {
+            if (!me.stopped){
+              callback(null);
+            }
           }
         },
         failure: function () {

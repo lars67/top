@@ -49,13 +49,13 @@ console.log('getData: %s, %s ,  | %s %s',symbol, date,  symbol, me.symbol);
       console.log('me.priceObserver.get =' +(Date.now()-prevTime));
       prevTime = Date.now();
       me.priceObserver.get(!!me.data.length, function(priceChanges, isNew, reqSymbol){
-        console.log('priceChanges me.stopped=%s isNew=%s ', me.stopped, isNew);
-        if (me.stopped || reqSymbol !== me.symbol) {
+        console.log('priceChanges %s me.stopped=%s isNew=%s ', !!priceChanges, me.stopped, isNew);
+        if (!priceChanges) { //error
+          if (!me.stopped) {
+            next();
+          }
+        } else if (me.stopped || reqSymbol !== me.symbol) {
           return;
-        } else if (!priceChanges && isNew){
-          me.stopped = false;
-          console.log('priceChanges next()');
-          next();
         } else {
           if (me.date) {
             params.date = me.date;
