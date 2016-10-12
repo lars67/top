@@ -117,17 +117,28 @@ Ext.define('top.tools.DataSource', {
 
             lastRequest = Date.now();
             me.processing = true;
+            console.log('DS.process '+ top.tools.Util.timeNow())
             r.get(req, function (result) {
-
                 if (!result || result.error) {
                     console.log('!!!!!!!!!!!!!!!!Result');
+                    me.processing = false;
                     next();
-
-                } else {
-                    var ar = result.results || result.query.results,
-                        keyIndex = me.getKeyIndex(),
+                    return;
+                }
+                var ar = result.results || result.query.results;
+                if (ar && ar.row ) {
+                        if (ar.row[0] && ar.row[0].col0.indexOf('<') >=0) {
+                            console.log('wrong answer');
+                            me.processing = false;
+                            next(3000);
+                            return;
+                        }
+                        var keyIndex = me.getKeyIndex(),
                         newData = !!me._dataExtractor && ar ? me.getDataExtractor()(ar) : ar,
                         prepareValueFun = me.getPrepareValue();
+
+
+
                     if (!newData) {
                         next();
                     } else if (!me.stopped) {
@@ -196,10 +207,10 @@ Ext.define('top.tools.DataSource', {
 
             //       callback(marketgrid.tools.StockSymbols.stockSymbols[id]);
         }
-        function next(){
+        function next(delay){
             if (me.stopped || me.timer > 0) return;
-            var d = Date.now() - lastRequest, del= me.getDelay();
-            if (d+100 < del) {
+            var d = Date.now() - lastRequest, del= delay || me.getDelay();
+            if (d < del) {
                 me.timer = Ext.Function.defer(function () {
                     me.timer = 0;
                     if (!me.stopped) {

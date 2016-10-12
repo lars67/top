@@ -10,7 +10,6 @@ Ext.define('top.tools.URLObserver', {
     function request(getChanges, callback) {
       console.log('URLObserver: send price request '+me.symbol);
       var req = Ext.data.JsonP.request({
-
         url: 'https://query.yahooapis.com/v1/public/yql?format=json&env=store%3A%2F%2Fdatatables.org%2Falltableswithkeys&',
         params: {
           q: Ext.String.format("select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s={0}&f=abl1s&e=.csv'",
@@ -18,6 +17,9 @@ Ext.define('top.tools.URLObserver', {
         },
         //timeout: (timeout || 5000),
         success: function (result) {
+          if (!result.query || !result.query.results) {
+            callback(null);
+          }
           var obj = result.query.results.row,
               reqSymbol = obj && obj.col3;
           console.log('URLObserver: request succesful reqSymbol='+reqSymbol+' me.symbol='+me.symbol+' '+me.stopped);

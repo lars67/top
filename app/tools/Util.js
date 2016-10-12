@@ -45,6 +45,9 @@ Ext.define('top.tools.Util', {
             return str.join("&");
         },
         getYMDDate: function (s) { //get Date from Yahoo format 2014-06-19
+           if (!s) {
+               return '';
+           }
             var ar= s.split('-'),
                 d = new Date(ar[0], ar[1], ar[2]);
             return d.getTime();
@@ -199,6 +202,7 @@ Ext.define('top.tools.Util', {
             return mi;
 
         },
+
 
 
     }

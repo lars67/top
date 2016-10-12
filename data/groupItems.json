@@ -1,5 +1,10 @@
 [
   {
+   "groupId": "1",
+    "server" : "Ice",
+    "symbols" : ["NVDA", "MSFT", "APPL"]
+  },
+  {
     "groupId": "17",
     "symbols": "ADS+BAYN+BEI+CBK+CON+DAI+DB1+DBK+DPW+DTE+EOAN+HEI+HEN+IFX+LHA+LIN+LXS+MRK+MUV+RWE+SAP+SDF+SIE.DE+TKA+VOW"
   },

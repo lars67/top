@@ -104,6 +104,8 @@ console.log('getData: %s, %s ,  | %s %s',symbol, date,  symbol, me.symbol);
     }
     function process(result, underlying) {//underlying = initial underlying prices or changes array [{field: new: pold:},]
       if (!result || !result.optionChain || (result.optionChain.error && result.optionChain.error != 'null') ){
+        console.log('process %j', result);
+        next();
         return;
       }
       var res= result.optionChain.result;

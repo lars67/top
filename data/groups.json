@@ -1,5 +1,17 @@
 [
   {
+    "Name": "Ice group",
+    "CountryCode": "840",
+    "FullName": "Ice group",
+    "Provider": "XVIE",
+    "Note": "Some symbols from ICE",
+    "CountryName": "World",
+    "Region": "Other",
+    "Server" : "Ice",
+    "groupId": "1"
+  },
+
+  {
     "Name": "NSQ",
     "CountryCode": "840",
     "FullName": "Nasdaq",

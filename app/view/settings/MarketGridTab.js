@@ -45,6 +45,15 @@ initComponent:function () {
                 }
             }
         },
+        {
+            xtype: 'button',
+            label: STRINGS.get('clearSectorCache'),
+            padding: '5 0 0 200',
+            handler: function(){
+                top.service.SymbolSector.cachedSectors = {};
+                DB.deleteParam('symbolSectors');
+            }
+        }
     ]
     this.callParent(arguments);
 }

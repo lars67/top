@@ -39,6 +39,13 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         var me = this;
         me.yahooDataReq = '';
         me.yahooTags = {};
+        me.mapToYahoo = {
+            15: 'Currency',
+            22: 'SecurityIdSource',
+            48: 'SecurityId',
+            55: 'Symbol',
+            106: 'Issuer',
+            107: 'Name'};
         Ext.ClassManager.get('top.model.YahooSymbolsModel').getFields().forEach(function(fld){
             if (fld.yahoo){
                 me.yahooDataReq += fld.yahoo;
@@ -185,8 +192,37 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         return false;
     },
 
-    setUrl:function(symbols, newTab){
+    setUrl:function(symbols, group){
         var me = this;
+
+        function  processGroup(append) {
+            var ar = [];
+            symbols.forEach(function(symbol){
+                /* var security = me.getFixKey(group.Server, group.Provider, symbol);
+                 for (var k in me.mapToYahoo){
+                 record.data[me.mapToYahoo[k]] = security[k];
+                 }*/
+                if (!me.view.fixSymbols) {
+                    me.view.fixSymbols = [];
+                }
+                me.view.fixSymbols.push({Symbol: symbol, server:group.Server, exchange: group.Provider});
+                var obj = {
+                    Symbol : symbol,
+                    symbol : symbol,
+                    server : group.Server,
+                    exchange: group.Provider,
+                    security:{exchange: group.Provider, server: group.Server},
+                    };
+                ar.push(obj);
+                //for (var k in me.mapToYahoo){
+                //    record.data[me.mapToYahoo[k]] = record.data.security[k];
+                //}
+            });
+            me.getView().down('grid').store.loadData(ar, append);
+
+
+        }
+
         if (symbols) {
             if (me.view.symbols && SETTINGS.marketgrid.questionOnGroupSwitch) {
                 Ext.MessageBox.show({
@@ -202,9 +238,17 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     fn: function (choice) {
                         if (choice == 'yes') {
                             me.clear();
-                            me.view.symbols = symbols;
+                            if (group && group.Server ) {
+                                    processGroup();
+                            } else {
+                                    me.view.symbols = symbols;
+                            }
                         } else if (choice == 'no') {
-                            me.view.symbols += '+'+symbols;
+                            if (group && group.Server ) {
+                                processGroup(true);
+                            } else {
+                                me.view.symbols += '+' + symbols;
+                            }
                         } else {
                             return;
                         }
@@ -216,9 +260,14 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                return;
             } else {
                 me.clear();
-                me.view.symbols = symbols;
+                if (group && group.Server) {
+                    processGroup();
+                } else {
+                    me.view.symbols = symbols;
+                }
                 me.storeTab();
                 me.setUrl();
+
             }
             return;
         }
@@ -433,15 +482,9 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                         gridView.getSelectionModel().select(rec, false, false);
                         Ext.fly(gridView.getNode(indRec)).scrollIntoView();
                     } else {
-                        var mapToYahoo = {
-                            15: 'Currency',
-                            22: 'SecurityIdSource',
-                            48: 'SecurityId',
-                            55: 'Symbol',
-                            106: 'Issuer',
-                            107: 'Name'};
-                        for (var k in mapToYahoo){
-                            record.data[mapToYahoo[k]] = record.data.security[k];
+
+                        for (var k in me.mapToYahoo){
+                            record.data[me.mapToYahoo[k]] = record.data.security[k];
                         }
                         record.data.StockExchange = record.data.exchange;
                         gridStore.add(record.data);
@@ -526,7 +569,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         }
 
         function doAppendSector() {
-            if (appendSectorRequests.length > 0) {
+        /*    if (appendSectorRequests.length > 0) {
                 var row = appendSectorRequests.shift();
                 sectorSymbolservice.getRowSymbolSector(row, function (r, sector) {
                     if (typeof sector === undefined) {
@@ -553,7 +596,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
 
 
                 });
-            }
+            }*/
 
         }
 
@@ -582,8 +625,8 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 //infinity: false,
                 fixSymbols : me.view.fixSymbols,
                 symbols: me.view.symbols.length,
-                delay: 1000,
-                staticUrlPart: "?format=json&env=store%3A%2F%2Fdatatables.org%2Falltableswithkeys&",
+                delay: 2000, //env=store://datatables.org/alltableswithkeys
+                staticUrlPart: "?format=json",//&env=http://datatables.org/alltables.env",//&env=store%3A%2F%2Fdatatables.org%2Falltableswithkeys&",
                 url: "select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s=" + encodeURI(me.view.symbols) + "&f=snxt1d1l1c1p2vhgbaoprj1jkdec4&e=.csv'",
                 prepareValue: function(value, key) {
                         if (me.floatFields.indexOf(key) >= 0) {

@@ -61,9 +61,12 @@ Ext.define('top.controller.MainController', {
             var user_name = decodeURI(Ext.util.Cookies.get("user_name"));
             var user_login = decodeURI(Ext.util.Cookies.get("user_login"));
             var user_pwd = decodeURI(Ext.util.Cookies.get("user_pwd"));
+            var defPath = window.location.pathname.slice(0, -1);
             me.isNotApp = isNotApp;
             me.dataPath = me.dataPath || 'data';
-            me.resourcePath = me.resourcePath || '';
+
+
+        me.resourcePath = me.resourcePath || defPath;
             me.wsname = 'top_' + user_login || 'noname';
             SETTINGS = Ext.create('top.service.Settings', {wsname: me.wsname, dataPath: me.dataPath});
         Ext.StoreManager.add('top.store.YahooLookupStore', Ext.create('top.store.YahooLookupStore'));
@@ -76,6 +79,7 @@ Ext.define('top.controller.MainController', {
             }
         };
         window.CONTROLLER = me;
+        window.console.log = function(){};
         SETTINGS.init(function () {
 
                 DB = Ext.create('top.service.DB', {

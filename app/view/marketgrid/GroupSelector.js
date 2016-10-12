@@ -114,7 +114,7 @@ Ext.define('top.view.marketgrid.GroupSelector', {
         else if (record.data.CountryName == "")
             return " " + record.data.FullName;
         else
-            return Ext.String.format('<img src="'+CONTROLLER.resourcePath+'Images/Flags/16x16/{1}.png" width="16" height="16">&nbsp;{0}&nbsp;{2}', val, record.data.CountryName.replace(" ", "-"), record.data.FullName);
+            return Ext.String.format('<img src="'+CONTROLLER.resourcePath+'/Images/Flags/16x16/{1}.png" width="16" height="16">&nbsp;{0}&nbsp;{2}', val, record.data.CountryName.replace(" ", "-"), record.data.FullName);
     },
     beforeItemCollapse: function(item, record ){
         if (record.isExpandingOrCollapsing) {
@@ -126,7 +126,7 @@ Ext.define('top.view.marketgrid.GroupSelector', {
         if (rec.data.leaf) {
             var r = CONTROLLER.serverFiles.getData('groupItems', 'groupId', rec.data.groupId);
             if (r && r.symbols) {
-                this.marketgridController.setUrl(r.symbols);//, Ext.getCmp('openInNewTab').getValue());
+                this.marketgridController.setUrl(r.symbols, rec.data);//, Ext.getCmp('openInNewTab').getValue());
             } else if (!r || !r.symbols) {
                 if (SETTINGS.marketgrid.questionOnGroupSwitch) {
                     Ext.MessageBox.alert(rec.data.Name, 'Group is empty');
