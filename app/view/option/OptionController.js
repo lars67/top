@@ -339,7 +339,7 @@ Ext.define('top.view.option.OptionController', {
     var me = this,
         w = me.view.up('window');
     if (w) {
-      w.setTitle('Options ' + ( me.record ? me.record.Symbol: ''));
+      w.setTitle(STRINGS.get('optionWindow') + ' '+ ( me.record ? me.record.Symbol: ''));
     }
   },
 

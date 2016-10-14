@@ -1,5 +1,6 @@
 Ext.define('top.view.BaseWindow', {
     extend: 'Ext.window.Window',
+    maximizable:true,
     snap : 50,
     stoppedOperation : true,
     initComponent:function() {

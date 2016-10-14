@@ -151,7 +151,8 @@ Ext.define('top.view.marketgrid.MarketGrid', {
                             return '<div style="display:table;width:100%" class="top_symbol_lookup_{exch}">'+
                                 '<div style="background:url('+CONTROLLER.resourcePath+'/Images/Flags/16x16/{country}.png) left center no-repeat;padding-left:18px;text-overflow: ellipsis;overflow:hidden;white-space:nowrap;dispaly:table-cell; width:80px">{symbol}</div>' +
                                 '<div style="text-overflow: ellipsis;overflow:hidden;display:table-cell;text-align:left;white-space: nowrap;width: 200px;">{name}</div>' +
-                                '<div style="display:table-cell;overflow:hidden;width:80px;color:{clr};text-align:right">{server}</div>' +
+                                '<div style="display:table-cell;overflow:hidden;width:80px;color:{clr};text-align:right">' +
+                                    '<img src="resources/images/yahoo.jpg" style="display:{fix}"/>{server}</div>' +
                                 '<div style="display:table-cell;overflow:hidden;width:80px;color:{clr};text-align:right">{exch}</div></div>';
                         }
 

@@ -4,10 +4,12 @@ Ext.define('top.view.marketgrid.GroupSelector', {
     closeAction: 'destroy',
     width:400,
     height:500,
+    layout:'border',
     initComponent:function() {
         var me =this,
             serverFiles = CONTROLLER.serverFiles,
             store;
+        me.title = STRINGS.get('groups');
 
         function prepareGroups(){
             var groups = serverFiles.groups;
@@ -62,6 +64,7 @@ Ext.define('top.view.marketgrid.GroupSelector', {
                 hideHeaders: true,
                 //store: store,
                 cls:'market-page-tree-panel',
+                region:'center',
                 root: {
                     expanded: true
 

@@ -5,7 +5,8 @@ Ext.define('top.service.Historical', {
     getHistorical: function(symbol, oldestDate, callback) {
         var historicData=[], hasHistoricData = false,
             today = new Date(),
-            oldestData = oldestData || (new Date(2014,0,1));
+            attempt =  0,
+            oldestData = oldestData || (new Date(2014,6,1));
             fields = ['Date','Open','High','Low','Close','Volume','Adj Close'];
 
         function loadData(oldestDate) {
@@ -20,24 +21,36 @@ Ext.define('top.service.Historical', {
                 g:'d',
             }
             var r = Ext.create('top.tools.YQLRequest');
+            attempt++;
             r.get("select * from csv where url='http://ichart.finance.yahoo.com/table.csv?" +
                 top.tools.Util.toQueryParams(par)+"'",
                 function(rows) {
                     var ar;
                     if (rows  && rows.query.results) {
                         rows = rows.query.results.row;
-                        console.log("historical ok");
-                        var headers = rows.shift();
-                        Ext.each(rows, function (row, rowN,trows) {
-                            ar = [];
-                            Ext.iterate(row, function (key, value) {
-                                ar.push(ar.length==0 ? top.tools.Util.getYMDDate(value) : parseFloat(value));
+                        if (rows.length > 0 && !rows[0].col1) {
+                            //404 Not Found
+                            if(attempt < 2) {
+                                Ext.defer(function() {
+                                    loadData(oldestDate)
+                                }, 1000);
+                            } else {
+                                callback([])
+                            }
+                        } else {
+                            console.log("historical ok");
+                            var headers = rows.shift();
+                            Ext.each(rows, function (row, rowN,trows) {
+                                ar = [];
+                                Ext.iterate(row, function (key, value) {
+                                    ar.push(ar.length==0 ? top.tools.Util.getYMDDate(value) : parseFloat(value));
+                                });
+                                trows[rowN] = [].concat(ar);
                             });
-                            trows[rowN] = [].concat(ar);
-                        });
-                        rows = rows.reverse();
-                        DB.db.historical.put({symbol: symbol, data: rows});
-                        callback(rows);
+                            rows = rows.reverse();
+                            DB.db.historical.put({symbol: symbol, data: rows});
+                            callback(rows);
+                        }
                     } else {
                         console.log("not ok");
                         callback([]);
@@ -47,7 +60,7 @@ Ext.define('top.service.Historical', {
 
         DB.db.historical.get(symbol).then( function(data){
             historicData = data.data;
-            hasHistoricData = true;
+            hasHistoricData = !!historicData[0].col1;
         })['finally']( function(i){
             if (!hasHistoricData) {
                 loadData(oldestData);

@@ -55,23 +55,26 @@ Ext.define('top.store.YahooLookupStore', {
           serverFiles = CONTROLLER.serverFiles;
       var re = /\?query=(.*?)&/;
       var m = re.exec(query);
-      var fixSymbols = CONTROLLER.fix.findSymbol(m[1], 10);
-      var fixInfo = [];
-      fixSymbols.forEach(function (sym) {
-        fixInfo.push(
-            {
-              exch: sym.exchange,
-              country: 'Ukraine',
-              symbol: sym[55],
-              name: sym[107],
-              group: '',
-              security: sym,
-              server: sym.server,
-              clr: '#000'
-            });
-      });
-      if (fixInfo.length > 0) {
-        store.insert(0, fixInfo);
+      if (CONTROLLER.fix) {
+        var fixSymbols = CONTROLLER.fix.findSymbol(m[1], 10);
+        var fixInfo = [];
+        fixSymbols.forEach(function (sym) {
+          fixInfo.push(
+              {
+                exch: sym.exchange,
+                country: CONTROLLER.serverFiles.getCountry(sym[55]).replace(" ", "-"),
+                symbol: sym[55],
+                name: sym[107],
+                group: '',
+                security: sym,
+                server: sym.server,
+                fix: 'none',
+                clr: '#000'
+              });
+        });
+        if (fixInfo.length > 0) {
+          store.insert(0, fixInfo);
+        }
       }
 
 
