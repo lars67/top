@@ -6,18 +6,25 @@ var jwt = require('jsonwebtoken');
 var bodyParser = require('body-parser');
 
 const port = 5033;
-const appUrls = ['http://5.9.55.75:5555/top', 'http://localhost:5555/top', 'http://top:8088'];
+const appUrls = ['http://5.9.55.75:5555', 'http://localhost:5555', 'http://top:8088'];
 const secret = 'TOP1234567890-S3cr3t';
 
 var users = require('./users.json');
 
 var app = express();
+app.use(function (req, res, next) {
+  console.log('=%j',req);
+  next();
+});
+
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(function (req, res, next) {
   if (req.headers && req.headers.origin  && req.headers.origin) {
-    appUrls.forEach(function (url) {
-      if (url.ndexOf(appUrl) > -1) {
+    console.log('->'+req.headers.origin);
+    appUrls.forEach(function (url){
+      if (req.headers.origin.indexOf(url) > -1) {
+        console.log(url+' '+req.headers.origin);
         res.header('Access-Control-Allow-Origin', req.headers.origin);
         res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE");
         res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
@@ -48,6 +55,8 @@ app.post('/logined' , function (req, res) {
 app.post('/authenticate', function (req, res) {
   var username = req.body.u;
   var password = req.body.p;
+  console.log(username+' '+password);
+
   if ( users[username] &&  users[username]  ===  password){
     // generate the jwt token with our user info
     var token = jwt.sign({user:username, password:password}, secret, {expiresIn: '3d'});
