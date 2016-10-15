@@ -58,9 +58,11 @@ Ext.define('top.controller.MainController', {
         console.log('$$$Main init()');
 
             var me = this, session = this.session = new Ext.data.Session();
-            var user_name = decodeURI(Ext.util.Cookies.get("user_name"));
+           // var user_name = decodeURI(Ext.util.Cookies.get("user_name"));
             var user_login = decodeURI(Ext.util.Cookies.get("user_login"));
-            var user_pwd = decodeURI(Ext.util.Cookies.get("user_pwd"));
+           // var user_pwd = decodeURI(Ext.util.Cookies.get("user_pwd"));
+            var token = localStorage.getItem('user-token');
+
             var defPath = window.location.pathname.slice(0, -1);
             me.isNotApp = isNotApp;
             me.dataPath = me.dataPath || 'data';
@@ -114,23 +116,17 @@ Ext.define('top.controller.MainController', {
 
                         } else {
                             me.loginService = Ext.create('top.service.Login', {url: SETTINGS.loginUrl});
-                            if (user_name === undefined || user_name === 'null' || user_name == null || user_name.length <= 0 || !user_pwd) {
+                            if (!token){
                                     me.showView('top.view.login.Login');
                             } else {
-                                console.log('loginService.login',user_login, user_pwd);
-                                me.loginService.login(user_login, user_pwd).then(
+
+                                me.loginService.logined(token).then(
                                     function (result) {
-                                        // Do something with result.
-                                        //me.dataHolder = Ext.create('Radarlite.DataHolder', {serverService:me.serverService});
-                                        //console.log("$$$Main onLounch user_name="+user_name + " user_login"+user_login);
-                                        //if (window.themeRL || Ext.manifest.theme) { //if themeRL is not set - use from app.json
-                                        //    Ext.Loader.loadScript("highstock/themes/"+(window.themeRL || Ext.manifest.theme)+".js");
-                                        //}
-                                       console.log("logined as -> " + user_name);
-                                        window.user_login = user_login;
-                                        window.user_name = user_name;
+                                       console.log("logined as -> " + result.user);
+                                        window.user_name = window.user_login = result.user
                                         if (me.serverFiles && me.serverFiles.filled){
                                             me.loginStarted = true;
+                                            localStorage.setItem('user-token', result.token);
                                             me.onLogin("OK");
                                         } else{
 

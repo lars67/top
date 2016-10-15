@@ -37,8 +37,9 @@ Ext.define('top.view.main.MainController', {
     },
     logoutHandler: function () {
         //me.windowsMng.workspaceClose();
-        Ext.util.Cookies.clear("user_name");
+     //   Ext.util.Cookies.clear("user_name");
         Ext.util.Cookies.clear("user_login");
+        localStorage.removeItem('user-token');
         window.location.reload();
     },
     showTransactions:function(){

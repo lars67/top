@@ -33,18 +33,20 @@ Ext.define('top.view.login.LoginController', {
 					Ext.getBody().unmask();
 					if (rez.result) {
 						window.user_login = login;
-						window.user_pwd = pwd;
+						//window.user_pwd = pwd;
 						window.user_name = window.user_login;//$(ui[0]).attr("UserDescription")
 						me.fireEvent('login', login);
-						Ext.util.Cookies.set("user_name", window.user_name);
+					///	Ext.util.Cookies.set("user_name", window.user_name);
 						Ext.util.Cookies.set("user_login", login);
-						Ext.util.Cookies.set("user_pwd", pwd);
+					//	Ext.util.Cookies.set("user_pwd", pwd);
+						 localStorage.setItem('user-token', rez.token);
+
 					} else {
 						Ext.Msg.alert('Warning', cmd.attr('msg'));
 					}
 				},
 				function(){
-					Ext.Msg.alert('Warning', 'Unable to login. \n');
+					Ext.Msg.alert('Warning', 'Login or password incorrect');
 					Ext.getBody().unmask();
 				});
 		} else {

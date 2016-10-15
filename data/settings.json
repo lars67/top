@@ -1,6 +1,7 @@
 {
     "serverUrl" :  "ws://stream.camerontec.com:20004/",
-    "loginUrl" : "login.json",
+    "loginUrl" : "http://localhost:5033",
+    "loginMethod" : "POST",
     "clearDB": true,
     "build" : 23
 }
