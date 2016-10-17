@@ -1,0 +1,21 @@
+{
+  "name": "auth",
+  "version": "1.0.0",
+  "description": "Authenticate TOP users",
+  "main": "authServer.js",
+  "scripts": {
+    "test": "test"
+  },
+  "keywords": [
+    "express",
+    "ewt"
+  ],
+  "author": "TOP",
+  "license": "ISC",
+  "dependencies": {
+    "body-parser": "^1.15.2",
+    "express": "^4.14.0",
+    "express-jwt": "^5.1.0",
+    "jsonwebtoken": "^7.1.9"
+  }
+}

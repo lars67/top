@@ -1,0 +1,29 @@
+{
+  "name": "top-grunt",
+  "version": "1.0.0",
+  "description": "grunt files for TOP build",
+  "main": "top.js",
+  "directories": {
+    "test": "tests"
+  },
+  "dependencies": {
+    "grunt-contrib-copy": "^0.8.0",
+    "grunt-json-minify": "^0.4.0",
+    "grunt-contrib-clean": "^0.6.0",
+    "grunt": "^0.4.5",
+    "grunt-contrib-cssmin": "^0.12.2",
+    "grunt-run": "^0.6.0",
+    "grunt-mkdir": "^0.1.2"
+  },
+  "devDependencies": {},
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://vitsyT@bitbucket.org/SoftCap/top.git"
+  },
+  "author": "TOP",
+  "license": "ISC",
+  "homepage": "https://bitbucket.org/SoftCap/top#readme"
+}
