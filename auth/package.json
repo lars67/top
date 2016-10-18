@@ -17,5 +17,9 @@
     "express": "^4.14.0",
     "express-jwt": "^5.1.0",
     "jsonwebtoken": "^7.1.9"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://vitsyT@bitbucket.org/SoftCap/top.git"
   }
 }
