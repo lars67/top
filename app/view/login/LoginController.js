@@ -14,6 +14,28 @@ Ext.define('top.view.login.LoginController', {
 
 	},
 
+	clearErrorText: function() {
+		this.lookupReference('error').setValue('');
+	},
+
+	shakeForm : function(err) {
+		var w = this.view.down('form'),
+				x0= w.getX(), offset = 30, offset2 = 15, d = 80;
+		this.lookupReference('error').setVisible(true);
+		this.lookupReference('error').setValue('<span style="color:#FF0000">' + err + '</span>');
+			  w.animate( { to: {x:x0-offset}, duration:d } )
+				 .animate( { to: {x:x0+offset}, duration:d } )
+				 .animate( { to: {x:x0-offset}, duration:d } )
+				 .animate( { to: {x:x0+offset2}, duration:d } )
+				 .animate( { to: {x:x0-offset2}, duration:d } )
+				 .animate( { to: {x:x0}, duration:d})
+	},
+
+	hideForm : function() {
+		var w = this.view.down('form');
+		w.animate( { to: {opaque:0}, duration:500 } )
+	},
+
 	onLoginClick: function() {
 		this.doLogin();
 	},
@@ -33,24 +55,23 @@ Ext.define('top.view.login.LoginController', {
 					Ext.getBody().unmask();
 					if (rez.result) {
 						window.user_login = login;
-						//window.user_pwd = pwd;
 						window.user_name = window.user_login;//$(ui[0]).attr("UserDescription")
-						me.fireEvent('login', login);
-					///	Ext.util.Cookies.set("user_name", window.user_name);
 						Ext.util.Cookies.set("user_login", login);
-					//	Ext.util.Cookies.set("user_pwd", pwd);
 						 localStorage.setItem('user-token', rez.token);
-
+						me.hideForm();
+						Ext.defer(function() {
+							me.fireEvent('login', login);
+						}, 100);
 					} else {
-						Ext.Msg.alert('Warning', cmd.attr('msg'));
+						me.shakeForm( cmd.attr('msg'));
 					}
 				},
 				function(){
-					Ext.Msg.alert('Warning', 'Login or password incorrect');
 					Ext.getBody().unmask();
+					me.shakeForm('Login or password incorrect');
 				});
 		} else {
-			Ext.Msg.alert('Warning', 'Unable to login. \n');
+			//Ext.Msg.alert('Warning', 'Unable to login. \n');
 			Ext.getBody().unmask();
 		}
 

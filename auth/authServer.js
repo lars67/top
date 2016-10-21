@@ -6,7 +6,7 @@ var jwt = require('jsonwebtoken');
 var bodyParser = require('body-parser');
 
 const port = 5033;
-const appUrls = ['http://5.9.55.75:5555', 'http://localhost:5555', 'http://top:8088'];
+const appUrls = ['http://5.9.55.75:5555', 'http://localhost:5555', 'http://top:8088', , 'http://optop:8088'];
 const secret = 'TOP1234567890-S3cr3t';
 
 var users = require('./users.json');

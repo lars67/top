@@ -24,14 +24,28 @@ Ext.define("top.view.login.Login",{
 		bodyPadding: 10,
 		xtype: 'form',
   	reference: 'login-form',
-		items: [{
+		items: [
+			{
+				xtype: 'displayfield',
+				name: 'displayfield1',
+				fieldLabel: '',
+				labelWidth:0,
+
+				reference: 'error',
+				hidden: true
+			},
+
+			{
 			xtype: 'textfield',
 			name: 'login',
 			bind: '{login}',
 			fieldLabel: 'Login',
 			reference: 'login',
 			allowBlank: false,
-			enableKeyEvents: true
+			enableKeyEvents: true,
+			listeners: {
+				keypress : 'clearErrorText'
+			}
 
 		}, {
 			xtype: 'textfield',
@@ -40,14 +54,20 @@ Ext.define("top.view.login.Login",{
 			fieldLabel: 'Password',
 			name: 'password',
 			emptyText: '',
-			inputType: 'password'
-		}],
+			inputType: 'password',
+				listeners: {
+					keypress : 'clearErrorText'
+				}
+			}],
 
 		buttons: [
 			{ text:'Login',
 				listeners: {
 					click: 'onLoginClick'
 				}
+			}, {
+				text:'check',
+				handler:'checkAni'
 			}
 		]
 	}],
