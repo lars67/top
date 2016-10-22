@@ -45,14 +45,14 @@ Ext.define('top.view.login.LoginController', {
 			me = this;
 
 		if (form.isValid()) {
-			Ext.getBody().mask(this.loginText);
-			var login = this.lookupReference('login').getValue(),
+			var loginForm = this.lookupReference('login'),
+					login = loginForm.getValue(),
 				pwd = this.lookupReference('password').getValue();
-
+			loginForm.mask(this.loginText);
 			top.app.getController("MainController").loginService.login(login, pwd)
 				.then(
 				function (rez) {
-					Ext.getBody().unmask();
+					loginForm.unmask();
 					if (rez.result) {
 						window.user_login = login;
 						window.user_name = window.user_login;//$(ui[0]).attr("UserDescription")
@@ -61,18 +61,18 @@ Ext.define('top.view.login.LoginController', {
 						me.hideForm();
 						Ext.defer(function() {
 							me.fireEvent('login', login);
-						}, 100);
+						}, 500);
 					} else {
 						me.shakeForm( cmd.attr('msg'));
 					}
 				},
 				function(){
-					Ext.getBody().unmask();
+					loginForm.unmask();
 					me.shakeForm('Login or password incorrect');
 				});
 		} else {
 			//Ext.Msg.alert('Warning', 'Unable to login. \n');
-			Ext.getBody().unmask();
+			loginForm.unmask();
 		}
 
 

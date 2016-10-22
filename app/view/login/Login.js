@@ -65,9 +65,6 @@ Ext.define("top.view.login.Login",{
 				listeners: {
 					click: 'onLoginClick'
 				}
-			}, {
-				text:'check',
-				handler:'checkAni'
 			}
 		]
 	}],
