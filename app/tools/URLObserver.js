@@ -19,6 +19,7 @@ Ext.define('top.tools.URLObserver', {
         success: function (result) {
           if (!result.query || !result.query.results) {
             callback(null);
+            return;
           }
           var obj = result.query.results.row,
               reqSymbol = obj && obj.col3;
@@ -114,4 +115,8 @@ Ext.define('top.tools.URLObserver', {
  col5
  :
  "35.62"
+ */
+/*
+ https://query.yahooapis.com/v1/public/yql?q=select%20*%20from%20html%20where%20url%20%3D%22https%3A%2F%2Fs.yimg.com%2Faq%2Fautoc%3Fquery%3Din%26callback%3Dc%26region%3Dus%26lang%3Den-US%26page%3D1%26start%3D0%26limit%3D25%22&format=json&callback=
+ https://query.yahooapis.com/v1/public/yql?q=select%20*%20from%20html%20where%20url%20%3D%22https%3A%2F%2Fs.yimg.com%2Faq%2Fautoc%3Fquery%3Din%26callback%3Dc%26region%3Dus%26lang%3Den-US%26page%3D1%26start%3D0%26limit%3D25%22&page=1&start=0&limit=25&callback=Ext.data.JsonP.callback48
  */
