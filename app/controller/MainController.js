@@ -81,15 +81,18 @@ Ext.define('top.controller.MainController', {
             }
         };
         window.CONTROLLER = me;
-        window.console.log = function(){};
-        SETTINGS.init(function () {
+       // window.console.log = function(){};
+        loadSettings();
+
+        function loadSettings() {
+            SETTINGS.init(function () {
 
                 DB = Ext.create('top.service.DB', {
                     callback: function (needReBuild) {
                         if (needReBuild || (SETTINGS.clearDB && localStorage['clearTOPDBbuild'] != SETTINGS.build)) {
                             localStorage['clearTOPDBbuild'] = SETTINGS.build;
                             DB.deleteDB().then(function(){
-                                location.reload();
+                                loadSettings();
                             });
                         }
                         me.serverFiles = Ext.create('top.service.ServerFiles');
@@ -117,12 +120,12 @@ Ext.define('top.controller.MainController', {
                         } else {
                             me.loginService = Ext.create('top.service.Login', {url: SETTINGS.loginUrl});
                             if (!token){
-                                    me.showView('top.view.login.Login');
+                                me.showView('top.view.login.Login');
                             } else {
 
                                 me.loginService.logined(token).then(
                                     function (result) {
-                                       console.log("logined as -> " + result.user);
+                                        console.log("logined as -> " + result.user);
                                         window.user_name = window.user_login = result.user
                                         if (me.serverFiles && me.serverFiles.filled){
                                             me.loginStarted = true;
@@ -144,6 +147,8 @@ Ext.define('top.controller.MainController', {
                     }
                 })
             })
+
+        }
 
     },
 
