@@ -20,8 +20,8 @@ Ext.define('top.view.main.Main', {
         'top.view.historychart.HistoryChart',
         'top.view.depth.depth',
         'top.view.transactions.transactions',
+        'top.view.order.staticOrderWin',
         'top.view.tools.FixLog'
-
     ],
 
     controller: 'main',
@@ -73,8 +73,6 @@ Ext.define('top.view.main.Main', {
                                 {
                                     text:getStr('staticOrder'),
                                     iconCls:'icon-order',
-                                    hidden:true,
-
                                     handler: 'showStaticOrder'
                                 },
                                 {

@@ -2,7 +2,6 @@ Ext.define('top.view.transactions.transactionsController', {
   extend: 'Ext.app.ViewController',
   alias: 'controller.transactions',
   requires: [],
-
   mixins: {
     tabhelper : 'top.mixins.TabHelper'
   },
@@ -364,11 +363,6 @@ Ext.define('top.view.transactions.transactionsController', {
     if (me.subscribedOnOrderData){
       me.ordersData.un('order', me.onOrderData, me);
     }
-
-    // if (view.up('window') && view.up('window').dd) {
-    //  view.up('window').dd.removeListener('dragend', me.onWinDragEnd, me);
-    //}
-    //me.marketDataService.unsubscribe(me.onSubscribeBinded);
   },
 
 

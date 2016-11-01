@@ -17,6 +17,7 @@ Ext.define('top.service.fix.OrdersData', {
   reload: function(){
     var me = this;
     me.fireEvent('order', {clear:true});
+    me.fireEvent('trade', {clear:true});
     me.load(true);
   },
 
@@ -299,7 +300,8 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
   onTradeCaptureReport: function(mes, fix){
     var me = this,
         exDestination = mes[30];//LastMkt
-    console.log("trade %j",mes);
+   // console.log("trade %j", mes);
+    me.fireEvent('trade', {msg:mes});
     var session = me.findSession(fix);//LastMkt
     session.markets[exDestination].trades.push(mes);
   },

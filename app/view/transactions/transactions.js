@@ -39,9 +39,8 @@ Ext.define('top.view.transactions.transactions', {
         getRowClass:function (record, index, rowParams) {
           var isTrade = record.data.hasOwnProperty(828),
               s = isTrade ? 'tr_' : 'or_',
-              state = record.data[isTrade ? 828 :39] ,
-              side =   record.data[54] == 'buy' ? 1 : 2;
-          return Ext.String.format('{0}{1}{2}', s, state, side ? '_'+side: '');
+              state = record.data.State;//record.data[isTrade ? 828 :39];
+          return Ext.String.format('{0}{1}{2}', s, state, record.data.Side ? '_'+record.data.Side : '');
         },
         listeners: {
           rowdblclick : {scope: me.controller, fn: me.controller.rowDblClick},

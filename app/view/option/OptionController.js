@@ -65,7 +65,7 @@ Ext.define('top.view.option.OptionController', {
       if (me.requestedData) {
         me.requestedData = false;
         me.view.setLoading(false);
-        me.pricePrecision =  changes[0].call_bid ? changes[0].call_bid.split('.')[1].length : 2;
+        me.pricePrecision =  changes[0].call_bid && changes[0].call_bid.length > 1 ? changes[0].call_bid.split('.')[1].length : 2;
         me.priceFormat ='0,000.'+ '0'.repeat(me.pricePrecision);
         me.fireEvent('optionData', changes);
         me.fillGrid(changes, true);

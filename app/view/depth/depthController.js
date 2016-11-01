@@ -190,9 +190,6 @@ Ext.define('top.view.depth.depthController', {
     if (this.view.isWindowed) {
       WINDOWSMNG.un('marketgrid_row_change', me.marketgridRowChange, me);
     }
-    if (view.up('window') && view.up('window').dd) {
-      view.up('window').dd.removeListener('dragend', me.onWinDragEnd, me);
-    }
     me.marketDataService.unsubscribe(me.onSubscribeBinded);
   },
 

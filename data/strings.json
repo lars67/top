@@ -265,5 +265,6 @@
     "outMoneyBkg" : "Out money Bkg",
     "optionRequestDelay" : "Request delay(msec)",
     "groups" : "Groups",
+    "volume" :"Volume",
     "end" : "End"
 }

@@ -7,6 +7,9 @@ Ext.define('top.tools.URLObserver', {
     me.stop();
     me.symbol = symbol;
 
+    function sanitarize(v) {
+      return v === 'N/A' ?  '' : v;
+    }
     function request(getChanges, callback) {
       console.log('URLObserver: send price request '+me.symbol);
       var req = Ext.data.JsonP.request({
@@ -16,6 +19,7 @@ Ext.define('top.tools.URLObserver', {
               me.symbol),
         },
         //timeout: (timeout || 5000),
+
         success: function (result) {
           if (!result.query || !result.query.results) {
             callback(null);
@@ -31,19 +35,20 @@ Ext.define('top.tools.URLObserver', {
             newObj = {},
             ownChanged = false;
             keys.forEach(function (rowCell, i) {
+              var v = sanitarize(obj[rowCell]);
               if (!getChanges) {
                 if (isNew) {
-                  newObj[me.fields[i]] = obj[rowCell];
-                } else if (obj[rowCell] != me.data[rowCell]) {
-                  changes.push([me.fields[i], obj[rowCell], undefined]);
+                  newObj[me.fields[i]] = v;
+                } else if (v != me.data[rowCell]) {
+                  changes.push([me.fields[i], v, undefined]);
                   if (i < 2) {
                     ownChanged = true;
                   }
                 }
-                me.data[rowCell] = obj[rowCell];
-              } else if (obj[rowCell] != me.data[rowCell]) {
-                changes.push([me.fields[i], obj[rowCell], me.data[rowCell]]);
-                me.data[rowCell] = obj[rowCell];
+                me.data[rowCell] = v;
+              } else if (v != me.data[rowCell]) {
+                changes.push([me.fields[i], v, me.data[rowCell]]);
+                me.data[rowCell] = v;
                 if (i < 2) {
                   ownChanged = true;
                 }

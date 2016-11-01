@@ -19,7 +19,8 @@ Ext.define('top.view.main.MainController', {
     showMarketGrid: function(){
         WINDOWSMNG.createWindow('top.view.marketgrid.MarketGrid');
     },
-    showStaticOrder: function(){
+    showStaticOrder : function () {
+        WINDOWSMNG.createWindow('top.view.order.staticOrderWin',{isDynamic: true, record: WINDOWSMNG.currentRecord}, true);
     },
     showOptionWindow: function(){
         WINDOWSMNG.createWindow('top.view.option.Option');

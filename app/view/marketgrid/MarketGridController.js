@@ -143,6 +143,20 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 '-',
                 Ext.create('Ext.Action', {
                     iconCls:'icon-order',
+                    text: STRINGS.get('staticOrder'),
+                    handler:function (widget, event) {
+                        if (me.hasSecurity(me.contextViewRecord)) {
+                            WINDOWSMNG.recreateOneWindow('top.view.order.staticOrderWin',
+                                {
+                                    record:me.contextViewRecord.data
+                                });
+                        } else {
+                            Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
+                        }
+                    }
+                }),
+                Ext.create('Ext.Action', {
+                    iconCls:'icon-order',
                     text:STRINGS.get('order'),
                     handler:function (widget, event) {
                         if (me.hasSecurity(me.contextViewRecord)) {

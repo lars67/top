@@ -106,7 +106,7 @@ Ext.define('top.view.intradaychart.IntradayChart', {
                             triggerAction : 'query',
                             hideTrigger   : true,
                             displayField  : 'name',
-                            queryParam:'query',
+                            queryParam:'q',
                             valueField  : 'name',
                             width:100,
                             matchFieldWidth: false,

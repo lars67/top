@@ -117,7 +117,7 @@ Ext.define('top.tools.DataSource', {
 
             lastRequest = Date.now();
             me.processing = true;
-            console.log('DS.process '+ top.tools.Util.timeNow())
+            //console.log('DS.process '+ top.tools.Util.timeNow())
             r.get(req, function (result) {
                 if (!result || result.error) {
                     console.log('!!!!!!!!!!!!!!!!Result');

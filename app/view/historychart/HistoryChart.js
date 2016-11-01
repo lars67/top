@@ -102,7 +102,7 @@ Ext.define('top.view.historychart.HistoryChart', {
                         triggerAction : 'query',
                         hideTrigger   : true,
                         displayField  : 'name',
-                        queryParam:'query',
+                        queryParam:'q',
                         valueField  : 'name',
                         width:100,
                         matchFieldWidth: false,
