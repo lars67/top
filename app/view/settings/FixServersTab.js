@@ -144,7 +144,7 @@ Ext.define('top.view.settings.FixServersTab', {
                                     animateTarget: this
                                 });
 
-                                CONTROLLER.fix.loadSecurity(fix).then( function(){
+                                CONTROLLER.fix.loadSecurity(fix, true).then( function(){
                                         showToast(title, 'Security sucessfully loaded');
                                         win.hide();
                                     }, function(err) {

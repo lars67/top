@@ -49,9 +49,6 @@ Ext.define('top.view.depth.depthController', {
         {
           tabs : me.view.tabs ,
           columns:cols
-          // dynamic: me.dynamic,
-          //   columns: cols,
-          //  masterRowObj: me.masterRowObj
         });
   },
 

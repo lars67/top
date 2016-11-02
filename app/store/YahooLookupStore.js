@@ -56,7 +56,7 @@ Ext.define('top.store.YahooLookupStore', {
       var re = /\?query=(.*?)&/;
       var m = re.exec(query);
       if (CONTROLLER.fix) {
-        var fixSymbols = CONTROLLER.fix.findSymbol(m[1], 10);
+        var fixSymbols = CONTROLLER.fix.findSymbol.call(CONTROLLER.fix, m[1], 10);
         var fixInfo = [];
         fixSymbols.forEach(function (sym) {
           fixInfo.push(

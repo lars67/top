@@ -2,49 +2,43 @@ Ext.define('top.view.order.staticOrderWinController', {
   extend: 'Ext.app.ViewController',
   alias: 'controller.order-staticorderwin',
 
-  getSnapshot:function () {
+  getSnapshot: function () {
     var me = this;
-    return this.getView().getSnapshot(
-        {
-          record:me.record
-        });
+    return this.getView().getSnapshot({
+      record: me.record
+    });
   },
 
 
   afterRenderHandler: function () {
-    var me = this;
-    var view = me.getView(),
-        viewModel = me.getViewModel();
-
-    var ows_vol = me.ows_vol,
-        ows_price = me.ows_price;
+    var me = this,
+      view = me.getView(),
+      viewModel = me.getViewModel(),
+      ows_vol = me.ows_vol,
+      ows_price = me.ows_price;
     $(ows_vol).css("text-align", "right");
     $(ows_price).css("text-align", "right");
     $(ows_vol).number(true, 2);
     $(ows_price).number(true, 2);
     me.setVolPrice();
-    $(ows_price).focus(function() {
+    $(ows_price).focus(function () {
       me.stopPriceSet(true);
     });
-    $(ows_vol).keyup(function() {
+    $(ows_vol).keyup(function () {
       me.changeVolPrice();
     });
-    $(ows_price).keyup(function() {
+    $(ows_price).keyup(function () {
       me.changeVolPrice();
     });
-
-
-
-
   },
 
-  init: function() {
+  init: function () {
     var me = this;
     me.closing = false;
     var view = this.getView(),
         viewModel = this.getViewModel();
-    me.oldPrice=-1;
-    me.oldVol=-1;
+    me.oldPrice = -1;
+    me.oldVol = -1;
     me.isSell = false;
     me.stopPrice = false;
     me.sent = false;
@@ -55,22 +49,17 @@ Ext.define('top.view.order.staticOrderWinController', {
     me.filledOrder = "";
     me.filledVolume = 0;
     me.queueAnswers = [];
-    me.ows_vol = "#"+view.ows_vol+"-inputEl";
-    me.ows_price = "#"+view.ows_price+"-inputEl";
-
-    console.log('$$$$$init.');
+    me.ows_vol = "#" + view.ows_vol + "-inputEl";
+    me.ows_price = "#" + view.ows_price + "-inputEl";
 
     view.on('afterrender', function onRendered() {
-      view.un('afterrender',onRendered);
+      view.un('afterrender', onRendered);
       fillForm();
-      //	setTimeout((function() {fillForm()}).bind(this), 800);
     });
-    console.log('$$$$$init..');
+    WINDOWSMNG.on('marketgrid_row_change', me.marketgridRowChange, me);
+    WINDOWSMNG.on('symbol_row_subscription', me.symbolRowSubscription, me);
 
-    WINDOWSMNG.on('marketgrid_row_change',	me.marketgridRowChange, me);
-    WINDOWSMNG.on('symbol_row_subscription',	me.symbolRowSubscription, me);
-
-    viewModel.set("noRecord", !me.record);
+    viewModel.set("noRecord", !me.record || !me.record.Symbol);
 
     viewModel.set('labelBuy', STRINGS.get("buy"));
     viewModel.set('labelSell', STRINGS.get("sell"));
@@ -85,27 +74,19 @@ Ext.define('top.view.order.staticOrderWinController', {
     function fillForm() {
       var tifs = me.lookupReference('tifs_combo');
       me.lookupReference('orderType').setStore(me.createStore(viewModel.data.orderTypes));
-
       tifs.setStore(me.createStore(viewModel.data.tifsShort));
-
-      $(me.ows_vol).val(viewModel.data.defaultVolume);
-      if (me.order) {
-        me.setVolPrice();
-      }
       me.setTickerStyle();
       me.stopPriceSet(me.stopPrice);
     }
-    console.log('$$$$$/init');
-
   },
 
-  onOrderTradeData : function(data){//TODO move to correct place
-    var me = this, isCurrent = false;
-    isTrade = data.msg.hasOwnProperty(828);
+  onOrderTradeData : function(data) {
+    var me = this, isCurrent = false,
+      isTrade = data.msg.hasOwnProperty(828);
     me.setSending(false);
     if (isTrade && Array.isArray(data.msg[552])) {
       isCurrent = data.msg[552].find(function(m) {
-        return  m[37]!= 0 && m[37] == me.orderId
+        return  m[37] != 0 && m[37] == me.orderId;
       })
     } else {
       isCurrent = me.sendedNord == data.msg[11];
@@ -117,14 +98,14 @@ Ext.define('top.view.order.staticOrderWinController', {
         var tradeText = (data.Side == "1" ? "Bought " : "Sold ") +data.msg[32] + " " + this.getCountryImage() + data.msg[55] + " at a price " + data.msg[31] + " " + me.filledOrder;
         this.startMarquee(tradeText, true);
       } else {//order
-        if ( data.msg[37] &&  data.msg[37] !=0) {
+        if ( data.msg[37] &&  data.msg[37] != 0) {
           me.orderId = data.msg[37];
         }
-        if (data.msg[39] == 2){ //Filled
+        if (data.msg[39] == 2) { //Filled
           me.filledOrder = " filled 100%";
         } else if (data.msg[39] ==  1) {
-          var p =  (data.msg[38] > 0 ?  Math.round(100-100*(data.msg[151] / data.msg[38])) : 0);
-          me.filledOrder =  " filled " + p +"%, outstanding "+ data.msg[151];
+          var p =  (data.msg[38] > 0 ?  Math.round(100 - 100 * (data.msg[151] / data.msg[38])) : 0);
+          me.filledOrder =  Ext.String(" filled {0}%, outstanding {1}", p, data.msg[151]);
         }
         $(".static-order-ticker").text("Sent. State " + CONTROLLER.fix.getFieldEnumValue(39, data.msg[39], true));
       }
@@ -152,25 +133,27 @@ Ext.define('top.view.order.staticOrderWinController', {
 
 
   marketgridRowChange : function(rowObj, id){
-    var me = this;
+    var me = this,
+        viewModel = this.getView().getViewModel();
     me.record = rowObj.record;
     me.stopPrice = false;
     me.sent = false;
     me.oldPrice = -1;
-    $(me.ows_vol).val("0");
-    me.setVolPrice();
-    me.getViewModel().set("noRecord",!me.record);
-
+    $(me.ows_vol).val(SETTINGS.general.defaultVolume);
+    if (me.record && me.record.Symbol &&  me.record.security) {
+      me.setVolPrice();
+      viewModel.set("noRecord", false);
+    } else {
+      $(".static-order-ticker").html('');
+      viewModel.set("noRecord", true);
+    }
   },
 
   symbolRowSubscription: function(changes){
     this.setVolPrice();
   },
 
-
-
-  sendOrder1: function() {
-
+  sendOrder1: function () {
     var me = this,
         buyOrSell = me.isSell ? "S" : "B";
     viewModel = me.getViewModel(),
@@ -249,7 +232,6 @@ Ext.define('top.view.order.staticOrderWinController', {
     var me = this, ticker = $(".static-order-ticker");
     if (ticker.hasClass("static-order-marquee")) {
       if (me.lastTradeText != tradeText){
-
         this.queueAnswers.push(tradeText);
       }
     } else {
@@ -281,7 +263,7 @@ Ext.define('top.view.order.staticOrderWinController', {
     }
   },
 
-  setSending:function(yes){
+  setSending: function(yes){
     var me = this;
     if (me.sending !== yes) {
       me.sending= yes;
@@ -292,7 +274,7 @@ Ext.define('top.view.order.staticOrderWinController', {
     }
   },
 
-  getCountryImage: function(){
+  getCountryImage: function (){
     return  this.record  && this.record.country ? " <image src='/Images/Flags/16x16/"+this.record.country.replace(" ", "-")+
     ".png'  onError='this.style.display = \"none\";' style='width: 20px; height: 20px; vertical-align: middle;'/> " : " ";
   },
@@ -301,8 +283,8 @@ Ext.define('top.view.order.staticOrderWinController', {
   setVolPrice: function(skipSetPrice) {
     var me = this,
         viewModel = me.getViewModel();
-    me.setPrice();
-    if (me.record) {
+    if (me.record && me.record.Symbol) {
+      me.setPrice();
       var symbolExchanges = CONTROLLER.fix.getSecurity(me.record.Symbol);
       if (symbolExchanges.length > 0) {
         me.lookupReference('exchange').setStore(me.createStore(symbolExchanges));
@@ -320,35 +302,38 @@ Ext.define('top.view.order.staticOrderWinController', {
       if (!exs && me.record.security){
         exs = me.record.security.exchange;
       }
-
-
+    } else {
+      viewModel.set('exchange', '');
+      $(".static-order-ticker").html = '';
     }
   },
 
   toNumber: function(v) {
     return  $.number(v, 2);
   },
-  processBrokenImages: function() {
-    $("#static-order-ticker img").error(function(){
+  processBrokenImages: function () {
+    $("#static-order-ticker img").error(function (){
       $(this).hide();
     });
   },
-  setPrice:function() {
-    var me = this, price = me.record ? (me.isSell ?  me.record.Offer : me.record.Bid) : 0,
+  setPrice: function () {
+    var me = this, vol = SETTINGS.general.defaultVolume,
+        price = me.record ? (me.isSell ?  me.record.Offer : me.record.Bid) : 0,
         oper = me.isSell ? "Sell" : "Buy";
     if (!me.sending && !me.sent){
       if(!me.stopPrice){
         $(me.ows_price).val(price);
+        $(me.ows_vol).val(vol);
       } else {
         price = $(me.ows_price).val();
+        vol = $(me.ows_vol).val();
       }
-      var vol = $(me.ows_vol).val();
-      if (me.oldPrice!==price || me.oldVol!==vol ) {
+      if (me.oldPrice !== price || me.oldVol !== vol ) {
         me.oldPrice=price;
         me.oldVol=vol;
-
-        $(".static-order-ticker").html(oper +" " + me.toNumber(vol) + me.getCountryImage()+ (me.record ? me.record.Symbol : "") +" @ " +me.toNumber(price));
-
+        $(".static-order-ticker").html(me.record && me.record.Symbol ?
+            Ext.String.format('{0} {1}{2}{3},',
+                oper, me.toNumber(vol), me.getCountryImage(), (me.record ? me.record.Symbol : "") +" @ " +me.toNumber(price)) : '');
       }
     }
   },
@@ -368,12 +353,12 @@ Ext.define('top.view.order.staticOrderWinController', {
     }
   },
 
-  clickPrice: function(){
+  clickPrice: function (){
     if(this.stopPrice) {
       this.stopPriceSet(false);
     }
   },
-  setTickerStyle: function() {
+  setTickerStyle: function () {
     $(".static-order-ticker").removeClass('buyColor').removeClass('sellColor');
     $(".static-order-ticker").addClass(this.isSell ? 'sellColor' : 'buyColor');
   },
@@ -398,7 +383,7 @@ Ext.define('top.view.order.staticOrderWinController', {
     }
   },
 
-  changeVolPrice : function(){
+  changeVolPrice : function (){
     if (this.sent) {
       this.sent = false;
       me.oldPrice = -1;
@@ -406,7 +391,7 @@ Ext.define('top.view.order.staticOrderWinController', {
     this.setPrice();
   },
 
-  onCloseFunc:function () {
+  onCloseFunc: function () {
     me.closing = true;
     WINDOWSMNG.un('marketgrid_row_change', this.marketgridRowChange, this);
     WINDOWSMNG.un('symbol_row_subscription', this.symbolRowSubscription, this);

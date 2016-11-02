@@ -145,7 +145,7 @@ Ext.define('top.service.FixWSClient', {
             };
             websocket.onmessage = function (evt) {
                 var s = evt.data;
-                //toLog('WS:', s);
+                me.toLog('WS:', s);
                 onMessage(s)
             };
             websocket.onerror = function (evt) {
@@ -461,10 +461,12 @@ console.log('have parser for '+msgType);
                 req['559'] = 4;
                // listRequests[req['320']] = {data:[]}
                 me.on('msg_y', onSecurityList)
+          console.log('=> %j',req);
                 me.send(req);
 
             function onSecurityList(msg) {
-                if (msg[320] == req[320] && msg[560] == 0) { //320	SecurityReqID , SecurityRequestResult <560>=0 Valid result
+              console.log('=> %j',msg);
+              if (msg[320] == req[320] && msg[560] == 0) { //320	SecurityReqID , SecurityRequestResult <560>=0 Valid result
                     if (msg[146] && msg[146].length > 0) {
                         list = list.concat(msg[146]);
                     }

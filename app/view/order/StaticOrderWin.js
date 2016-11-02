@@ -1,7 +1,7 @@
-Ext.define("top.view.order.staticOrderWin",{
+Ext.define("top.view.order.staticOrderWin", {
   "extend": "Ext.panel.Panel",
   "controller": "order-staticorderwin",
-  "requires" :[
+  "requires" : [
     "Ext.form.field.ComboBox",
     "Ext.form.field.Checkbox",
     "Ext.form.field.Date",
@@ -18,11 +18,11 @@ Ext.define("top.view.order.staticOrderWin",{
     basewindow : 'top.mixins.BaseWindow'
   },
 
-  defaults:{margins:'0 0 5 0'},
+  defaults: {margins: '0 0 5 0'},
   html: "<span class='static-order-prefix'>INFO: </span><span id='static-order-ticker' class='static-order-ticker'></span>",
   //xtype: "panel",
-  border:0,
-  layout:'fit',
+  border: 0,
+  layout: 'fit',
 
   bbar : {
     defaultButtonUI: 'default',
@@ -31,12 +31,12 @@ Ext.define("top.view.order.staticOrderWin",{
         xtype: 'button',
         cls: 'buyBtn',
         enableToggle: true,
-        reference:'buyBtn',
+        reference: 'buyBtn',
         toggleGroup: 'oper',
-        bind :{
+        bind : {
           text: '{labelBuy}'
         },
-        pressed:true,
+        pressed: true,
         width: 60,
         scope: this.controller,
         listeners : {
@@ -47,11 +47,11 @@ Ext.define("top.view.order.staticOrderWin",{
       {
         xtype: 'button',
         cls: 'sellBtn',
-        enableToggle:true,
+        enableToggle: true,
         toggleGroup: 'oper',
-        reference:'sellBtn',
+        reference: 'sellBtn',
         width: 60,
-        bind :{
+        bind : {
           text: '{labelSell}'
         },
         scope: this.controller,
@@ -63,110 +63,106 @@ Ext.define("top.view.order.staticOrderWin",{
       {xtype: 'tbfill'},
 
       {
-        //id:'ows_orderType',
-        reference:'orderType',
-        //fieldLabel:'Order Type',
-        xtype:'combo',
-        displayField:'label',
-        valueField:'value',
+        reference: 'orderType',
+        xtype: 'combo',
+        displayField: 'label',
+        valueField: 'value',
         bind : {
           value : '{type}'
         },
-        labelWidth:0,
+        labelWidth: 0,
         width: 70,
-        queryMode:'local',
-        editable:false
+        queryMode: 'local',
+        editable: false
       },
       {
         xtype: 'textfield',
         reference: 'ows_vol',
         itemId: 'vol',
-        width:70
+        width: 70
       },
       {
-        xtype:'textfield',
+        xtype: 'textfield',
         reference: 'ows_price',
         name: 'price',
         itemId: 'price',
-        width:70
+        width: 70
       },
       {
-        reference:'tifs_combo',
-        //fieldLabel:'TIF',
-        xtype:'combo',
-        displayField:'label',
-        valueField:'value',
-        labelWidth:0,
+        reference: 'tifs_combo',
+        xtype: 'combo',
+        displayField: 'label',
+        valueField: 'value',
+        labelWidth: 0,
         width: 60,
         publishes: 'value',
         bind : {
           value : '{tif}'
 
         },
-        queryMode:'local',
-        editable:false
+        queryMode: 'local',
+        editable: false
       },
       {
         bind : {
-          value : '{exchange}',
+          value : '{exchange}'
         },
         xtype: 'combobox',
-        labelWidth:0,
-        allowBlank:false,
-        padding:'2 5',
-        width:90,
-        reference:'exchange',
+        labelWidth: 0,
+        allowBlank: false,
+        padding: '2 5',
+        width: 90,
+        reference: 'exchange',
         displayField: 'exchange',
         labelField: 'exchange',
         valueField: 'exchange',
 
         editable: false,
-        listConfig:{
-          getInnerTpl:function (displayField) {
+        listConfig: {
+          getInnerTpl: function (displayField) {
             return '{exchange} {server}';
           }
-        },
+        }
 
       },
       {
 
-        xtype:'button',
+        xtype: 'button',
         width: 60,
-        reference:'sendBtn',
+        reference: 'sendBtn',
         bind : {
           disabled: '{noRecord}',
           text: '{labelSend}'
         },
         //scope: this.controller,
         ctCls: 'x-btn-over',
-        handler:'sendOrder1'
+        handler: 'sendOrder1'
       }
 
 
     ]},
 
 
-  initComponent:function () {
+  initComponent: function () {
     var me = this;
-    me.ows_vol = me.bbar.items[4].id = "ows_vol" + Math.round(10000*Math.random());
-    me.ows_price = me.bbar.items[5].id = "ows_price" + Math.round(10000*Math.random());
+    me.ows_vol = me.bbar.items[4].id = "ows_vol" + Ext.id();
+    me.ows_price = me.bbar.items[5].id = "ows_price" + Ext.id();
 
     me.mixins.basewindow.setWinConfig({
-          width:650,
-          height:100,
-          title:STRINGS.get('staticOrder'),
-          iconCls:'icon-order',
-          maximizable:false,
-          needSnapshot:false,
-          showLoading:false,
-          resizable:false,
+          width: 650,
+          height: 100,
+          title: STRINGS.get('staticOrder'),
+          iconCls: 'icon-order',
+          maximizable: false,
+          needSnapshot: false,
+          showLoading: false,
+          resizable: false,
           resizeHandles: 'w e',
-          layoutable:true,
-          isWindowed:true,
-          layout:'fit'
+          layoutable: true,
+          isWindowed: true,
+          layout: 'fit'
         }
     );
     this.callParent(arguments);
-
   }
 });
