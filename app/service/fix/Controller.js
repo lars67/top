@@ -17,13 +17,12 @@ Ext.define('top.service.fix.Controller', {
 
     Ext.Deferred.all(me.securityPromises).then ( function () {
       console.log('All Security ready');
-      me.orders.load();
-      me.securityLoaded = true;
     }, function () {
       console.log('All Security problem');
-      me.securityLoaded = true;//in any case
-    }, function () {
+    }).always(function () {
       console.log('In process Security');
+      me.securityLoaded = true;//in any case
+      me.orders.load();
     })
   },
 
@@ -52,12 +51,12 @@ Ext.define('top.service.fix.Controller', {
     if (fix) {
       fix.openSession({fixServer: server, parser: me.fixParser});
       console.log('open Session from createSession' +server.name);
-      if(!server.active) {
+      if (!server.active) {
         deferred.resolve(fix);
       }
     } else {
       fix =  Ext.create('top.service.FixWSClient', {fixServer: server, parser: me.fixParser});
-      if(!server.active) {
+      if (!server.active) {
         deferred.resolve(fix);
       }
       console.log('createSession ' +server.name);

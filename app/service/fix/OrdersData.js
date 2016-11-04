@@ -25,7 +25,9 @@ Ext.define('top.service.fix.OrdersData', {
     var me = this;
     CONTROLLER.fix.sessions.forEach(function(fixWS){
       if((checkConnection && fixWS.connected) || !checkConnection){
-        me.loadSession(fixWS);
+        if (fixWS.fixServer.active) {
+          me.loadSession(fixWS);
+        }
       }
     });
     Ext.defer( function(){

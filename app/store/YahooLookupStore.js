@@ -1,22 +1,17 @@
-/**
- * Created by Victor on 03.06.2015.
- */
 Ext.define('top.store.YahooLookupStore', {
   extend: 'Ext.data.Store',
   alias: 'store.yahoolookup',
-
   requires: [
     'Ext.data.proxy.JsonP',
     'top.model.YahooLookupModel'
   ],
-  sortOnLoad:false,
-  recCount:0,
+  sortOnLoad: false,
+  recCount: 0,
   model: 'top.model.YahooLookupModel',
   useGroups: false,
-  useFixServer:true,
+  useFixServer: true,
   proxy: {
     type: 'jsonp',
-    //url: 'https://s.yimg.com/aq/autoc',
     url: 'https://query.yahooapis.com/v1/public/yql',
     extraParams: {
       // q:  'select * from html where url ="https://s.yimg.com/aq/autoc?query=aq&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"',
@@ -34,7 +29,7 @@ Ext.define('top.store.YahooLookupStore', {
               i1 = s.indexOf('{"ResultSet');
           if (i1 >= 0) {
             s = s.substring(i1, s.indexOf(');</body>'));
-            var ar = JSON.parse(s).ResultSet.Result;
+            ar = JSON.parse(s).ResultSet.Result;
             Ext.each(ar, function (r) {
               if (r.type === 'S') {
                 r.country = CONTROLLER.serverFiles.getCountry(r.symbol, r.exchDisp).replace(" ", "-");
@@ -49,28 +44,26 @@ Ext.define('top.store.YahooLookupStore', {
     }
   },
   listeners: {
-
     load: function (store, records, successful, readOperation) {
       var query = readOperation.config.params.q,
-          serverFiles = CONTROLLER.serverFiles;
-      var re = /\?query=(.*?)&/;
-      var m = re.exec(query);
+          serverFiles = CONTROLLER.serverFiles,
+          re = /\?query=(.*?)&/,
+          m = re.exec(query);
       if (CONTROLLER.fix) {
         var fixSymbols = CONTROLLER.fix.findSymbol.call(CONTROLLER.fix, m[1], 10);
         var fixInfo = [];
         fixSymbols.forEach(function (sym) {
-          fixInfo.push(
-              {
-                exch: sym.exchange,
-                country: CONTROLLER.serverFiles.getCountry(sym[55]).replace(" ", "-"),
-                symbol: sym[55],
-                name: sym[107],
-                group: '',
-                security: sym,
-                server: sym.server,
-                fix: 'none',
-                clr: '#000'
-              });
+          fixInfo.push({
+            exch: sym.exchange,
+            country: serverFiles.getCountry(sym[55]).replace(" ", "-"),
+            symbol: sym[55],
+            name: sym[107],
+            group: '',
+            security: sym,
+            server: sym.server,
+            fix: 'none',
+            clr: '#000'
+          });
         });
         if (fixInfo.length > 0) {
           store.insert(0, fixInfo);
@@ -96,20 +89,8 @@ Ext.define('top.store.YahooLookupStore', {
         if (groups.length > 0) {
           store.insert(0, groups);
         }
-
       }
-
-      if (store.getCount()) {
-        var lookupAr = [];
-        store.getData().each(function (r) {
-          lookupAr.push(r.data);
-        });
-        //  CONTROLLER.cache.put('look_' + query, lookupAr);
-      }
-
-
     }
-
   }
 });
 

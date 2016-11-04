@@ -154,7 +154,7 @@ Ext.define("top.view.order.staticOrderWin", {
           title: STRINGS.get('staticOrder'),
           iconCls: 'icon-order',
           maximizable: false,
-          needSnapshot: false,
+          needSnapshot: true,
           showLoading: false,
           resizable: false,
           resizeHandles: 'w e',

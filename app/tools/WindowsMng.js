@@ -666,9 +666,14 @@ Ext.define('top.tools.WindowsMng', {
         var me = this;
         if (me.currentScreen) {
             var winds = [];
-            for (var j = 0; j < me.currentScreen.wins.length; j++) {
-                if (me.currentScreen.wins[j].layoutable) {
-                    winds.push(me.currentScreen.wins[j]);
+            for (var j = me.currentScreen.wins.length - 1; j >= 0; j--) {
+                var win = me.currentScreen.wins[j];
+                if (win) {
+                    if (win.layoutable) {
+                        winds.push(me.currentScreen.wins[j]);
+                    }
+                } else {
+                    winds.splice(j, 1);
                 }
             }
             me.currentScreen.layoutType = me.currentScreen.layoutType || 0;

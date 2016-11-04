@@ -5,45 +5,45 @@ Ext.define('top.view.transactions.transactionsController', {
   mixins: {
     tabhelper : 'top.mixins.TabHelper'
   },
-  tabsName:'transtabs',
+  tabsName: 'transtabs',
   renameTabToSymbol: false,
   mapOrderFields : {
-      55:"Symbol",
-      37:"NO",
-      39:"State",
-      54:"Side",
-      40:"Type",
-      38:"Qty",
-      44:"Price",
-      56:"Client",
-      30:"Market",
-      14:"Filled",
-      60:"TransactTime"
+    55: "Symbol",
+    37: "NO",
+    39: "State",
+    54: "Side",
+    40: "Type",
+    38: "Qty",
+    44: "Price",
+    56: "Client",
+    30: "Market",
+    14: "Filled",
+    60: "TransactTime"
   },
   mapTradeFields : {
-    55:"Symbol",
-    571:"NO",
-    828:"State",
-    54:"Side",
-    150:"Type",
-    32:"Qty",
-    31:"Price",
-    56:"Client",
-    30:"Market",
-    60:"TransactTime"
+    55: "Symbol",
+    571: "NO",
+    828: "State",
+    54: "Side",
+    150: "Type",
+    32: "Qty",
+    31: "Price",
+    56: "Client",
+    30: "Market",
+    60: "TransactTime"
   },
   fields: [
-    {name:"Symbol", dataIndex: "Symbol", def:true},
-    {name:"NO", dataIndex:"NO", def:true},
-    {name:"TransactTime", dataIndex:"TransactTime", def:true},
-    {name:"State", dataIndex:"State", def:true, lookup:true},
-    {name:"Side", dataIndex:"Side", def:true, lookup:true},
-    {name:"Type", dataIndex:"Type", def:true, lookup:true},
-    {name:"Qty", dataIndex:"Qty", def:true},
-    {name:"Price", dataIndex:"Price", def:true},
-    {name:"Filled", dataIndex:"Filled"},
-    {name:"Client", dataIndex:"Client", def:true},
-    {name:"Market", dataIndex:"Market"}
+    {name: "Symbol", dataIndex: "Symbol", def: true},
+    {name: "NO", dataIndex: "NO", def:true},
+    {name: "TransactTime", dataIndex: "TransactTime", def: true},
+    {name: "State", dataIndex: "State", def: true, lookup: true},
+    {name: "Side", dataIndex: "Side", def: true, lookup: true},
+    {name: "Type", dataIndex: "Type", def: true, lookup: true},
+    {name: "Qty", dataIndex: "Qty", def: true},
+    {name: "Price", dataIndex: "Price", def: true},
+    {name: "Filled", dataIndex: "Filled"},
+    {name: "Client", dataIndex: "Client", def: true},
+    {name: "Market", dataIndex: "Market"}
   ],
 
 
@@ -61,23 +61,21 @@ Ext.define('top.view.transactions.transactionsController', {
           text: 'Delete',
           handler: function (widget, event) {
 
-              me.nord = localStorage[WINDOWSMNG.wsname + 'nord'] || 0;
-              me.nord++;
-              localStorage[WINDOWSMNG.wsname + 'nord'] = me.nord;
-              var msg = {
-                    15: me.contextRecordData[15],
-                    22: me.contextRecordData[22],
-                    38: me.contextRecordData[38],
-                   // 40: me.contextRecordData[40],
-                    41: me.contextRecordData[11],
-                    //44: me.contextRecordData[44],
-                    48: me.contextRecordData[48],
-                    54: me.contextRecordData[54],
-                    55: me.contextRecordData[55],
-                  }
-            ;
-              ///Ext.apply(msg, me.contextRecordData);
-              //top.service.FixWSClient.sanitarize(msg);
+            me.nord = localStorage[WINDOWSMNG.wsname + 'nord'] || 0;
+            me.nord++;
+            localStorage[WINDOWSMNG.wsname + 'nord'] = me.nord;
+            var msg = {
+                  15: me.contextRecordData[15],
+                  22: me.contextRecordData[22],
+                  38: me.contextRecordData[38],
+                  // 40: me.contextRecordData[40],
+                  41: me.contextRecordData[11],
+                  //44: me.contextRecordData[44],
+                  48: me.contextRecordData[48],
+                  54: me.contextRecordData[54],
+                  55: me.contextRecordData[55],
+                }
+                ;
             Ext.apply(msg, {
               11: me.nord + "_" + (1 + dt.getMonth()) + "_" + dt.getDate(),
               35: 'F',
@@ -87,14 +85,15 @@ Ext.define('top.view.transactions.transactionsController', {
             });
 
             WINDOWSMNG.getFixWSClient().then(
-                  function (fixWS) {
-                    console.log('$$$ delete order %j',msg);
-                    fixWS.send(msg);
-                  },
-                  function (err) {
-                    CONTROLLER.showNotification(err, 'FIX Server '+fixWS.sessionName, 'Error in connection establishment', 5000)
-                  }
-              )
+                function (fixWS) {
+                  console.log('$$$ delete order %j',msg);
+                  fixWS.send(msg);
+                },
+                function (err) {
+                  CONTROLLER.showNotification(err, Ext.String.format('FIX Server {0}', fixWS.sessionName),
+                      'Error in connection establishment', 5000);
+                }
+            )
           }
 
         }),
@@ -119,8 +118,8 @@ Ext.define('top.view.transactions.transactionsController', {
   itemContextMenu: function(view,record,item,index, e){
     e.stopEvent();
     this.contextRecordData = record.data;
-   // WINDOWSMNG.createWindow('top.view.order.orderWin',
-   //     {order:me.contextRecordData});
+    // WINDOWSMNG.createWindow('top.view.order.orderWin',
+    //     {order:me.contextRecordData});
     this.contextMenu.showAt(e.getXY());
   },
 
@@ -188,17 +187,17 @@ Ext.define('top.view.transactions.transactionsController', {
           return Ext.String.format('{0}-{1}-{2} {3}', y, m, d, time);
         }
       } else if (me.fields[j].dataIndex == 'Filled'){
-          col.width = 110;
-          col.minWidth = 110;
-          col.renderer = function (val, meta, rec) {
-            if (rec.data[38]){
-              var v = (rec.data[38] > 0 ?  Math.round(100*(rec.data[14] / rec.data[38])) : 1);
-              if (v <= 0) v=1;
-              return Ext.String.format('<div class="rl_grid_progressbar"><div style="width: {0}%;"></div></div>', v);
-            } else {
-              return '';
-            }
-          };
+        col.width = 110;
+        col.minWidth = 110;
+        col.renderer = function (val, meta, rec) {
+          if (rec.data[38]){
+            var v = (rec.data[38] > 0 ?  Math.round(100*(rec.data[14] / rec.data[38])) : 1);
+            if (v <= 0) v=1;
+            return Ext.String.format('<div class="rl_grid_progressbar"><div style="width: {0}%;"></div></div>', v);
+          } else {
+            return '';
+          }
+        };
       }
       defColumns.push(col);
     }
@@ -251,8 +250,8 @@ Ext.define('top.view.transactions.transactionsController', {
 
   mapFields : function(msg) {
     var me = this,
-      isTrade = msg.hasOwnProperty(828),
-      maps =  isTrade ? me.mapTradeFields  :  me.mapOrderFields
+        isTrade = msg.hasOwnProperty(828),
+        maps =  isTrade ? me.mapTradeFields  :  me.mapOrderFields
     for (mapTag in maps){
       msg[maps[mapTag]] = msg[mapTag];
     }
@@ -308,21 +307,21 @@ Ext.define('top.view.transactions.transactionsController', {
      tab = _.findIndex(me.tabs, {name: tab});
      }
      me.storeTab();*/
-      var addOrders = tab == 'All' || tab == 0 || tab == 'Orders',
-          addTrades = tab == 'All' || tab == 1 || tab == 'Trades';
-      me.ordersData.getOrderTrades(addOrders, addTrades).then (
-          function(orders){
-            orders.map(function(o){
-              me.mapFields(o);
-            })
-            me.view.store.loadData(orders);
-            me.view.setLoading(false);
-/*            if (!me.subscribedOnOrderData) {
-              me.ordersData.on('order', me.onOrderTradeData, me);
-              me.subscribedOnOrderData = true;
-            }*/
-          }
-      );
+    var addOrders = tab == 'All' || tab == 0 || tab == 'Orders',
+        addTrades = tab == 'All' || tab == 1 || tab == 'Trades';
+    me.ordersData.getOrderTrades(addOrders, addTrades).then (
+        function(orders){
+          orders.map(function(o){
+            me.mapFields(o);
+          })
+          me.view.store.loadData(orders);
+          me.view.setLoading(false);
+          /*            if (!me.subscribedOnOrderData) {
+           me.ordersData.on('order', me.onOrderTradeData, me);
+           me.subscribedOnOrderData = true;
+           }*/
+        }
+    );
     if (!me.subscribedOnOrderData) {
       me.ordersData.on('order', me.onOrderTradeData, me);
       me.subscribedOnOrderData = true;
@@ -393,7 +392,7 @@ Ext.define('top.view.transactions.transactionsController', {
   },
   beforequeryLookupSymbol:function(plan){
     plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
-    console.log('plan.query '+plan.query);
+    console.log('plan.query ' + plan.query);
 
   },
   marketgridRowChange: function (rowObj, id) {
@@ -415,7 +414,7 @@ Ext.define('top.view.transactions.transactionsController', {
     }
   },
 
-  setDynamic:function(value, symbol){
+  setDynamic:function(value, symbol) {
     var me = this;
     me.currentTab.dynamic = value;
     if (value){
@@ -425,15 +424,4 @@ Ext.define('top.view.transactions.transactionsController', {
     }
   },
 
-  test1:function(){
-  /*  var msg = '8=FIX.4.49=29935=AE34=549=Fats Fast Market52=20160713-16:09:01.38556=CRIMEA17=86276295822=430=XVIE31=1032=1048=AT000073000755=ANDR60=20160713-05:52:4275=20160713150=F552=254=237=0381=0453=1448=CRIMEA54=137=862749536381=0453=1448=CRIMEA528=A568=ad_XVIE_2570=N571=899741354828=0912=Y10=004';
-    WINDOWSMNG.getFixWSClient().then(
-        function (fixWS) {
-        //  var par = msg.split( String.fromCharCode(1) );
-          fixWS.parse(msg);
-        });*/
-
-
-
-  }
 })

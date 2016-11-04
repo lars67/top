@@ -36,7 +36,22 @@ Ext.define('top.service.fix.MarketDataRequest', {
       if (me.fixWS && me.fixWS.connected){
         doSend();
       } else {
-        CONTROLLER.showNotification('', 'FIX Server ' +(me.fixWS ? me.fixWS.sessionName : ''), 'Can\'t find session', 3000);
+        if (me.subscibeCallback) {
+          if (me.fixWS  && !me.fixWS.notStarted ) {
+            Ext.defer(function() {
+              if (me.fixWS && me.fixWS.connected) {
+                doSend();
+              } else {
+                me.subscibeCallback('Can\'t find session');
+              }
+            }, 1000);
+          } else {
+            me.subscibeCallback('Can\'t find session');
+          }
+
+        } else {
+          CONTROLLER.showNotification('', 'FIX Server ' +(me.fixWS ? me.fixWS.sessionName : ''), 'Can\'t find session', 3000);
+        }
       }
 
 

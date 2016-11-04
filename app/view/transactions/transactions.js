@@ -5,15 +5,15 @@ Ext.define('top.view.transactions.transactions', {
   },
   requires: [
     'Ext.layout.container.Fit',
-    'top.view.transactions.transactionsController',
+    'top.view.transactions.transactionsController'
   ],
 
   viewModel: {
   },
   controller: 'transactions',
-  showToolbar:true,
-  canAddTabs:true,
-  isWindowed:true,
+  showToolbar: true,
+  canAddTabs: true,
+  isWindowed: true,
   listeners: {
     render: 'renderHandler'
   },
@@ -22,16 +22,16 @@ Ext.define('top.view.transactions.transactions', {
     var me = this;
     me.mixins.basewindow.setWinConfig({
       title: STRINGS.get('transactions'),
-      iconCls:'icon-transaction',
+      iconCls: 'icon-transaction',
 
-      width:550,
-      height:450,
-      animCollapse:false,
-      border:false,
-      layout:'fit',
-      layoutable:true,
-      showLoading:true,
-      needSnapshot:true
+      width: 550,
+      height: 450,
+      animCollapse: false,
+      border: false,
+      layout: 'fit',
+      layoutable: true,
+      showLoading: true,
+      needSnapshot: true
     });
 
     Ext.apply(this, {
@@ -39,8 +39,8 @@ Ext.define('top.view.transactions.transactions', {
         getRowClass:function (record, index, rowParams) {
           var isTrade = record.data.hasOwnProperty(828),
               s = isTrade ? 'tr_' : 'or_',
-              state = record.data.State;//record.data[isTrade ? 828 :39];
-          return Ext.String.format('{0}{1}{2}', s, state, record.data.Side ? '_'+record.data.Side : '');
+              state = record.data.State;
+          return Ext.String.format('{0}{1}{2}', s, state, record.data.Side ? '_' + record.data.Side : '');
         },
         listeners: {
           rowdblclick : {scope: me.controller, fn: me.controller.rowDblClick},
@@ -48,19 +48,19 @@ Ext.define('top.view.transactions.transactions', {
         }
       },
 
-      tbar:{
+      tbar: {
         hidden: !me.showToolbar,
-        items:[
+        items: [
           {
-            xtype:'button',
-            text:null,
+            xtype: 'button',
+            text: null,
             hidden: !me.canAddTabs,
-            iconCls:'icon_add',
+            iconCls: 'icon_add',
             scale: 'small',
-            tooltip:STRINGS.get('addNewTab'),
+            tooltip: STRINGS.get('addNewTab'),
             handler: me.controller.addNewTab,
             scope: me.controller.anchor,
-            hidden:true
+            hidden: true
           },
           {
             xtype: 'segmentedbutton',
@@ -68,12 +68,12 @@ Ext.define('top.view.transactions.transactions', {
             items: me.controller.prepareTabs(),
             listeners: {
               toggle: me.controller.toggleTransactionsTab,
-              scope:me.controller
+              scope: me.controller
             }
           },
           {
-            xtype:'tbfill'
-          },
+            xtype: 'tbfill'
+          }
 
         ]
 

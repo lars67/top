@@ -32,7 +32,6 @@ Ext.define('top.view.depth.depth', {
       border:false,
       layout:'fit',
       layoutable:true,
-      showLoading:true,
       needSnapshot:true
 
 

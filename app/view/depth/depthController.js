@@ -19,7 +19,9 @@ Ext.define('top.view.depth.depthController', {
     Ask: {type: 'float', flex: 1, width: 60},
     AskSize: {type: 'float', flex: 1, width: 60},
     Chart: {
-      width: 110, type: '', align: 'center'
+      width: 115,
+      type: '',
+      align: 'center'
     }
   },
 
@@ -78,8 +80,8 @@ Ext.define('top.view.depth.depthController', {
         col.renderer = function (v, m, r) {
           var va = r.data.Ask * r.data.AskSize,
               vb = r.data.Bid * r.data.BidSize,
-              y1 = 100* (me.bmax - vb)/(me.bmax+me.amax),
-              y2 = 100* (va + me.bmax)/(me.bmax+me.amax);
+              y1 = 100 * (me.bmax - vb) / (me.bmax + me.amax),
+              y2 = 100 * (va + me.bmax) / (me.bmax + me.amax);
           return  Ext.String.format('<div class="rl_progressbar-orderdepth-holder"><div class="rl_progressbar-orderdepth" style="left:{0}%; width:{1}%"></div>',y1,me.y0ab - y1)+
               Ext.String.format('<div class="rl_progressbar-orderdepth2" style="left:{0}%; width:{1}%"></div></div>',me.y0ab, y2 - me.y0ab);
         };
@@ -87,7 +89,7 @@ Ext.define('top.view.depth.depthController', {
       view.columns.push(col);
     }
 
-    var modelName= 'orderDepthModel' + Math.round(100000*Math.random());
+    var modelName= 'orderDepthModel' +  Ext.id();
     Ext.define(modelName, {
       extend:'Ext.data.Model', fields:getFields(me.fields)
     });
@@ -260,7 +262,7 @@ Ext.define('top.view.depth.depthController', {
     }
     me.view.setLoading(false);
     if (typeof data == 'string') {
-      CONTROLLER.showNotification(data, 'FIX Server', 'Error in FIX session ceation', 3000);
+      CONTROLLER.showNotification(data, 'FIX Server', 'Error in FIX session creation', 3000);
       me.view.store.loadData([]);
     } else {
       //8=FIX.4.49=45735=W34=249=Fats Fast Market52=20160622-22:24:46.13256=CRIMEA22=430=XVIE48=AT0000644505262=mdr_XVIE_1268=15269=0270=90.006271=1269=0270=90.005271=1269=0270=90.004271=1269=0270=90.003271=1269=0270=90.002271=1269=0270=90.001271=1269=0270=90271=100269=1270=90.993271=1269=1270=90.994271=1269=1270=90.995271=1269=1270=90.996271=1269=1270=90.997271=1269=1270=90.998271=1269=1270=90.999271=1269=1270=91271=10010=106

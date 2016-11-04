@@ -9,7 +9,6 @@ Ext.define('top.view.order.staticOrderWinController', {
     });
   },
 
-
   afterRenderHandler: function () {
     var me = this,
       view = me.getView(),
@@ -283,7 +282,7 @@ Ext.define('top.view.order.staticOrderWinController', {
   setVolPrice: function(skipSetPrice) {
     var me = this,
         viewModel = me.getViewModel();
-    if (me.record && me.record.Symbol) {
+    if (me.record && me.record.Symbol && me.record.security) {
       me.setPrice();
       var symbolExchanges = CONTROLLER.fix.getSecurity(me.record.Symbol);
       if (symbolExchanges.length > 0) {
