@@ -285,8 +285,14 @@ Ext.define('top.view.order.staticOrderWinController', {
     if (me.record && me.record.Symbol && me.record.security) {
       me.setPrice();
       var symbolExchanges = CONTROLLER.fix.getSecurity(me.record.Symbol);
-      if (symbolExchanges.length > 0) {
-        me.lookupReference('exchange').setStore(me.createStore(symbolExchanges));
+      if (!Array.isArray(symbolExchanges)) {
+        symbolExchanges.then(function(){
+          me.setVolPrice(skipSetPrice);
+        });
+      } else {
+        if (symbolExchanges.length > 0) {
+          me.lookupReference('exchange').setStore(me.createStore(symbolExchanges));
+        }
       }
       var exs = me.record.StockExchange;
       if (!exs && me.record.security){

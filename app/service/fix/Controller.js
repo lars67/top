@@ -6,6 +6,8 @@ Ext.define('top.service.fix.Controller', {
   sessions: [],
   securities: {},
   securityLoaded: false,
+  waitingSecurity: [],
+
   init: function () {
     var me = this;
     me.securityPromises = [];
@@ -23,6 +25,9 @@ Ext.define('top.service.fix.Controller', {
       console.log('In process Security');
       me.securityLoaded = true;//in any case
       me.orders.load();
+      me.waitingSecurity.forEach(function(p){
+        p(me.securities);
+      });
     })
   },
 
@@ -204,12 +209,21 @@ Ext.define('top.service.fix.Controller', {
       };
       return trg;
     }
-    var me = this,
-        trg = find(symbol);
-    if (trg.length <=0 && symbol.indexOf('.') > 0) {
-      trg = find(symbol.split(".").shift());
+    var me = this, trg;
+
+    if(!me.securityLoaded) {
+      var def = new Ext.Deferred();
+      me.waitingSecurity.push(function(secs) {
+        def.resolve(find(symbol));
+      });
+      return def.promise;
+    } else {
+      trg = find(symbol);
+      if (trg.length <=0 && symbol.indexOf('.') > 0) {
+        trg = find(symbol.split(".").shift());
+      }
+      return trg;
     }
-    return trg;
   },
 
 

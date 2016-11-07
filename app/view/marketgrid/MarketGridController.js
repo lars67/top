@@ -129,7 +129,10 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     handler:function (widget, event) {
                         if (me.hasSecurity(me.contextViewRecord)) {
                             WINDOWSMNG.createWindow('top.view.depth.depth', {record:me.contextViewRecord.data, dynamic:true });
+                        }  else {
+                            Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
                         }
+
                     }
                 }),
                 Ext.create('Ext.Action', {
