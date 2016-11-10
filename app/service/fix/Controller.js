@@ -120,11 +120,21 @@ Ext.define('top.service.fix.Controller', {
   },
 
   logoutSession:function (sessionName) {
-    var me = this,
-        logoutSession = _.findWhere(me.sessions, {
-          sessionName: sessionName});
-    if (logoutSession) {
-      console.log(" logoutSession ==> "+sessionName );
+    var me = this, logoutSession, needClose  = [], allClose = false;
+    if (sessionName) {
+      logoutSession = sessionName_.findWhere(me.sessions, {
+        sessionName: sessionName
+      });
+      if (logoutSession) {
+        needClose.push(logoutSession)
+      }
+    } else {
+      needClose = me.sessions;
+      allClose = true;
+    }
+    while(needClose.length) {
+      logoutSession = needClose.pop();
+      console.log(" logoutSession ==> " + logoutSession.sessionName );
       logoutSession.closing = true;
       logoutSession.logout();
       logoutSession.notStarted = true;
@@ -132,12 +142,13 @@ Ext.define('top.service.fix.Controller', {
        logoutSession.un('socketconnect', me.onSocketconnect);
        logoutSession.un('socketdisconnect', me.onSocketdisconnect);
        }*/
-
       me.orders.closeSession(logoutSession);
     }
-    for ( var key in me.securities) {
-      if (key.indexOf(sessionName+'_') === 0) {
-        delete me.securities[key];
+    if (!allClose) {
+      for (var key in me.securities) {
+        if (key.indexOf(sessionName + '_') === 0) {
+          delete me.securities[key];
+        }
       }
     }
   },

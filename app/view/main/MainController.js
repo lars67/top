@@ -41,6 +41,7 @@ Ext.define('top.view.main.MainController', {
      //   Ext.util.Cookies.clear("user_name");
         Ext.util.Cookies.clear("user_login");
         localStorage.removeItem('user-token');
+        CONTROLLER.fix.logoutSession();
         window.location.reload();
     },
     showTransactions:function(){
