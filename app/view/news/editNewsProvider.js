@@ -103,7 +103,7 @@ Ext.define('top.view.news.editNewsProvider', {
 		var me = this;
 		this.mixins.basewindow.setWinConfig({
 			title:'',
-			id:'radarlite-editnewsprovider-' + Math.round(1000*Math.random()),
+			id:'radarlite-editnewsprovider-' +  Ext.id(),
 			iconCls:'icon-news',
 			width:360,
 			height:280,

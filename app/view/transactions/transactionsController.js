@@ -202,7 +202,7 @@ Ext.define('top.view.transactions.transactionsController', {
       defColumns.push(col);
     }
     view.columns = top.tools.Util.setGridColumnsOrder(view.config.columns, defColumns);
-    var modelName = 'transactionsModel' + Math.round(100000 * Math.random());
+    var modelName = 'transactionsModel' + Ext.id();
     Ext.define(modelName, {
       extend: 'Ext.data.Model', fields: getFields(me.fields)
     });

@@ -254,7 +254,7 @@ Ext.define('top.view.option.OptionController', {
       }
     });
     view.columns = all;
-    var modelName= 'optionModel' + Math.round(100000*Math.random());
+    var modelName= 'optionModel' + Ext.id();
     Ext.define(modelName, {
       extend:'Ext.data.Model', fields:getFields()
     });

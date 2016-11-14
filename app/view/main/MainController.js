@@ -116,7 +116,7 @@ Ext.define('top.view.main.MainController', {
         }
 
         function addTab(screen, isSelectedScreen) {
-            var nmid = "screen_"+screen.name.replace(" ", "-") + Math.round(Math.random() * 10000);
+            var nmid = "screen_"+screen.name.replace(" ", "-") + Ext.id();
             var obj = {
                 text: screen.name,
                 xtype: 'button',

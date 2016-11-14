@@ -55,7 +55,7 @@ Ext.define('top.view.intradaychart.IntradayChart', {
             me.showNavigator = true;
             me.chartType = 'area';
 
-            me.chartContainerName='intraday-chart-container-' +  Math.round(10000000 *Math.random());
+            me.chartContainerName='intraday-chart-container-' +  Ext.id();
             Ext.apply(this, {
                 items: [
                     {html: '<div style="relative"><div id="' + this.chartContainerName + '" style="height: 900px; min-width: 500px; width:100%"></div></div>'}

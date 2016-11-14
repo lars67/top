@@ -31,7 +31,7 @@ Ext.define('top.store.YahooLookupStore', {
             s = s.substring(i1, s.indexOf(');</body>'));
             ar = JSON.parse(s).ResultSet.Result;
             Ext.each(ar, function (r) {
-              if (r.type === 'S') {
+              if ('SE'.indexOf(r.type) >= 0) {
                 r.country = CONTROLLER.serverFiles.getCountry(r.symbol, r.exchDisp).replace(" ", "-");
                 r.clr = '#BBB';
                 stocks.push(r);

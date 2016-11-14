@@ -31,7 +31,7 @@ Ext.define('top.view.news.News', {
 
     initComponent: function() {
         var me = this;
-        var modif = 'ticker_'+Math.round(Math.random()*10000);
+        var modif = 'ticker_' + Ext.id();
         var tickerDiv = 'tickerDiv'+  modif;
         var scrolldiv0 = 'scrolldiv0'+  modif;
         var scrolldiv1 = 'scrolldiv1'+  modif;
@@ -142,7 +142,7 @@ Ext.define('top.view.news.News', {
 
 
 
-        me.modif = Math.round(Math.random()*10000);
+        me.modif = Ext.id();
         me.items = [
             me.gridSymbolNews,
             me.gridNews,
