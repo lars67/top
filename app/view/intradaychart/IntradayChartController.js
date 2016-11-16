@@ -14,6 +14,10 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         var me = this;
         me.intradayService = Ext.create('top.service.Intraday');
         me.mixins.tabhelper.init(me);
+        me.actualAllOrders = [];
+        me.lineHover = false;
+        me.lineHoverDragged = false;
+
         //me.view.symbol = 'EURUSD=X';
         //me.tryAddChart();
         //me.intradayService.getIntraday("GOOG", function(data) {
@@ -26,6 +30,9 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         }, 1000);
         if (me.view.isWindowed) {
             WINDOWSMNG.on('marketgrid_row_change', this.marketgridRowChange, this);
+            WINDOWSMNG.on('lineorder_change', this.lineOrderChange, this);
+            WINDOWSMNG.on('lineorder_new-remove', this.lineOrderNewRemove, this);
+
         }
     },
 
@@ -79,7 +86,6 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                 // }
 //--
 
-
                 if (me.view.needShowVolume) {
                     var volumes = [];
                     for (var j = 0; j < data.length; j++)
@@ -92,11 +98,57 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                     me.startUpdates(symbol);
                 }
 
+                getOrders();
+
             } else if (!me.isStopped){
                 me.tryAddDataTimer = Ext.defer(tryAddData, 100);
             }
 
         }
+
+
+
+        function isActualOrder(o) {
+            return true;//(o.TransactionState=="1" || o.TransactionState=="5" || o.TransactionState=="6" || o.TransactionState=="15") && //active and pending//5, 15,17
+                //Radarlite.view.intradaychart.Util.dateFromISO8601(o.ModifyTime).getTime()>me.currentDate.getTime();
+        }
+
+        function getOrders() {
+            if(!me.ordersData){
+                me.ordersData = CONTROLLER.fix.orders;
+                me.order_changeSet = true
+
+            }
+            me.actualAllOrders = [];
+            me.ordersData.on('order', me.onOrderTradeData, me);
+            me.ordersData.getOrderTrades(true, false).then (
+                    function(orders){
+                        console.log('$$$ getOrderTrades %d me.actualAllOrders.length=%d', orders.length, me.actualAllOrders.length );
+                       // if (me.actualAllOrders.length <=0 ) {
+                       //     me.actualAllOrders = orders;
+                      //  } else {
+                            orders.forEach(function(o){
+                                me.tryAddOrder(o);
+                            })
+                       // }
+
+                        me.showOrdersIfCan();
+                    }
+                );
+              /*  me.ordersRequested = true;
+                me.winManager.ordersTrades.getData.call(me.winManager.ordersTrades, me.filter,  me.currentDate, function (data, isOrdersData, isRequest) {
+                    me.enableTradeFrom.call(me, true);
+                    if (isOrdersData == 'order'){
+                        me.actualAllOrders =_.filter(data, isActualOrder)
+                        if(me.actualAllOrders.length > 0){
+                            showOrdersIfCan();
+                        }
+
+                    }
+                });*/
+            me.enableTradeFrom(true);
+        }
+
         if (symbol) {
             me.intradayService.getIntraday(symbol, function(data) {
                 tryAddData(data)
@@ -106,6 +158,45 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         }
     },
 
+    showOrdersIfCan: function () {
+    var me = this;
+    console.log('$$$ showOrdersIfCan '+me.actualAllOrders.length);
+        if (me.chart && me.chart.yAxis) {
+            me.showOrders();
+        } else {
+            clearTimeout(me.showOrdersTimer);
+            me.showOrdersTimer = setTimeout(function () {
+                me.showOrdersIfCan();
+            }, 300)
+        }
+    },
+
+    tryAddOrder : function(msg, added) {
+        var me = this;
+        if (me.currentTab.symbol === msg.Symbol &&
+            (msg[39] == 0 || msg[39] == 1 || msg[39] == 4)) { //only New || Partially filled ||  4 = Canceled
+            var ind = me.actualAllOrders.findIndex(function(o){
+                return msg['11'] === o['11'];
+            });
+            if (ind < 0 && msg[39] != 4) {
+                me.actualAllOrders.push(msg);
+            } else if (msg[39] == 4) {
+                me.actualAllOrders.splice(ind, 1);
+            }
+        }
+    },
+
+    onOrderTradeData : function(data) {
+        var me = this;
+        me.view.setLoading(false);
+        console.log('$$$ onOrderData %j', data);
+        if (data.clear) {
+            me.actualAllOrders = [];
+        } else if (data.hasOwnProperty('added')) {
+            me.tryAddOrder(data.msg, data.added);
+        }
+        me.showOrdersIfCan();
+    },
     addChartPoint:function (pointData) {
         var ar = [];
         ar[0] = pointData[0];
@@ -177,6 +268,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
             }
         }, 10000);
     },
+
     addChart: function(){
 
         var me =this;
@@ -250,8 +342,15 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                 animation:true,
                 spacingBottom:0,
                 events: {
+                    redraw: function() {
+                        _.each(me.lineOrders,function(pl){
+                            //if(me.canRedraw)
+                            pl.redrawTT();
+                        });
 
-                }
+                    }
+                },
+                spacingBottom:0
             },
 
 
@@ -264,6 +363,18 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                 labelFormat: '<span style="color:{color}">{name}</span>: <b>{point.y:.4f}</b>',
 
                 borderWidth: 0
+            },
+            tooltip:{
+                valueDecimals:4,
+                enabled: true,
+                hideDelay: 100,
+                formatter: function(t) {
+                    if (me.overLineOrder) {
+                        return false;
+                    }else {
+                        return me.isShowTooltip ? t.defaultFormatter.call(this, t) : false;
+                    }
+                }
             },
 
             series:chartSeries,
@@ -302,6 +413,11 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         });
 
         me.setChartSize(me.chart, me.sizes[0], me.sizes[1]);
+        if (!me.chartContainerMoused) {
+            top.view.intradaychart.Util.addHighchartEventHandlers.call(me);
+            me.chartContainerMoused=true;
+        }
+
 
     },
 
@@ -349,6 +465,11 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         }
         me.clear();
         me.currentTab = me.tabs[tab];
+        if (me.currentTab.symbol) {
+            CONTROLLER.fix.getSecurity(me.currentTab.symbol).then (function(secs){
+                me.currentTab.exchanges = secs;
+            })
+        }
         me.view.symbol = me.currentTab.symbol;
         me.lookupReference('btnDynamic').setPressed(!!me.currentTab.dynamic);
         if (me.view.symbol) {
@@ -394,7 +515,54 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         //   this.getView().down('grid').store.loadData([])
         this.cleared = true;
 
+    },
 
+    showOrders : function(){
+        var me=this;
+        if (me.isStopped) return;
+        if ( me.chart && me.chart.yAxis ) {
+
+            if (me.showOrdersTimer !=0){
+                console.log('$ ---me.showOrdersTimer '+me.showOrdersTimer);
+                clearTimeout(me.showOrdersTimer);
+                me.showOrdersTimer =0;
+            }
+            var plotLinesAndBands = me.chart.yAxis[0].plotLinesAndBands,
+                i = plotLinesAndBands.length;
+            while (i--) {
+                if (plotLinesAndBands[i].id  && plotLinesAndBands[i].id.indexOf('lineID')>=0) {
+                    plotLinesAndBands[i].destroy();
+                }
+            }
+            if (me.lineOrders) {
+                var i = me.lineOrders.length;
+                while (i--) {
+                    me.lineOrders[i].clear();
+                    delete me.lineOrders[i];
+                }
+            }
+            me.lineOrders = me.newLineOrder ? [me.newLineOrder] : [];
+          //  if (me.chartData && me.chartData.length > 0) {
+                me.symbolOrders = _.filter(me.actualAllOrders, function(o) {
+                    return o.Symbol == me.currentTab.symbol;// && (o.TransactionState=="2" || o.TransactionState=="11" || o.TransactionState=="1")
+                });
+                var oMin = _.min(me.symbolOrders,function(o){
+                    return o.Price;
+                })
+                var oMax =_.max(me.symbolOrders,function(o){
+                    return o.Price;
+                })
+                var needScale = true;
+                _.each(me.symbolOrders,function(o){
+                    console.log('$$$ showOrders '+ o['11']+' '+o.Symbol+" "+o.State);
+                    me.lineOrders.push(new top.view.intradaychart.lineOrder(me,o,needScale, oMin.Price, oMax.Price));
+                    needScale = false;
+                })
+                if (me.lineOrders.length <=0){
+                    me.chart.yAxis[0].setExtremes(null, null);
+                }
+           // }
+        }
     },
 
     setChartSize:function (chart, w, h) {
@@ -462,6 +630,38 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
     collapseLookupSymbolHandler: function(combo){
         // combo.reset();
     },
+
+    lineOrderChange : function(order, newValue, newVolume, owner){
+        var me = this;
+        if (me == owner || !me.up('window') || !me.up('window').isVisible()){
+            return;
+        }
+        var targetLine = _.find(me.lineOrders,function(l){
+            return l.getOrder().PKID == order.PKID;
+        })
+        console.log("targetOrder= %j", targetLine);
+        if (targetLine) {
+            targetLine.redrawValue(newValue, newVolume);
+        }
+    },
+
+    lineOrderNewRemove : function(order) {
+        var me = this,
+            ind = me.lineOrders.indexOf(me.newLineOrder);
+        if(ind >= 0) {
+            me.lineOrders.splice(ind, 1);
+        }
+        me.newLineOrder = null;
+        me.enableTradeFrom(true);
+    },
+
+    enableTradeFrom : function(enbl) {
+        var btn =this.lookupReference('btnTrade');
+        if(!btn) return;
+        btn.setDisabled(!enbl)
+
+    },
+
 
     marketgridRowChange : function(rowObj, id){
         var me = this;
@@ -537,5 +737,164 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
 
 
 
+    tradeFromChartmHandler: function(item) {
+        var me = this,
+            yExtr = this.chart.yAxis[0].getExtremes(),
+            o = {
+                Symbol:  me.currentTab.symbol,
+                Volume: 100,
+                Price: Math.round((yExtr.min +yExtr.max)/2),//item.config.data == "buy" ? me.record.Bid : me.record.Offer,
+                Side: item.config.data == "buy" ? "1" : "2",
+                tradeFromChart : true
+            }
+        me.newLineOrder = new top.view.intradaychart.lineOrder(me, o, false);
+        if (!me.lineOrders) {
+            me.lineOrders = [];
+        }
+        me.lineOrders.push(me.newLineOrder);
+        me.enableTradeFrom(false);
+
+    },
+
+
+
 
 });
+/*
+ "0"
+ 8
+ :
+ "FIX.4.4"
+ 9
+ :
+ "277"
+ 10
+ :
+ "022"
+ 11
+ :
+ "58_11_14"
+ 14
+ :
+ "0"
+ 15
+ :
+ "USD"
+ 17
+ :
+ "e:595543273"
+ 22
+ :
+ "4"
+ 30
+ :
+ "XVIE"
+ 34
+ :
+ "2"
+ 35
+ :
+ "8"
+ 37
+ :
+ "590247122"
+ 38
+ :
+ "100"
+ 39
+ :
+ "0"
+ 40
+ :
+ "2"
+ 44
+ :
+ "100"
+ 48
+ :
+ "MT02121114456"
+ 49
+ :
+ "Fats Fast Market"
+ 52
+ :
+ "20161114-11:12:23.273"
+ 54
+ :
+ "1"
+ 55
+ :
+ "MSFT"
+ 56
+ :
+ "CRIMEA"
+ 59
+ :
+ "0"
+ 60
+ :
+ "20161114-11:12:23"
+ 99
+ :
+ "0"
+ 110
+ :
+ "0"
+ 111
+ :
+ "0"
+ 150
+ :
+ "I"
+ 151
+ :
+ "100"
+ 336
+ :
+ "T"
+ 528
+ :
+ "A"
+ 584
+ :
+ "af_XVIE_1"
+ 911
+ :
+ "2"
+ Client
+ :
+ "CRIMEA"
+ Filled
+ :
+ "0"
+ Market
+ :
+ "XVIE"
+ NO
+ :
+ "590247122"
+ Price
+ :
+ "100"
+ Qty
+ :
+ "100"
+ Side
+ :
+ "1"
+ State
+ :
+ "0"
+ Symbol
+ :
+ "MSFT"
+ TransactTime
+ :
+ "20161114-11:12:23"
+ Type
+ :
+ "2"
+ id
+ :
+ "transactionsModelext-135-1"
+ */

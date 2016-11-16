@@ -83,11 +83,19 @@ Ext.define('top.view.transactions.transactionsController', {
               60: top.service.FixWSClient.getUTCTimeStamp(),
               100: me.contextRecordData[30]
             });
-
-            WINDOWSMNG.getFixWSClient().then(
-                function (fixWS) {
-                  console.log('$$$ delete order %j',msg);
-                  fixWS.send(msg);
+            CONTROLLER.fix.getSecurity( me.contextRecordData[55], me.contextRecordData[30]).then(
+                function (secs) {
+                  if (secs && secs.length > 0) {
+                    try {
+                      var fix = CONTROLLER.fix.getSession(secs[0].server);
+                      fix.send(msg);
+                    } catch(e) {
+                      CONTROLLER.showNotification(err, Ext.String.format('FIX Server {0}', fixWS.sessionName),
+                          'Error ', 5000);
+                    }
+                  } else {
+                    CONTROLLER.showNotification('', 'FIX Server', 'Can\'t find FIX server', 5000);
+                  }
                 },
                 function (err) {
                   CONTROLLER.showNotification(err, Ext.String.format('FIX Server {0}', fixWS.sessionName),
@@ -294,6 +302,7 @@ Ext.define('top.view.transactions.transactionsController', {
             me.view.getView().refreshNode(rec);
           } else {
             console.log('???????????????? notfinded record')
+            me.view.store.add(me.mapFields(data.msg));
           }
         }
       }
@@ -314,12 +323,14 @@ Ext.define('top.view.transactions.transactionsController', {
           orders.map(function(o){
             me.mapFields(o);
           })
-          me.view.store.loadData(orders);
+          if (me.view.store.getCount() <=0 ) {
+            me.view.store.loadData(orders);
+          } else {
+            orders.forEach(function(o){
+              me.nOrderTradeData({msg:o});
+            })
+          }
           me.view.setLoading(false);
-          /*            if (!me.subscribedOnOrderData) {
-           me.ordersData.on('order', me.onOrderTradeData, me);
-           me.subscribedOnOrderData = true;
-           }*/
         }
     );
     if (!me.subscribedOnOrderData) {

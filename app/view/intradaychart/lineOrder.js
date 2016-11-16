@@ -4,8 +4,15 @@ Ext.define('top.view.intradaychart.lineOrder', {
     var timerBack = 0,
         plotline,
         me = this,
-        holder = Ext.get(base.chartContainerName).parent(),
+        holder = Ext.get(base.view.chartContainerName).parent(),
         lastAr2;
+
+    function getSideName(side) {
+      return o.Side=="1" ? 'Buy ': 'Sell';
+    }
+    function getSideColor(side) {
+      return o.Side == "2" ? '#FF0000' : '#00FF00';
+    }
     function lineOL(chart, priceValue, volume, click, contextMenu, mouseover, mouseout) {
      function setEvents(obj, withMenu){
         if (withMenu) $(obj.element).on('contextmenu', contextMenu);
@@ -82,7 +89,7 @@ Ext.define('top.view.intradaychart.lineOrder', {
 
       function informer(chart, volValue, priceValue, sendText, sendClick, cancelClick, fillColor) {
         var x0 = 1, y0 = 0, padY = 3, btnDy = 12,
-            overColor =  o.TradeSide=="B" ? '#FF0000': '#FFFF00',
+            overColor =  getSideColor(o.Side),
             fillColorInput = lighter(fillColor), changedBkg = grayer(fillColor) ;
         function lighter(c, l) {
           return c.replace(/0/g, l || 'A' );
@@ -92,7 +99,7 @@ Ext.define('top.view.intradaychart.lineOrder', {
         }
         function showCancelButton(){
           if (!o.tradeFromChart && cancelBtn.styles.display == 'none' &&
-              (parseInt(ol.newValue) != parseInt(o.Price) || parseInt(ol.newVolume) != parseInt(o.Volume))){
+              (parseInt(100 * ol.newValue) != parseInt(100 * o.Price) || parseInt(100 * ol.newVolume) != parseInt(100 * o.Qty))){
             cancelBtn.css({'display':'block'});
             path.attr({fill:changedBkg});
           }
@@ -113,7 +120,7 @@ Ext.define('top.view.intradaychart.lineOrder', {
               price.setFocus();
             });
         var atText = chart.renderer.text(
-            WINDOWSMNG.strings.get('at'),x0+75, y0)
+            STRINGS.get('at'),x0+75, y0)
             .attr({
               zIndex: 11
             }).add(group);
@@ -207,15 +214,15 @@ Ext.define('top.view.intradaychart.lineOrder', {
       var self = this, lastX, lastY;//,
       self.newValue = priceValue;
       self.newVolume = volume;
-      var fillColor = o.TradeSide=="B" ? '#00FF00': '#FF0000';
+      var fillColor = getSideColor(o.Side);
 
       var info = new  informer(chart, volume, priceValue,
-          WINDOWSMNG.strings.get(o.TradeSide=="B" ? 'Buy ': 'Sell'), click,
+          STRINGS.get(getSideName(o.Side)), click,
           function cancelClick() {
-            if (o.PKID) {
+            if (o['11']) {
               me.redrawValue(o.Price);
               self.newValue = o.Price;
-              self.newVolume = o.Volume;
+              self.newVolume = o.Qty;
               info.setText(self.newVolume, self.newValue);
               if (!o.tradeFromChart){
                 cancelBtn.css({'display':'none'});
@@ -252,7 +259,7 @@ Ext.define('top.view.intradaychart.lineOrder', {
     }
 
     function clearLine(){
-      var lineID = order ? 'lineID_'+order.PKID : 'lineID';
+      var lineID = order ? 'lineID_'+order['11'] : 'lineID';
       $.each(yAxis.plotLinesAndBands, function(){
         if(this.id && this.id===lineID){
           this.destroy();
@@ -337,11 +344,11 @@ Ext.define('top.view.intradaychart.lineOrder', {
     function getPlotLinesObject(v, nord){
       return {
         value : v,
-        color : o.TradeSide=="B" ? '#00FF00': '#FF0000',
+        color :  getSideColor(o.Side),
         dashStyle : 'shortdash',
         zIndex: 3,
         width : 2,
-        id:'lineID'+ (nord ? '_'+nord.PKID : '')
+        id:'lineID'+ (nord ? '_'+nord['11'] : '')
 
       }
     }
@@ -352,7 +359,7 @@ Ext.define('top.view.intradaychart.lineOrder', {
         plotline = pl = 	yAxis.addPlotLine(plObj);
         if (pl && pl.svgElem) {
           pl.svgElem.element.onmouseout =  function(e) {
-            console.log('out '+order.PKID);
+            console.log('out '+order['11']);
             base.lineHover=false;
             base.overLineOrder = false;
             if(!base.lineHoverDragged)
@@ -361,10 +368,12 @@ Ext.define('top.view.intradaychart.lineOrder', {
           }
 
           pl.svgElem.element.onmouseover = function(e) {
-            console.log('over '+order.PKID);
-            base.lineHover = true;
-            base.overLineOrder = true;
-            base.currentOrder = me;
+            console.log('over '+order['11']);
+            if (!base.lineHoverDragged) {
+              base.lineHover = true;
+              base.overLineOrder = true;
+              base.currentOrder = me;
+            }
             $(base.chart.container).css( 'cursor', 'n-resize' );
           }
         }
@@ -374,39 +383,82 @@ Ext.define('top.view.intradaychart.lineOrder', {
 //<rec PKId="1079" Type="1" BuyOrSell="2" State="2" Volume="100" FilledVolume="0" Premium="103.000000" Date="2013-08-08 07:54:51" ContractId="69696" CurrencyId="208" PortfolioId="302" Client="victor" Currency="DKK"/>
 
     function sendOrder(order, newPrice, newVolume){
-      var req ={
-        Gate:  order.Gate,
-        Market:  order.Market,
-        Symbol:  order.Symbol,
-        Volume: newVolume,//order.Volume,
-        Price:  newPrice,//ol.newValue,
-        CurrencyId: order.CurrencyId,
-        TransactionType: order.TransactionType
-      }, oper;
-      //Ext.MessageBox.show('TO DO send');
-      if (timerBack!=0)
-        clearTimeout(timerBack);
 
-      if (order.PKID) {
-        oper = "MODIFY_ORDER";
-        req.PKID = order.PKID;
+      var me = this,
+          dt = new Date(),
+          sec = base.currentTab.exchanges &&  base.currentTab.exchanges[0];
+      if (order[11] && order[55]) {
+        doUpdate();
       } else {
-        Ext.apply(req,	{
-          BlackBox: order.BlackBox,
-          Client: window.user_login,
-          CurrencyId: order.CurrencyId
-        });
-        req.TradeSide = order.buyOrSell || order.TradeSide;
-        if (order.TIF == 6) {
-          req.ExpireDate = Ext.Date.format(me.lookupReference('validTill').getValue(), WINDOWSMNG.strings.get('dmy'))
+        if (!sec) {
+          CONTROLLER.fix.getSecurity(base.currentTab.symbol).then (function(secs){
+            me.currentTab.exchanges = secs;
+            doSend();
+          })
+        } else {
+          doSend();
         }
-        oper = 'REGISTER_ORDER';
       }
-     // WINDOWSMNG.serverService.sendCommand(oper, req, {one:true, handler: function onOrder(xml){
-      //  var msg = Radarlite.Util.get_Msg(xml);
-       // Radarlite.app.getController("Main").fireEvent('order_result', {result: !msg, isNew:false, msg:msg});
-      //} });
-    }
+
+      function doSend() {
+        me.nord = localStorage[WINDOWSMNG.wsname + 'nord'] || 0;
+        me.nord++;
+        localStorage[WINDOWSMNG.wsname + 'nord'] = me.nord;
+        me.sendedNord = me.nord + "_" + (1 + dt.getMonth()) + "_" + dt.getDate();
+        var msg = {
+          35: 'D',
+          55: base.currentTab.symbol,
+          11: me.sendedNord,
+          54: order.Side,// == 'B' ? 1 : 2,//54
+          59: 0,//viewModel.get('tif'),//59
+          40: 2,//viewModel.get('type'),//40
+          60: top.service.FixWSClient.getUTCTimeStamp(),
+          44: newPrice,//44
+          15: sec[15],//'EUR',
+          22: sec[22],//4,
+          48: sec[48],//'NL0000238301',
+          100: sec.exchange,//exs,//'XTRA',
+          528: 'A',
+          38: newVolume,
+        }
+        var fix = CONTROLLER.fix.getSession(sec.server);
+        if(fix && fix.connected) {
+          fix.send(msg);
+        } else {
+          CONTROLLER.showNotification('', 'FIX Server ' + fix.sessionName, 'Error in connection establishment', 5000)
+        }
+      }
+
+      function doUpdate() {
+        var  msg = {
+          35: 'G',
+          11: me.nord + "_" + (1 + dt.getMonth()) + "_" + dt.getDate(),
+          15: order[15],
+          22: order[22],
+          40: order[40],
+          41: order[11],
+          48: order[48],
+          54: order[54],
+          55: order[55],
+          60: top.service.FixWSClient.getUTCTimeStamp(),
+          100: order[30],
+          44: newPrice,
+          38: newVolume,
+        };
+        var fixWS = CONTROLLER.fix.getSession({senderCompID: order[56], targetCompID: order[49]});//inverse 49 56
+        if(fixWS) {
+          if(fixWS.connected) {
+            fixWS.send(msg);
+          } else {
+            CONTROLLER.showNotification('', 'FIX Server '+fixWS.sessionName, 'Error in connection establishment', 5000);
+          }
+        } else {
+          CONTROLLER.showNotification('', 'FIX Server', 'Can\'t find FIX server', 5000);
+        }
+      }
+
+  }
+
 
 
     function setScale(oPremiumMin, oPremiumMax){
@@ -434,22 +486,22 @@ Ext.define('top.view.intradaychart.lineOrder', {
       if (pl && pl.svgElem) {
         var bb = pl.svgElem.getBBox();
         if (!ol) {
-          ol = new lineOL(base.chart, parseFloat(order.Price).toFixed(2), order.Volume, function(){
+          ol = new lineOL(base.chart, parseFloat(order.Price).toFixed(2), order.Qty, function(){
                 ol.newValue = parseFloat(ol.newValue).toFixed(2);
                 me.activateBack(false, 0, true);
-                if (order.PKID) {
+                if (order['11']) {
                   /*Ext.MessageBox.prompt('Order Update', 'New Value:',function(btn, text){
                    if (btn == 'ok') {
                    ol.newValue = text;
-                   sendOrder(order, ol.newValue);
+                   sendOrder.call(me, order, ol.newValue);
                    } else {
                    me.activateBack(true, 100);
                    }
                    }, me, false,  ol.newValue);*/
-                  sendOrder(order, ol.getPrice(), ol.getVolume());
+                  sendOrder.call(me, order, ol.getPrice(), ol.getVolume());
                 } else {
                   //order.Price = ol.newValue;
-                  sendOrder(order, ol.getPrice(), ol.getVolume());
+                  sendOrder.call(me, order, ol.getPrice(), ol.getVolume());
                   //WINDOWSMNG.recreateOneWindow('Radarlite.view.order.orderWin', {order:order, isChange: false});
                   ol.clear();
                   clearLine();
@@ -481,7 +533,7 @@ Ext.define('top.view.intradaychart.lineOrder', {
 
 
     $.each(yAxis.plotLinesAndBands,function(){
-      if(this.id==='lineID'+ (o ? '_'+o.PKID : '')){
+      if(this.id==='lineID'+ (o ? '_'+o['11'] : '')){
         this.destroy();
       }
     });

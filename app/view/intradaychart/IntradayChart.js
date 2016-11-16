@@ -10,7 +10,9 @@ Ext.define('top.view.intradaychart.IntradayChart', {
     requires: [
         'Ext.layout.container.Fit',
         'top.view.intradaychart.IntradayChartController',
-        'top.view.intradaychart.IntradayChartModel'
+        'top.view.intradaychart.IntradayChartModel',
+        'top.view.intradaychart.lineOrder',
+        'top.view.intradaychart.Util'
     ],
 
 
@@ -49,6 +51,10 @@ Ext.define('top.view.intradaychart.IntradayChart', {
             needSnapshot:true
         });
         this.callParent(arguments);
+
+            me.lineOrders =[];
+            me.newLineOrder = null,
+            me.showOrdersTimer=0;
 
             me.needShowVolume = me.needShowVolume || SETTINGS.intradayChart.needShowVolume;
             me.grouping = true;
@@ -175,6 +181,33 @@ Ext.define('top.view.intradaychart.IntradayChart', {
                                 ]
                             }
 
+                        },
+                        {
+                            xtype:'button',
+                            text:STRINGS.get('trade'),
+                            itemId: 'btnTrade',
+                            reference: 'btnTrade',
+                            disabled:true,
+                            menu:{
+                                items:[
+                                    {
+                                        text:STRINGS.get('buy'),
+                                        cls: 'buyBtn',
+                                        data:'buy',
+                                        iconCls:'icon-buy',
+                                        handler:me.controller.tradeFromChartmHandler,
+                                        scope:me.controller
+                                    },
+                                    {
+                                        text:STRINGS.get('sell'),
+                                        data:'sell',
+                                        cls: 'sellBtn',
+                                        iconCls:'icon-sell',
+                                        handler:me.controller.tradeFromChartmHandler,
+                                        scope:me.controller
+                                    }
+                                ]
+                            }
                         },
                         {
                             xtype:'button',

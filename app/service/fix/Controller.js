@@ -222,8 +222,8 @@ Ext.define('top.service.fix.Controller', {
     }
     var me = this, trg;
 
+    var def = new Ext.Deferred();
     if(!me.securityLoaded) {
-      var def = new Ext.Deferred();
       me.waitingSecurity.push(function(secs) {
         def.resolve(find(symbol));
       });
@@ -233,7 +233,10 @@ Ext.define('top.service.fix.Controller', {
       if (trg.length <=0 && symbol.indexOf('.') > 0) {
         trg = find(symbol.split(".").shift());
       }
-      return trg;
+      Ext.defer( function(){
+        def.resolve(trg);
+      },10)
+      return def.promise;
     }
   },
 

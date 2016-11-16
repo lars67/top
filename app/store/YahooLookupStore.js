@@ -49,6 +49,7 @@ Ext.define('top.store.YahooLookupStore', {
           serverFiles = CONTROLLER.serverFiles,
           re = /\?query=(.*?)&/,
           m = re.exec(query);
+      console.log('$$$load '+(records && records.length));
       if (CONTROLLER.fix) {
         var fixSymbols = CONTROLLER.fix.findSymbol.call(CONTROLLER.fix, m[1], 10);
         var fixInfo = [];
@@ -67,6 +68,7 @@ Ext.define('top.store.YahooLookupStore', {
         });
         if (fixInfo.length > 0) {
           store.insert(0, fixInfo);
+          console.log('$$$fix '+fixInfo.length);
         }
       }
 

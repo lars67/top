@@ -8,7 +8,21 @@ Ext.define('top.service.fix.OrdersData', {
   sessions : [],
   addOrders : true,
   addTrades : false,
-  constructor : function(config){
+  mapOrderFields : {
+    55: "Symbol",
+    37: "NO",
+    39: "State",
+    54: "Side",
+    40: "Type",
+    38: "Qty",
+    44: "Price",
+    56: "Client",
+    30: "Market",
+    14: "Filled",
+    60: "TransactTime"
+  },
+
+constructor : function(config){
     this.callParent(arguments);
     var me = this;
 
@@ -87,6 +101,7 @@ Ext.define('top.service.fix.OrdersData', {
         if (me.addOrders) {
           Object.keys(session.markets).forEach(function (m) {
             orders.push.apply(orders, session.markets[m].data);
+            console.log('put order len= %d added =%d', orders.length, session.markets[m].data.length);
           })
         }
         if (me.addTrades) {
@@ -147,6 +162,15 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
     return _.find(this.sessions, function(s){ return s.fix == fix})
   },
 
+  mapsOrderFields:function(msg) {
+    var me = this,
+        msgms = Object.assign({},msg);
+    for (mapTag in me.mapOrderFields){
+      msgms[me.mapOrderFields[mapTag]] = msg[mapTag];
+    }
+    return msgms;
+  },
+
   onOrderRejected:function(msg, fix){
     var exDestination = msg[30];//LastMkt;
     var orderID = msg[37];//OrderID
@@ -155,7 +179,7 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
       return o[37]==orderID;
     })
     if(order){
-      Ext.apply(order, msg);
+      Ext.apply(order, me.mapsOrderFields(msg));
       me.fireEvent('order', {msg:msg});
     }
 
@@ -277,11 +301,13 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
         Ext.apply(msgByClOrdID, msg)
         msg = msgByClOrdID;
       } else {
+        msg = me.mapsOrderFields(msg)
         session.markets[exDestination].data.push(msg);
         added = true;
       }
 
     }
+    console.log('fireEvent order');
     me.fireEvent('order', {msg: msg, added: added});
     if (added) {
       if (execType == 5) {//Replace
