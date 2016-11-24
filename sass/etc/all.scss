@@ -589,3 +589,56 @@
 .top-colorpicker ~ span {
   padding-left:22px;
 }
+
+
+$ttRed: #660000;
+$ttRed2:#880000;
+$ttRed3:#aa0000;
+$ttGreen: #006600;
+$ttGreen2:#008800;
+$ttGreen3:#00aa00;
+$ttGray: #aaa;
+$ttGray2:#ccc;
+$ttGray3:#eee;
+
+/*  tt-*   */
+
+
+.tt-item.x-item-selected, .x-item-selected.tt-item:hover {
+  border: 4px solid #FA3;
+  transition: 0.5s;
+  color: #FC8;
+}
+.tt-item:hover {
+  border: 4px solid #FC8;
+  transition: 0.5s;
+  color: #FC8;
+}
+
+/*
+.tt-item:hover .tt-value-center *,
+.tt-item.x-item-selected .tt-value-center *, .x-item-selected.tt-item:hover .tt-value-center *,
+.tt-item:hover .tt-button-operation-text, .tt-item.x-item-selected .tt-button-operation-text{
+  transition: 0.5s;
+  color: #FC8;
+}*/
+
+.tt-item:hover .tt-body-holder *,
+.tt-item.x-item-selected .tt-body-holder *{
+  transition: 0.5s;
+  color: #FC8;
+}
+
+@import "tt";
+
+$tt-color: #fff;
+$tt-color2: #ddd;
+$tt-background-color: #fff;
+$tt-background-color2 : #888;
+
+.tt-select-value {
+  padding:1px;
+  border:1px solid #aaa;
+}
+
+@include ttItem($tt-color, $tt-color2, $tt-background-color, $tt-background-color2);

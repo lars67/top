@@ -21,6 +21,8 @@ Ext.define('top.view.main.Main', {
         'top.view.depth.depth',
         'top.view.transactions.transactions',
         'top.view.order.staticOrderWin',
+        'top.view.forex.ForexWin',
+        'top.view.forex.ForexOneWin',
         'top.view.tools.FixLog'
     ],
 
@@ -51,6 +53,10 @@ Ext.define('top.view.main.Main', {
                     resize:{
                         fn:WINDOWSMNG.resizeHandler,
                         scope:WINDOWSMNG
+                    },
+                    render: {
+                      fn: me.controller.renderHandler,
+                      scope:   me.controller
                     }
                 }
             }),
@@ -101,6 +107,13 @@ Ext.define('top.view.main.Main', {
                                     iconCls:'icon-news',
                                     handler:'showNews'
                                 },
+                                {
+                                    text:getStr('forex'),
+                                    iconCls:'icon-tradingbox',
+                                    //hidden: true,
+                                    handler: 'showForex'
+                                },
+
                                 '-',
                                 {
                                     text:getStr('fixLog'),

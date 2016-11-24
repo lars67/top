@@ -109,7 +109,7 @@ Ext.define('top.view.transactions.transactionsController', {
           iconCls: 'icon-dividend',
           text: 'Change',
           handler: function (widget, event) {
-            WINDOWSMNG.createWindow('top.view.order.orderWin',
+            WINDOWSMNG.recreateOneWindow('top.view.order.orderWin',
                 {order:me.contextRecordData});
           }
         })
@@ -323,11 +323,12 @@ Ext.define('top.view.transactions.transactionsController', {
           orders.map(function(o){
             me.mapFields(o);
           })
-          if (me.view.store.getCount() <=0 ) {
+          if (me.lastTab != tab ) {
+            me.lastTab = tab;
             me.view.store.loadData(orders);
           } else {
             orders.forEach(function(o){
-              me.nOrderTradeData({msg:o});
+              me.onOrderTradeData({msg:o});
             })
           }
           me.view.setLoading(false);

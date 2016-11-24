@@ -3,5 +3,5 @@
     "loginUrl" : "http://5.9.55.75:5033",
     "loginMethod" : "POST",
     "clearDB": true,
-    "build" : 23
+    "build" : 25
 }

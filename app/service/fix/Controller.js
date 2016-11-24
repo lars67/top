@@ -122,7 +122,7 @@ Ext.define('top.service.fix.Controller', {
   logoutSession:function (sessionName) {
     var me = this, logoutSession, needClose  = [], allClose = false;
     if (sessionName) {
-      logoutSession = sessionName_.findWhere(me.sessions, {
+      logoutSession = _.findWhere(me.sessions, {
         sessionName: sessionName
       });
       if (logoutSession) {

@@ -78,7 +78,9 @@ Ext.define('top.service.ServerFiles', {
       return c;
     },
 
-    setDatas: function(datas) {
+
+
+setDatas: function(datas) {
         var me =this;
         me.countries = datas[0].value || datas[0];
         me.exchanges = datas[1].value || datas[1];
@@ -209,7 +211,28 @@ Ext.define('top.service.ServerFiles', {
         data.forEach(function(d){
             d.country =  me.getCountry(d.Symbol) || '';
         });
+    },
+    findCountryByCurrency:function(cur) {
+        if (cur === 'EUR') {
+            return "European Union";
+        } else {
+            var obj =  this.countriesRegions.find(function(c){
+                return  c.currency && c.currency.indexOf(cur) === 0  && c.base;
+            });
+            return obj ? obj.countryName : 'World';
+        }
+    },
+    getCountryPair : function(recPair) {
+        var j, me = this;
+        recPair = recPair.replace(/[=\/\W]/g, '');
+        var ar = [recPair.substr(0,3), recPair.substr(3)];
+        for(j = 0; j < ar.length; j++ ) {
+            ar[j] = me.findCountryByCurrency(ar[j]);
+
+        }
+        return ar;
     }
+
 
     /*
      http://services.dowjones.com/autocomplete/data?q=eox&it=fund,exchangetradedfund,stock,Index,Currency,Benchmark,Future,Bond&count=5&need=symbol,private-company&excludeexs=XBAH,XCNQ,XTNX,XCYS,XCAI,XSTU,XBER,XHAN,XTAE,XAMM,XKAZ,XKUW,XCAS,XMUS,XKAR,DSMD,XMIC,RTSX,XSAU,XBRA,XCOL,XADS,XDFM,XCAR,XMSTAR,XOSE&callback=jQuery18303673736904747784_1445284032529

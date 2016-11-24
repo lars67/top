@@ -392,7 +392,8 @@ Ext.define('top.view.intradaychart.lineOrder', {
       } else {
         if (!sec) {
           CONTROLLER.fix.getSecurity(base.currentTab.symbol).then (function(secs){
-            me.currentTab.exchanges = secs;
+            base.currentTab.exchanges = secs;
+            sec = base.currentTab.exchanges &&  base.currentTab.exchanges[0];
             doSend();
           })
         } else {
@@ -401,6 +402,8 @@ Ext.define('top.view.intradaychart.lineOrder', {
       }
 
       function doSend() {
+        if (sec) {
+
         me.nord = localStorage[WINDOWSMNG.wsname + 'nord'] || 0;
         me.nord++;
         localStorage[WINDOWSMNG.wsname + 'nord'] = me.nord;
@@ -427,6 +430,10 @@ Ext.define('top.view.intradaychart.lineOrder', {
         } else {
           CONTROLLER.showNotification('', 'FIX Server ' + fix.sessionName, 'Error in connection establishment', 5000)
         }
+      } else {
+          Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
+      }
+
       }
 
       function doUpdate() {

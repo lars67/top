@@ -10,6 +10,7 @@ Ext.define('top.store.YahooLookupStore', {
   model: 'top.model.YahooLookupModel',
   useGroups: false,
   useFixServer: true,
+
   proxy: {
     type: 'jsonp',
     url: 'https://query.yahooapis.com/v1/public/yql',
@@ -21,8 +22,10 @@ Ext.define('top.store.YahooLookupStore', {
     },
     reader: {
       type: 'json',
+     // yahooFilter:'SEF',
       transform: function (data) {
         var ar = [],
+            me = this,
             stocks = [];
         if (data.results.length > 0) {
           var s = data.results[0],
@@ -31,7 +34,7 @@ Ext.define('top.store.YahooLookupStore', {
             s = s.substring(i1, s.indexOf(');</body>'));
             ar = JSON.parse(s).ResultSet.Result;
             Ext.each(ar, function (r) {
-              if ('SE'.indexOf(r.type) >= 0) {
+              if ((me.yahooFilter || 'SEF').indexOf(r.type) >= 0) {
                 r.country = CONTROLLER.serverFiles.getCountry(r.symbol, r.exchDisp).replace(" ", "-");
                 r.clr = '#BBB';
                 stocks.push(r);
@@ -50,7 +53,7 @@ Ext.define('top.store.YahooLookupStore', {
           re = /\?query=(.*?)&/,
           m = re.exec(query);
       console.log('$$$load '+(records && records.length));
-      if (CONTROLLER.fix) {
+      if (CONTROLLER.fix && !this.isForex) {
         var fixSymbols = CONTROLLER.fix.findSymbol.call(CONTROLLER.fix, m[1], 10);
         var fixInfo = [];
         fixSymbols.forEach(function (sym) {
@@ -93,6 +96,10 @@ Ext.define('top.store.YahooLookupStore', {
         }
       }
     }
+  },
+  setYahooFilter : function (filter) {
+      this.isForex = filter === "C";
+      this.getProxy().getReader().yahooFilter = filter;
   }
 });
 

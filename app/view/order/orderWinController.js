@@ -131,54 +131,58 @@ Ext.define('top.view.order.orderWinController', {
         }
 
         function fillForm() {
-
-            var symbolExchanges = CONTROLLER.fix.getSecurity(me.record.Symbol);
-            if (symbolExchanges.length > 0) {
-                me.lookupReference('exchange').setStore(me.createStore(symbolExchanges));
-            } else {
-                Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
-            }
-
-            me.lookupReference('tifs_combo').setStore(me.createStore(viewModel.data.tifs));
-            var sl = Ext.getCmp('symbolABL');
-            sl.setFieldStyle({paddingRight: '10px', marginBottom: '5px'});
-            if (me.isTrade) {
-                fillFormTitle(sl, true, viewModel.data.tradeTypes);
-                /*  var ar = [].concat(Radarlite.app.getController("Main").dataHolder.currency);
-                 Ext.each(ar, function(i){
-                 i.Country =  Radarlite.app.getController("Main").dataHolder.countries.getCountryName(i.PKid).replace(" ", "-")
-                 });
-                 me.lookupReference('currency').store.loadData(ar);*/
-                var countryStore = Ext.create('Ext.data.Store', {
-                    model: 'top.model.CountriesModel',
-                    data: serverFiles.countriesRegions,
-                    sorters: 'countryName',
-                });
-                //		me.lookupReference('currency').setStore(countryStore);
-            } else {
-                if (!me.isChange) {
-                    fillFormTitle(sl, true, viewModel.data.orderTypes);
-                    me.lookupReference('orderState').setStore(me.createStore(viewModel.data.orderStates));
+            CONTROLLER.fix.getSecurity(me.record.Symbol).then(function (secs) {
+                var symbolExchanges = secs;
+                if (symbolExchanges.length > 0) {
+                    me.lookupReference('exchange').setStore(me.createStore(symbolExchanges));
+                    doFill();
                 } else {
-                    me.lookupReference('orderState').setStore(me.createStore(toLabelValue(viewModel.data.transactionStates)));
-                    fillFormTitle(sl, false, viewModel.data.orderTypes);
-                    //sl.setVisible(false);
-                    me.lookupReference('symbolName').setValue('<b>' + me.record.Symbol + '</b>&nbsp;&nbsp;&nbsp;');
+                    Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
                 }
+            });
+
+            function doFill() {
+                me.lookupReference('tifs_combo').setStore(me.createStore(viewModel.data.tifs));
+                var sl = Ext.getCmp('symbolABL');
+                sl.setFieldStyle({paddingRight: '10px', marginBottom: '5px'});
+                if (me.isTrade) {
+                    fillFormTitle(sl, true, viewModel.data.tradeTypes);
+                    /*  var ar = [].concat(Radarlite.app.getController("Main").dataHolder.currency);
+                     Ext.each(ar, function(i){
+                     i.Country =  Radarlite.app.getController("Main").dataHolder.countries.getCountryName(i.PKid).replace(" ", "-")
+                     });
+                     me.lookupReference('currency').store.loadData(ar);*/
+                    var countryStore = Ext.create('Ext.data.Store', {
+                        model: 'top.model.CountriesModel',
+                        data: serverFiles.countriesRegions,
+                        sorters: 'countryName',
+                    });
+                    //		me.lookupReference('currency').setStore(countryStore);
+                } else {
+                    if (!me.isChange) {
+                        fillFormTitle(sl, true, viewModel.data.orderTypes);
+                        me.lookupReference('orderState').setStore(me.createStore(viewModel.data.orderStates));
+                    } else {
+                        me.lookupReference('orderState').setStore(me.createStore(toLabelValue(viewModel.data.transactionStates)));
+                        fillFormTitle(sl, false, viewModel.data.orderTypes);
+                        //sl.setVisible(false);
+                        me.lookupReference('symbolName').setValue('<b>' + me.record.Symbol + '</b>&nbsp;&nbsp;&nbsp;');
+                    }
+                }
+
+                me.setVolPrice();
+                /* Radarlite.Util.loadCombo({command:'LOAD_PORTFOLIOS', params:{Client:"ALLFRIENDS"}},
+                 me.lookupReference('portfolios'), localStorage.rl_lastPortfolio);
+                 */
+
+
+                $("#ow_vol-inputEl").css("text-align", "right");
+                $("#ow_price-inputEl").css("text-align", "right");
+                $("#ow_vol-inputEl").number(true, 2);
+                $("#ow_price-inputEl").number(true, me.record && me.record.PricePrecision ? me.record.PricePrecision : 2);
+                //   $("#ow_vol-inputEl").focus();
             }
-
-            me.setVolPrice();
-            /* Radarlite.Util.loadCombo({command:'LOAD_PORTFOLIOS', params:{Client:"ALLFRIENDS"}},
-             me.lookupReference('portfolios'), localStorage.rl_lastPortfolio);
-             */
         }
-
-        $("#ow_vol-inputEl").css("text-align", "right");
-        $("#ow_price-inputEl").css("text-align", "right");
-        $("#ow_vol-inputEl").number(true, 2);
-        $("#ow_price-inputEl").number(true, me.record && me.record.PricePrecision ? me.record.PricePrecision : 2);
-        //   $("#ow_vol-inputEl").focus();
-
     },
 
     createStore: function (data) {

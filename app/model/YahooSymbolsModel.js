@@ -1,10 +1,10 @@
 Ext.define('top.model.YahooSymbolsModel', {
     extend: 'Ext.data.Model',
     fields: [
-        {name: 'Symbol', type: 'string', yahoo: 's'},
-        {name: 'Name',  type: 'string', yahoo:'n'},
+        {name: 'Symbol', type: 'string', yahoo: 's', forex:true},
+        {name: 'Name',  type: 'string', yahoo:'n',forex:true},
         {name: 'Sector', type:'string', external:true}, //additional add request
-        {name: 'StockExchange', type: 'string', yahoo:'x'},
+        {name: 'StockExchange', type: 'string', yahoo:'x',forex:true},
         {name: 'server', type: 'string', external:true},
         {name: 'LastTradeTime', type: 'string', yahoo: 't1'},
         {name: 'LastTradeDate', type: 'string', yahoo: 'd1'},
@@ -13,10 +13,10 @@ Ext.define('top.model.YahooSymbolsModel', {
         {name: 'Change', type: 'float', align:'right', yahoo: 'c1'},
         {name: 'ChangePercent', type: 'float', align:'right', yahoo: 'p2'},
         {name: 'Volume', type: 'float', align:'right', yahoo: 'v'},
-        {name: 'Bid', type: 'float', align:'right', yahoo: 'b'},
-        {name: 'Ask', type: 'float', align:'right', yahoo: 'a'},
-        {name: 'BidSize', type: 'float', align:'right', yahoo: 'b6'},
-        {name: 'AskSize', type: 'float', align:'right', yahoo: 'a5'},
+        {name: 'Bid', type: 'float', align:'right', yahoo: 'b',forex:true},
+        {name: 'Ask', type: 'float', align:'right', yahoo: 'a',forex:true},
+        {name: 'BidSize', type: 'float', align:'right', yahoo: 'b6', forex:true},
+        {name: 'AskSize', type: 'float', align:'right', yahoo: 'a5', forex:true},
         {name: 'Open', type: 'float', align:'right', yahoo: 'o'},
         {name: 'Close',type: 'float', align:'right', yahoo:'p'},
         {name: 'WeekLow', type: 'float', align:'right', yahoo:'j'},
