@@ -192,31 +192,7 @@ Ext.define('top.service.FixWSClient', {
             var fix = {}, msgType= null,
             keyvals = msg.split(SOHCHAR);
             return me.parser.parse(keyvals);//parse(msg);
-/*
-          for (var j=0; j<keyvals.length;j++) {
-                var kvpair = keyvals[j].split('=');
-                if (kvpair.length == 2 && headerFields.indexOf(kvpair[0]) >=0) {
-                    if (kvpair[0] == 35){
-                        msgType = kvpair[1];
-                    }
 
-                } else {
-                  if(eval("typeof parse_"+ msgType+" === 'function'")){
-console.log('have parser for '+msgType);
-                  }
-                    if (msgType == 'y') {
-                        keyvals.splice(0,j);
-                        parse_y(fix, keyvals);
-                        break;
-                    } else if (msgType == 'W'){
-                      keyvals.splice(0,j);
-                      parse_W(fix, keyvals);
-                      break;
-                    }
-                }
-                fix[kvpair[0]] = kvpair[1];
-            }
-            return fix;*/
         }
 
         function onMessage(data) {

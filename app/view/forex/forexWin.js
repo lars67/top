@@ -72,6 +72,12 @@ Ext.define("top.view.forex.ForexWin", {
   items: [{
     xtype: 'dataview',
     reference: 'tradetile',
+   /*plugins : [
+      Ext.create('Ext.ux.DataView.Animated', {
+        duration  : 1500,
+        idPropery: 'Symbol'
+      })
+    ],*/
     tpl: [
       '<tpl for=".">',
       '<div class="tt-item"> \
@@ -147,7 +153,7 @@ Ext.define("top.view.forex.ForexWin", {
     var me = this;
     this.isOneSymbol = false;
     this.fixSymbols = [];
-    this.symbols = "EURUSD=X+GBPUSD=X+USDJPY=X+EURJPY=X+EURGBP=X+USDCAD=X+EURRUB=X";
+    this.symbols = "EUR=X+GBPUSD=X+USDJPY=X+EURJPY=X+EURGBP=X+USDCAD=X+EURRUB=X";
     this.mixins.basewindow.setWinConfig({
       width:600,
       height:500,

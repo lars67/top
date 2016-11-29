@@ -50,10 +50,6 @@ Ext.define('top.tools.DataSource', {
         this.setFixSymbols(fixSymbols);
         this.lastSymbols = symbols;
         this.lastFixSymbolsLength = fixSymbols.length;
-
-
-
-
         //if(this.stopped ) {
 
             if (symbolsChanged) {
@@ -77,6 +73,45 @@ Ext.define('top.tools.DataSource', {
 
     },
 
+    spliceUrl:function(key, newUrl) {
+        var ind,
+            me = this,
+            ar = me.getUrl().split('+');
+        if(me.timer>0){
+            clearTimeout(me.timer);
+            me.timer = 0;
+        }
+        var ind = me.keyMap[key];
+        me.data.splice(ind, 1);
+        delete me.keyMap[key];
+        Ext.iterate(me.keyMap, function(k) {
+            if (me.keyMap[k] > ind) {
+                me.keyMap[k] = me.keyMap[k] - 1;
+            }
+        })
+        me.setUrl(newUrl);
+        if (!me.processing){
+            me.processNext()
+        } else{
+            me.skipRequestData = true;
+        }
+    },
+    appendUrl:function(key, newUrl) {
+        var ind,
+            me = this;
+        if(me.timer>0){
+            clearTimeout(me.timer);
+            me.timer = 0;
+        }
+     //   me.data.push({Symbol:key});
+       // me.keyMap[key] = me.data.length - 1;
+            me.setUrl(newUrl);
+        if (!me.processing){
+            me.processNext()
+        } else{
+            me.skipRequestData = true;
+        }
+    },
 
     processFix: function() {
         var me = this, fixRecs = [], fixSymbols = me.getFixSymbols();
@@ -179,14 +214,18 @@ Ext.define('top.tools.DataSource', {
                         } else {
                             me.needResumeYahoo = false;
                              console.log('me.needResumeYahoo = false');
-                            Ext.each(newData, function (r, index) {
-                                me.keyMap[r[keyIndex]] = index;
-                                me.data.push(r);//contain store objects really
-                            });
-                            if (me.processCallback && !me.stopped) {
-                                if (me.processCallback(me.data, false, true)) {
-                                    next();
+                            if (!me.skipRequestData){
+                                Ext.each(newData, function (r, index) {
+                                    me.keyMap[r[keyIndex]] = index;
+                                    me.data.push(r);//contain store objects really
+                                });
+                                if (me.processCallback && !me.stopped) {
+                                    if (me.processCallback(me.data, false, true)) {
+                                        next();
+                                    }
                                 }
+                            } else {
+                                me.skipRequestData = false;
                             }
 
                         }

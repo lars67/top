@@ -230,8 +230,8 @@ Ext.define('top.view.main.MainController', {
                             Ext.defer( function() {
                                 WINDOWSMNG.createWindow('top.view.forex.ForexOneWin',
                                     {record:dd.dragData.draggedRecord, config: {x: dd.lastPageX,
-                                         y:dd.lastPageY-32, width: dd.dragData.sourceEl.clientWidth+20,
-                                        height :dd.dragData.sourceEl.clientHeight+22 }});
+                                         y:dd.lastPageY-32, width: dd.dragData.sourceEl.clientWidth,
+                                        height :dd.dragData.sourceEl.clientHeight+12 }});
                             }, 10);
                             return true;
                         }

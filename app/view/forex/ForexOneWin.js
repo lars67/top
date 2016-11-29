@@ -8,7 +8,7 @@ Ext.define("top.view.forex.ForexOneWin", {
     basewindow : 'top.mixins.BaseWindow'
   },
   requires: ['top.view.forex.ForexWinController', 'top.view.forex.ForexWinModel'],
-  autoScroll: true,
+  autoScroll: false,
 
   items: [{
     xtype: 'dataview',

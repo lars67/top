@@ -419,16 +419,20 @@ Ext.define('top.service.fix.Controller', {
             msgType = _.find(keyvals, function (pair) {
               return pair.split('=').shift() == 35
             });
-        msgType = msgType.split("=").pop();
+        msgType = msgType.split('=').pop();
         var mesRule = _.find(me.fixMessages, function (m) {
           return m._msgtype == msgType;
         });
         var topItem = currentItem = {_num: k, field: {35:msgType}, type: '', fix: mesRule, parent: null};
 
+        var kvpair = [], kvpairIndex;
         for (var kv in Object.keys(keyvals)) {
 
-          var kvpair = keyvals[kv].split('=');
-          if (kvpair.length === 2) {
+          kvpairIndex =  keyvals[kv].indexOf('=');
+          if (kvpairIndex > 0) {
+            kvpair[0] = keyvals[kv].substring(0, kvpairIndex);
+            kvpair[1] = keyvals[kv].substring(kvpairIndex + 1);
+
             var k = parseInt(kvpair[0], 10);
             if (findField(me.header, k) || findField(me.trailer, k)) {
               topItem.field[k] = kvpair[1];
