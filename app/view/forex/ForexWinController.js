@@ -13,9 +13,13 @@ Ext.define('top.view.forex.ForexWinController', {
       }
       return s;
     }
+    var s = [];
+    me.tradeTiles.getStore().each (function(m) {
+      s.push(m.data.Symbol)
+    })
     return this.view.getSnapshot(
         {
-            symbols :  clearFirstPlus(me.view.symbols),
+            symbols : s.join('+'),
             fixSymbols : me.view.fixSymbols || [],
             delay :   me.view.delay
         });
@@ -105,12 +109,21 @@ Ext.define('top.view.forex.ForexWinController', {
       }
 
     }
-    var b = ""+obj.Bid, a = ""+obj.Ask;
-    if (b && a ) {
-      var  precLen = Math.max(b.split('.').pop().length,a.split('.').pop().length);
-      devide(b, 'Bid', obj,  precLen);
-      devide(a, 'Ask', obj,  precLen);
+    var b = obj.Bid, a = obj.Ask;
+    if (b !== undefined && a !== undefined) {
+      var precLen = Math.max(b.split('.').pop().length, a.split('.').pop().length);
+      devide(b, 'Bid', obj, precLen);
+      devide(a, 'Ask', obj, precLen);
       obj.Spread = (parseInt(obj.AskCenter) - parseInt(obj.BidCenter)) || 0;
+    }else {
+        obj.Spread = '';
+        setColor = false;
+        obj.BidLeft = '';
+        obj.BidCenter = '';
+        obj.BidRight = '';
+        obj.AskLeft = '';
+        obj.AskCenter = '';
+        obj.AskRight = '';
     }
     obj.LeftColor = setColor ?   (obj.delta_Bid > 0 ? 'green': 'red') :'gray';
     obj.RightColor = setColor ?   (obj.delta_Ask > 0 ? 'green': 'red') :'gray';
@@ -165,7 +178,7 @@ Ext.define('top.view.forex.ForexWinController', {
             if(fix && fix.connected) {
               blinking(eventOwner);
               fix.send(msg);
-            
+
             } else {
               CONTROLLER.showNotification('', 'FIX Server ' + fix.sessionName, 'Error in connection establishment', 5000)
             }
@@ -373,6 +386,9 @@ Ext.define('top.view.forex.ForexWinController', {
                 sourceEl: sourceEl,
                 repairXY: Ext.fly(sourceEl).getXY(),
                 draggedRecord: v.getRecord(sourceEl).data,
+                clientWidth: sourceEl.clientWidth,
+                clientHeight: sourceEl.clientHeight,
+                dragIndex : me.tradeTiles.store.indexOf(v.getRecord(sourceEl))
               }
               return dddata;
             }
@@ -388,12 +404,15 @@ Ext.define('top.view.forex.ForexWinController', {
             var sourceEl = e.getTarget(v.itemSelector, 10);
             return sourceEl;
           },
-          notifyOut: function () {
+          notifyOut: function (dd) {
             if (me.droppedItem) {
               me.tradeTiles.store.removeAt(me.droppedItemIndex);
               me.droppedItem = null;
               me.droppedItemIndex = -1;
               console.log('nodeOut');
+              me.populateTradeValues(dd.dragData.draggedRecord, true);
+              me.refreshRecord(me.tradeTiles.store.insert(dd.dragData.dragIndex, dd.dragData.draggedRecord)[0]);
+
             }
           },
           onNodeOver: function (target, dd, e, data) {
@@ -404,7 +423,10 @@ Ext.define('top.view.forex.ForexWinController', {
                 if (me.droppedItem) {
                   me.tradeTiles.store.removeAt(me.droppedItemIndex);
                   me.droppedItem = null;
+                } else {
+                  me.tradeTiles.store.removeAt(dd.dragData.dragIndex);
                 }
+
                 me.droppedItem = {Name: 'Drop', Symbol: '', placeHolder: true};
                 me.droppedItemIndex = ind;
                 var rec = me.tradeTiles.store.insert(ind, me.droppedItem);
@@ -421,7 +443,7 @@ Ext.define('top.view.forex.ForexWinController', {
             // Ext.Msg.alert('Drop gesture', 'Dropped Record id ' + data.draggedRecord.id +
             //    ' on Record id ' + r.id);
             var recOver = me.tradeTiles.getRecord(target);
-            if (recOver && recOver.data.Symbol != dd.dragData.draggedRecord.Symbol) {
+          //  if (recOver && recOver.data.Symbol != dd.dragData.draggedRecord.Symbol) {
               var indOld = me.tradeTiles.store.indexOf(dd.dragData.draggedRecord);
               if (me.droppedItemIndex >= 0 && indOld != me.droppedItemIndex) {
                 if (me.droppedItem) {
@@ -430,18 +452,16 @@ Ext.define('top.view.forex.ForexWinController', {
                 }
                 var rec = me.tradeTiles.store.insert(me.droppedItemIndex, dd.dragData.draggedRecord);
                 Ext.fly(me.tradeTiles.getNode(rec[0])).setWidth(me.curWidth);
+                me.populateTradeValues(rec[0].data, true);
                 me.refreshRecord(rec[0]);
-                //indOld = me.tradeTiles.store.indexOf(dd.dragData.draggedRecord);
-               // me.tradeTiles.store.removeAt(indOld);
-
               }
               return true;
-            } else {
+            /*} else {
               if (me.droppedItem) {
                 me.tradeTiles.store.removeAt(me.droppedItemIndex);
                 me.droppedItem = null;
               }
-            }
+            }*/
           }
         })
       }, 1500);
@@ -589,7 +609,7 @@ Ext.define('top.view.forex.ForexWinController', {
                 row.CountryName1 = countries[0].replace(" ", "-");
                 row.CountryName2 = countries[1].replace(" ", "-");
                 if (!me.blockChanges) {
-                  me.populateTradeValues(row);
+                  me.populateTradeValues(row, true);
                   if (me.view.isOneSymbol) {
                     me.view.up('window').setTitle(row.Name);
                   }
@@ -598,11 +618,11 @@ Ext.define('top.view.forex.ForexWinController', {
                     rec.set(row);
                     me.refreshRecord(rec);
                   } else if (row.Symbol!= me.lastDeletedSymbol){
-                    gridStore.add(row);
+                   gridStore.add(row);
                   }
                 }
               })
-         //     appendSector(changes);
+              me.setSizes(me.tradeTiles,me.curWidth);
             } else {
               Ext.each(changes, function (rowChange, ind) {
                 var rowChanges = rowChange.data,   //rowChange : {data: [buy, new,old], row: EURUSD}
@@ -723,20 +743,23 @@ Ext.define('top.view.forex.ForexWinController', {
         } else  if (("+" + symbols).indexOf(symbol) < 0) {
           symbols += "+" + symbol;
           this.view.symbols = symbols;
-          this.blockChanges = true;
+         // this.blockChanges = true;
           var countries = CONTROLLER.serverFiles.getCountryPair(record.data.name);
-          tileStore.add({Symbol:symbol,
+          var rec = {Symbol:symbol,
             Name: record.data.name,
             CountryName1: countries[0].replace(" ", "-"),
             CountryName2: countries[1].replace(" ", "-")
-          });
-
+          };
+          var added = tileStore.add(rec);
+          Ext.fly(me.tradeTiles.getNode(added[0])).setWidth(me.curWidth);
+          me.populateTradeValues(added[0].data, true);
+          me.refreshRecord(added[0]);
           //this.setUrl();
           //this.setSizes(this.tradeTiles, this.tradeTiles.getWidth());*/
           me.ds.appendUrl(symbol,
               "select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s=" + encodeURI(me.view.symbols) + "&f="+me.yahooDataReq+"&e=.csv'");
 
-          this.blockChanges = false;
+          //this.blockChanges = false;
         } else {
           var rec = tileStore.findRecord("Symbol", symbol, false, false, true);
           if (rec) {//&& index < store.pageSize ){//&& index >= index1 && index < index2) {
