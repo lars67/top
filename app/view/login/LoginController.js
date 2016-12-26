@@ -75,7 +75,11 @@ Ext.define('top.view.login.LoginController', {
 			loginForm.unmask();
 		}
 
+	},
 
+	onSignInClick: function() {
+		this.hideForm()
+		CONTROLLER.showView('top.view.login.SignIn');
 
 	}
 

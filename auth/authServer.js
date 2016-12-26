@@ -1,17 +1,41 @@
 'use strict';
 
-var express = require('express');
-var expressJwt = require('express-jwt');
-var jwt = require('jsonwebtoken');
-var bodyParser = require('body-parser');
+const express = require('express');
+const expressJwt = require('express-jwt');
+const fs = require('fs')
+const https = require('https');
+const jwt = require('jsonwebtoken');
+const bodyParser = require('body-parser');
+const nodemailer = require('nodemailer');
+const uid = require('uid');
+const low = require('lowdb');
+const config = require('./config.json');
+const emailConfig = config.email;
+const db = low('db.json');
+db.defaults({ signin: [], users:[] }).value();
 
-const port = 5033;
-const appUrls = ['http://5.9.55.75:5555', 'http://localhost:5555', 'http://top:8088', , 'http://optop:8088'];
+const port = config.port;
+const portSSL = config.portSSL;
+
+const appUrls = config.allowedUrls;
 const secret = 'TOP1234567890-S3cr3t';
 
-var users = require('./users.json');
+const app = express();
+app.set('view engine', 'ejs');
+const now =  Date.now();
+const max_time_save = 3 * 24 *3600000;
+const actualSign = db.get('signin')
+        .cloneDeep()
+        .value().
+        filter( (s) => {
+      s.date && now - s.date < max_time_save;
+});
+db.set('signin', actualSign).value();
 
-var app = express();
+app.get('/' , function (req, res) {
+  res.send('TOP Auth Server');
+});
+
 app.use(function (req, res, next) {
   console.log('=%j',req);
   next();
@@ -34,48 +58,132 @@ app.use(function (req, res, next) {
   next();
 });
 
-app.get('/' , function (req, res) {
-  res.send('TOP Auth Server');
+
+app.post('/logined' , (req, res) => {
+  const q = jwt.decode(req.body.token, secret);
+if (q && q.user && q.password) {
+  const token = jwt.sign({user:q.user, password:q.password}, secret, {expiresIn: '3d'});
+  res.json({
+    result: 'ok',
+    user : q.user,
+    token: token
+  });
+} else {
+  res.status(401).body('User or password not valid');
+}
 });
 
-app.post('/logined' , function (req, res) {
-  var q = jwt.decode(req.body.token, secret);
-  if (q && q.user && q.password) {
-    var token = jwt.sign({user:q.user, password:q.password}, secret, {expiresIn: '3d'});
-    res.json({
-      result: 'ok',
-      user : q.user,
-      token: token
-    });
-  } else {
-    res.status(401).body('User or password not valid');
-  }
+app.post('/authenticate', (req, res) => {
+  const username = req.body.u;
+const password = req.body.p;
+console.log(username+' '+password);
+const users = db.get('users').value();
+const userObj = users.find( (u) =>  u.login === username && u.password ===  password)
+if (userObj){
+  const token = jwt.sign({user:username, password:password}, secret, {expiresIn: '3d'});
+  res.json({
+    result: 'ok',
+    token: token
+  });
+} else {
+  res.status(401).body('User or password not valid');
+}
 });
 
-app.post('/authenticate', function (req, res) {
-  var username = req.body.u;
-  var password = req.body.p;
-  console.log(username+' '+password);
-
-  if ( users[username] &&  users[username]  ===  password){
-    // generate the jwt token with our user info
-    var token = jwt.sign({user:username, password:password}, secret, {expiresIn: '3d'});
-    res.json({
-      result: 'ok',
-      token: token
-    });
-  } else {
-    res.status(401).body('User or password not valid');
-  }
-
-
+app.post('/signin', (req, res) => {
+  const obj = req.body;
+try {
+  obj.uid = uid(20);
+  obj.date = Date.now();
+  const userObj = db.get('users')
+      .find({ login: obj.login})
+      .value();
+  if (userObj) {
+    res.json({error:`User with login '${obj.login}' already exists`});
+} else {
+  db.get('signin').push(obj).value();
+  console.log('/signin %j', obj);
+  sendEmail(res, obj, function(rez) {
+    res.json(rez);
+  });
+}
+} catch(err) {
+  res.json({err:err});
+}
 });
 
+app.get('/confirm', (req, res) => {
+  const uid = req.query.uid;
+console.log('uid='+uid);
+const signObj = db.get('signin')
+    .find({ uid: uid})
+    .value();
+if (signObj) {
+  console.log('signObj=%j', signObj);
+  db.get('signin').remove(signObj).value();
+  delete signObj.uid;
+  db.get('users').push(signObj).value();
+  res.render('confirmation', {
+    title: 'Registration successful!',
+    description: 'Thanks for signing up with TOP!'
+  })
+} else {
+  res.render('confirmation', {
+    title: 'Registration not successful!',
+    description: ''
+  })
+}
+});
 
 
 app.listen(port, function() {
   console.log('Express server listening on port '+ port);
 });
 
+/*
+ https.createServer({
+ key: fs.readFileSync('key.pem'),
+ cert: fs.readFileSync('cert.pem')
+ }, app).listen(portSSL,function() {
+ console.log('Express server listening on port '+ portSSL);
+ });
+ */
 
 
+function sendEmail(res, user, callback) {
+  const transporter = nodemailer.createTransport({
+    host: emailConfig.smtp.host,
+    port: emailConfig.smtp.port,
+    auth: {
+      user: emailConfig.from,
+      pass: emailConfig.smtp.pwd
+    },
+    ignoreTLS: true,
+    logger: false
+  });
+
+// setup e-mail data with unicode symbols
+  const fullUrl =  `${config.host}/confirm?uid=${user.uid}`;
+  res.render('confirm.ejs',{user:user, fullUrl:fullUrl}, (err, html) => {
+    if (err){
+    console.log(err);
+  } else {
+    const mailOptions = {
+      from: emailConfig.from,
+      to: user.email,
+      subject: emailConfig.subject, // Subject line
+      html: html,
+    };
+    transporter.sendMail(mailOptions, function(error, info){
+      const rez = {};
+      if (error) {
+        rez.error = error.response;
+      }
+      callback(rez);
+      console.log('Message sent.');
+    });
+  }
+});
+
+
+}

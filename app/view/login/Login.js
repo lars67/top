@@ -5,6 +5,8 @@ Ext.define("top.view.login.Login",{
 		'Ext.layout.container.Center',
 		'top.view.login.LoginController',
 		'top.view.login.LoginModel',
+		'top.view.login.Confirm',
+		'top.view.login.SignIn',
 		'Ext.form.Panel',
 		'Ext.button.Button',
 		'Ext.form.field.Text'
@@ -65,6 +67,14 @@ Ext.define("top.view.login.Login",{
 				listeners: {
 					click: 'onLoginClick'
 				}
+			},
+			'or',
+			{ text:'Register',
+				listeners: {
+					click: 'onSignInClick'
+				},
+
+				style:'background-color:#888'
 			}
 		]
 	}],

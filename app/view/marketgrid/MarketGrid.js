@@ -41,8 +41,6 @@ Ext.define('top.view.marketgrid.MarketGrid', {
     items: [
 
         {
-
-
             //flex:1,
             titleCollapse: true,
             xtype: 'grid',
