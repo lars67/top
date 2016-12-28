@@ -1,6 +1,3 @@
-/**
- * Created by Victor on 12.07.2015.
- */
 Ext.define('top.view.historychart.HistoryChartController', {
     extend: 'Ext.app.ViewController',
     alias: 'controller.historychart',
@@ -19,6 +16,8 @@ Ext.define('top.view.historychart.HistoryChartController', {
         var me = this;
         me.historicalService = Ext.create('top.service.Historical');
         me.mixins.tabhelper.init(me);
+        me.newsSymbolLoader = null;
+
 
         me.tryAddChart();
         Ext.defer(function(){
@@ -26,8 +25,10 @@ Ext.define('top.view.historychart.HistoryChartController', {
             me.view.up('window').on('activate', me.onWindowActivate, me);
         }, 1000);
         if (me.view.isWindowed) {
-            WINDOWSMNG.on('marketgrid_row_change', this.marketgridRowChange, this);
+            WINDOWSMNG.on('marketgrid_row_change', me.marketgridRowChange, me);
+            WINDOWSMNG.on('showNewsInChart_changed', me.showNewsInChartChanged, me);
         }
+
     },
 
 
@@ -114,11 +115,10 @@ Ext.define('top.view.historychart.HistoryChartController', {
     clear:function() {
             this.storeTab();
             this.view.symbol = "";
+            this.clearFlags();
           //  this.ds.stop();
          //   this.getView().down('grid').store.loadData([])
             this.cleared = true;
-
-
     },
 
 
@@ -155,7 +155,11 @@ Ext.define('top.view.historychart.HistoryChartController', {
                     var volumes = [];
                     for (var j = 0; j < data.length; j++)
                         volumes.push([data[j][0], data[j][5]]);
-                    me.chart.series[1].setData(volumes);
+                    me.chart.get('chartVolume').setData(volumes);
+                }
+                if (SETTINGS.historyChart.showNewsInChart) {
+                    me.initNewsService();
+                    me.processRecordSymbolNews(true);
                 }
 
             } else if (!me.isStopped){
@@ -246,7 +250,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
                 },
                 id:'chartTop'
             },
-          /*  {
+               {
                 type:'flags',
                 data:[],
                 id:"flagNews",
@@ -258,10 +262,10 @@ Ext.define('top.view.historychart.HistoryChartController', {
                 },
                 title:'N',
                 events:{
-              //      click:clickHandlerBinded
+                   click:me.clickChartFlag.bind(me)
                 },
                 showInLegend: false
-            },
+            }/*,
             {
                 type: 'flags',
                 data: [],
@@ -360,7 +364,22 @@ Ext.define('top.view.historychart.HistoryChartController', {
                 series :{
                     id:'navigatorSeries'
                 }
+            },
+            tooltip:{
+                enabled: true,
+                formatter: function(t) {
+                        if(this.point) {
+                            if (typeof this.point.link){
+                                return this.point.text;
+                            }
+
+                        } else {
+                            return false;
+                        }
+
+                }
             }
+
         });
 
         me.setChartSize(me.chart, me.sizes[0], me.sizes[1]);
@@ -395,6 +414,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
         this.view.up('window').un('activate', this.onWindowActivate);
         if (this.view.isWindowed) {
             WINDOWSMNG.un('marketgrid_row_change', this.marketgridRowChange, this);
+            WINDOWSMNG.un('showNewsInChart_changed', this.showNewsInChartChanged, this);
         }
      /*   if (this.winManager && this.lineOrderChange) {
             this.winManager.un('lineorder_change', this.lineOrderChange, this);
@@ -481,5 +501,107 @@ Ext.define('top.view.historychart.HistoryChartController', {
                 this.chart.series[1].setData([]);
         }
 
-    }
+    },
+
+    ///news
+
+    initNewsService:function() {
+        if (!this.newsSymbolLoader) {
+            this.newsService =  Ext.create('top.service.News', {actualProviders: []});
+            this.newsSymbolLoader = this.newsService.initLoaderSymbolNews();
+        }
+    },
+
+    closeNewsService:function() {
+        if (this.newsSymbolLoader) {
+            this.newsSymbolLoader.stop();
+            this.newsService.stop();
+            this.clearFlags(true);
+        }
+    },
+
+    showNewsInChartChanged: function(newValue) {
+        var me =this;
+        if (newValue) {
+            me.initNewsService();
+            me.processRecordSymbolNews(true);
+        } else {
+            me.closeNewsService();
+        }
+    },
+
+    processRecordSymbolNews : function(reset) {
+        var me = this;
+        if (me.currentTab && me.currentTab.symbol) {
+            if (reset || me.lastSymbol != me.currentTab.symbol){
+                console.log(WINDOWSMNG.getTime()+ ' processRecordSymbolNews');
+                me.lastSymbol = me.currentTab.symbol;
+                me.newsSymbolLoader.loadSymbolNews(me.lastSymbol, function(data, symbol) {
+                    if (data.length > 0 && me.lastSymbol == symbol) {
+                        me.newsProcess(symbol,data);
+                    }
+                });
+            }
+        }
+    },
+
+    clearFlags: function(onlyNews){
+        var me = this;
+        if (me.chart) {
+            if (me.chart.get("flagNews")) {
+                me.chart.get("flagNews").setData([]);
+            }
+            /*if (!onlyNews) {
+                if (me.chart.get("flagDividends")) {
+                    me.chart.get("flagDividends").setData([]);
+                }
+            }*/
+        }
+    },
+
+    newsProcess:function (symbol,data, append){
+        var me = this;
+        console.log(WINDOWSMNG.getTime()+ ' $$$$$$history newsProcess symbol'+me.currentTab.symbol+' news  %j', data);
+
+        if (!SETTINGS.historyChart.showNewsInChart || !me.chart){
+            me.flagSymbol = '';
+            me.clearFlags();
+            return;
+        }
+        if ( symbol === me.currentTab.symbol) {
+            var flagNews = me.chart.get("flagNews");
+            oldFlagSymbol = me.flagSymbol;
+            if(flagNews) {
+                console.log(WINDOWSMNG.getTime()+' history show news '+symbol+' oldFlagSymbol='+oldFlagSymbol+' len='+flagNews.data.length);
+                if (oldFlagSymbol != symbol){
+                    me.flagSymbol = symbol;
+                    me.clearFlags();
+                }else	{}
+                if (flagNews.data.length === data.length){
+                    return;
+                }
+            }
+            var step = data.length> 50 ? Math.ceil(data.length/50) : 1
+            canDrawDirect = data.length/step<10;
+            for (var j = 0; j < data.length; j+=step) {
+                data[j].date = new Date(data[j].date);
+                flagNews.addPoint({x:data[j].date.getTime(),
+                    link:data[j].link,
+                    text:data[j].title
+                },canDrawDirect);
+            }
+            if (!canDrawDirect){
+                flagNews.update();
+            }
+        }
+
+    },
+    clickChartFlag:function (event) {
+        console.log('click %j ',event);
+        this.flagClick(event.point.link);
+    },
+    flagClick:function (link) {
+        window.open(link, '_blank');
+    },
+
 });

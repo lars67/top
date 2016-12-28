@@ -1,6 +1,3 @@
-/**
- * Created by Victor on 19.08.2015.
- */
 Ext.define('top.view.settings.MarketGridTab', {
 extend: 'Ext.panel.Panel',
     alias: 'widget.settingsmarketgrid',

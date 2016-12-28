@@ -24,6 +24,7 @@ Ext.define('top.view.settings.Settings', {
                 Ext.create('top.view.settings.FixServersTab', {title: STRINGS.get('fixServers')}),
                 Ext.create('top.view.settings.TransactionsTab', {title: STRINGS.get('transaction')}),
                 Ext.create('top.view.settings.OptionTab', {title: STRINGS.get('optionSettings')}),
+                Ext.create('top.view.settings.ChartTab', {title: STRINGS.get('chart')}),
             ];
 
             this.mixins.basewindow.setWinConfig({

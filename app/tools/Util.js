@@ -49,7 +49,7 @@ Ext.define('top.tools.Util', {
                return '';
            }
             var ar= s.split('-'),
-                d = new Date(ar[0], ar[1], ar[2]);
+                d = new Date(ar[0], ar[1] - 1, ar[2]);
             return d.getTime();
         },
         toLen:function(s, len, append){

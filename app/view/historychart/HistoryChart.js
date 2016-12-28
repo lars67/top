@@ -1,6 +1,3 @@
-/**
- * Created by Victor on 12.07.2015.
- */
 Ext.define('top.view.historychart.HistoryChart', {
     extend: 'Ext.panel.Panel',
     mixins: {
@@ -11,21 +8,14 @@ Ext.define('top.view.historychart.HistoryChart', {
         'top.view.historychart.HistoryChartController',
         'top.view.historychart.HistoryChartModel'
     ],
-
-
-
     viewModel: {
         type: 'historychart'
     },
-
     controller: 'historychart',
-
     showToolbar:true,
     canChangeChartType: true,
     canAddTabs:true,
     isWindowed:true,
-
-
     listeners : {
         resize: 'resizeHandler'
     },
@@ -47,8 +37,6 @@ Ext.define('top.view.historychart.HistoryChart', {
             layoutable:true,
             showLoading:true,
             needSnapshot:true
-
-
         });
 
         me.chartContainerName='history-chart-container-' +  Ext.id();
@@ -188,8 +176,6 @@ Ext.define('top.view.historychart.HistoryChart', {
                         me.controller.setDynamic(btn.pressed);
                     }
                 }
-
-
             ]
 
             }

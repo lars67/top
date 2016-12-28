@@ -15,7 +15,8 @@ Ext.define('top.view.news.NewsController', {
         var me = this;
         me.startWidth = 300;
         me.setNewsRules();
-        me.newsService = Ext.create('top.service.News', {actualProviders: me.view.actualProviders});
+        me.newsService =  Ext.create('top.service.News', {actualProviders: me.view.actualProviders});
+        me.newsSymbolLoader = me.newsService.initLoaderSymbolNews();
         me.dynamic = !!me.view.dynamic;
         me.lookupReference('btnDynamic').setPressed(!!me.dynamic);
         if (me.view.isWindowed) {
@@ -532,7 +533,7 @@ Ext.define('top.view.news.NewsController', {
         });
         if (me.view.symbol) {
             console.log('me.view.symbol = ' + me.view.symbol);
-            me.newsService.loadSymbolNews(me.view.symbol, me.symbolNewsHandler, me)
+            me.newsSymbolLoader.loadSymbolNews(me.view.symbol, me.symbolNewsHandler, me)
             me.lookupReference('lookupSymbol').setValue(me.view.symbol);
             Ext.defer(function(){
                 me.lookupReference('lookupSymbol').focus();
@@ -569,7 +570,7 @@ Ext.define('top.view.news.NewsController', {
             var me = this;
             me.view.symbol = symbol;
             me.view.gridSymbolNews.store.removeAll();
-            me.newsService.loadSymbolNews(me.view.symbol, me.symbolNewsHandler, me)
+            me.newsSymbolLoader.loadSymbolNews(me.view.symbol, me.symbolNewsHandler, me)
             me.lookupReference('lookupSymbol').setValue(me.view.symbol);
     },
 
@@ -617,6 +618,7 @@ Ext.define('top.view.news.NewsController', {
             w.un('activate', me.onWindowActivate);
         }
         me.newsService.stop();
+        me.newsSymbolLoader.stop();
         if (me.view.isWindowed) {
             WINDOWSMNG.un('marketgrid_row_change', me.marketgridRowChange, me);
         }

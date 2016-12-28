@@ -10,7 +10,8 @@ Ext.define('top.service.News', {
     providersInited : false,
     isStopped : false,
     afterProvidersInitedFunctions: [],
-    symbolNews:[],
+    //symbolNews:[],
+    symbolLoaders: [],
     history: [],
     paused: false,
     constructor:function (config) {
@@ -352,77 +353,99 @@ Ext.define('top.service.News', {
 
     },
 
-    loadSymbolNews: function(symbol, callback, scope) {
+    processingSymbolNews: function(mailScope){
         var me = this;
-        console.log('loadSymbolNews symbol='+symbol);
-        if (me.processSymbolTimerId) {
-            clearTimeout(me.processSymbolTimerId)
-        }
-        me.currentSymbol = symbol;
-        me.symbolNews = [];
-        DB.db.symbolnews.get(symbol).
-            then(function (news) {
-                console.log ('!!!');
-                me.symbolNews = news ? (news.value || []) : [];
-                if (me.symbolNews.length > 15){
-                     me.symbolNews.sort(function (a, b) {
-                        return a.date.getTime() - b.date.getTime();
-                    });
-                    me.symbolNews.splice(10, me.symbolNews.length-10);
-                 };
-                callback.call(scope, me.symbolNews, me.currentSymbol);
-                processSymbolNews();
+        this.symbolNews = [],
 
-            })['catch'](function(err) {
-                console.log (err);
-                processSymbolNews();
-            } );
-
-        function loadNews(callback){
-            me.loadYQLNews('http://finance.yahoo.com/rss/headline?s='+me.currentSymbol, function(data, reqUrl) {
-                var newArticles =[];
-                Ext.each(data, function(article,i){
-                    var n = _.find( me.symbolNews,function(a){
-                        return a.link ==  article.link;
-                    });
-                    if(!n){
-                        article.date = new Date(article.pubDate);//new Date(dataj.pubDate);
-                        article.provider = 'YAHOO';
-                        //dataj.country = p.CountryName;
-                        article.readed = false;
-
-                        newArticles.push(article);
-                    }
-                });
-                callback(newArticles);
-            });
-        }
-
-        function processSymbolNews() {
-            if (!me.isStopped) {
-                loadNews(function (newArticles) {
-                    me.processSymbolTimerId = 0;
-                    if (newArticles.length > 0) {
-                        me.symbolNews.push.apply(me.symbolNews, newArticles);
-
-                        callback.call(scope, newArticles, me.currentSymbol);
-                       /* if (me.symbolNews.length > 15){
-                            me.symbolNews.sort(function (a, b) {
-                                return a.date.getTime() - b.date.getTime();
-                            });
-                            me.symbolNews.splice(10, me.symbolNews.length-10);
-                        }*/
-                        DB.db.symbolnews.put({symbol:me.currentSymbol, value:me.symbolNews})['catch'](function (err) {
-                            console.log(err);
-
-                        });
-                    }
-                    me.processSymbolTimerId = Ext.defer(function () {
-                        processSymbolNews();
-                    }, 30000);
-                });
+        this.stop = function() {
+            if (me.processSymbolTimerId) {
+                clearTimeout(me.processSymbolTimerId)
+                me.processSymbolTimerId = 0;
             }
         }
+
+        this.loadSymbolNews = function(symbol, callback, scope) {
+            console.log('loadSymbolNews symbol='+symbol);
+            if (me.processSymbolTimerId) {
+                clearTimeout(me.processSymbolTimerId)
+            }
+            me.currentSymbol = symbol;
+            me.symbolNews = [];
+            DB.db.symbolnews.get(symbol).
+                then(function (news) {
+                    console.log('!!!');
+                    me.symbolNews = news ? (news.value || []) : [];
+                    if (me.symbolNews.length > 15) {
+                        me.symbolNews.sort(function (a, b) {
+                            return a.date.getTime() - b.date.getTime();
+                        });
+                        me.symbolNews.splice(10, me.symbolNews.length - 10);
+                    }
+                    ;
+                    callback.call(scope, me.symbolNews, me.currentSymbol);
+                    processSymbolNews();
+
+                })['catch'](function (err) {
+                console.log(err);
+                processSymbolNews();
+            });
+
+            function loadNews(callback) {
+                mailScope.loadYQLNews('http://finance.yahoo.com/rss/headline?s=' + me.currentSymbol, function (data, reqUrl) {
+                    var newArticles = [];
+                    Ext.each(data, function (article, i) {
+                        var n = _.find(me.symbolNews, function (a) {
+                            return a.link == article.link;
+                        });
+                        if (!n) {
+                            article.date = new Date(article.pubDate);//new Date(dataj.pubDate);
+                            article.provider = 'YAHOO';
+                            //dataj.country = p.CountryName;
+                            article.readed = false;
+
+                            newArticles.push(article);
+                        }
+                    });
+                    callback(newArticles);
+                });
+            }
+
+            function processSymbolNews() {
+                if (!me.isStopped) {
+                    loadNews(function (newArticles) {
+                        me.processSymbolTimerId = 0;
+                        if (newArticles.length > 0) {
+                            me.symbolNews.push.apply(me.symbolNews, newArticles);
+
+                            callback.call(scope, newArticles, me.currentSymbol);
+                            /* if (me.symbolNews.length > 15){
+                             me.symbolNews.sort(function (a, b) {
+                             return a.date.getTime() - b.date.getTime();
+                             });
+                             me.symbolNews.splice(10, me.symbolNews.length-10);
+                             }*/
+                            DB.db.symbolnews.put({
+                                symbol: me.currentSymbol,
+                                value: me.symbolNews
+                            })['catch'](function (err) {
+                                console.log(err);
+
+                            });
+                        }
+                        me.processSymbolTimerId = Ext.defer(function () {
+                            processSymbolNews();
+                        }, 30000);
+                    });
+                }
+            }
+        }
+    },
+
+
+
+    initLoaderSymbolNews: function() {
+        var me = this;
+        return new me.processingSymbolNews(me);
     },
 
     findProvider: function(provider) {
@@ -481,9 +504,9 @@ Ext.define('top.service.News', {
         if (me.processTimerId) {
             clearTimeout(me.processTimerId)
         }
-        if (me.processSymbolTimerId) {
-            clearTimeout(me.processSymbolTimerId)
-        }
+        //if (me.processSymbolTimerId) {
+        //   clearTimeout(me.processSymbolTimerId)
+        //}
         this.isStopped = true;
     }
     
