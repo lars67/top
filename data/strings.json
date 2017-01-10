@@ -199,6 +199,7 @@
     "settings.news.text" : "Modifying this setting allow to see news in the chart",
     "settings.options.text" : "Modifying this setting allow to change options parameters",
     "settings.transactions.text" : "Modifying this setting allow to change transactions view parameters",
+    "settings.charts.text" : "Modifying this setting allow to change chart parameters",
     "optimal" : "Optimal",
     "ownPrice" : "Own Price",
     "importFromCSV" : "Import Underlying from csv",

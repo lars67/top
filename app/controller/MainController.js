@@ -127,6 +127,8 @@ Ext.define('top.controller.MainController', {
                                     function (result) {
                                         console.log("logined as -> " + result.user);
                                         window.user_name = window.user_login = result.user
+                                        window.user_country = result.country;
+
                                         if (me.serverFiles && me.serverFiles.filled){
                                             me.loginStarted = true;
                                             localStorage.setItem('user-token', result.token);

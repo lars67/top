@@ -46,6 +46,10 @@ Ext.define('top.view.login.SignInController', {
           me.shakeForm('Problem with request '+err);
         });
 
+  },
+
+  beforeShowListener: function() {
+      this.lookupReference('countries').store.load(CONTROLLER.serverFiles.countries);
   }
 
 });

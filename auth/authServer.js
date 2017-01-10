@@ -62,14 +62,21 @@ app.use(function (req, res, next) {
 app.post('/logined' , (req, res) => {
   const q = jwt.decode(req.body.token, secret);
 if (q && q.user && q.password) {
-  const token = jwt.sign({user:q.user, password:q.password}, secret, {expiresIn: '3d'});
-  res.json({
-    result: 'ok',
-    user : q.user,
-    token: token
-  });
+  const users = db.get('users').value();
+  const userObj = users.find( (u) =>  u.login === q.user && u.password === q.password)
+  if (userObj) {
+    const token = jwt.sign({user: q.user, password: q.password}, secret, {expiresIn: '3d'});
+    res.json({
+      result: 'ok',
+      country: userObj.country,
+      user: q.user,
+      token: token
+    });
+  } else {
+    res.status(401).send('User or password not valid');
+  }
 } else {
-  res.status(401).body('User or password not valid');
+  res.status(401).send('User or password not valid');
 }
 });
 
@@ -83,10 +90,12 @@ if (userObj){
   const token = jwt.sign({user:username, password:password}, secret, {expiresIn: '3d'});
   res.json({
     result: 'ok',
+    country: userObj.country,
+    user: userObj.user,
     token: token
   });
 } else {
-  res.status(401).body('User or password not valid');
+  res.status(401).send('User or password not valid');
 }
 });
 
@@ -163,7 +172,7 @@ function sendEmail(res, user, callback) {
   });
 
 // setup e-mail data with unicode symbols
-  const fullUrl =  `${config.host}/confirm?uid=${user.uid}`;
+  var fullUrl = `${config.host}/confirm?uid=${user.uid}`;
   res.render('confirm.ejs',{user:user, fullUrl:fullUrl}, (err, html) => {
     if (err){
     console.log(err);

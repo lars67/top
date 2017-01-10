@@ -17,6 +17,7 @@ Ext.define('top.service.News', {
     constructor:function (config) {
         var me = this;
         Ext.apply(this, config || {});
+
         DB.getParam('newsProviders').then(function(p){
             me.providers = p.value;
             if(me.actualProviders && me.actualProviders.length > 0){
@@ -55,6 +56,15 @@ Ext.define('top.service.News', {
         var activeProviders = _.filter(me.providers, function(p){
            return p.Active;
         });
+        if (activeProviders.length <=0 && window.user_country) {
+            activeProviders = _.filter(me.providers, function(p){
+                var rez = p.CountryName ===  window.user_country;
+                if (rez) {
+                    p.Active = true;
+                }
+                return rez;
+            });
+        }
         activeProviders = _.map(activeProviders, function(p){
            return p.Symbol;
         });

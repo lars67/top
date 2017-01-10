@@ -56,6 +56,7 @@ Ext.define('top.view.login.LoginController', {
 					if (rez.result) {
 						window.user_login = login;
 						window.user_name = window.user_login;//$(ui[0]).attr("UserDescription")
+						window.user_country = rez.country;
 						Ext.util.Cookies.set("user_login", login);
 						 localStorage.setItem('user-token', rez.token);
 						me.hideForm();

@@ -3,7 +3,6 @@ Ext.define("top.view.login.SignIn",{
   requires: [
     'Ext.layout.container.Center',
     'top.view.login.SignInController',
-   // 'top.view.login.LoginModel',
     'Ext.form.Panel',
     'Ext.button.Button',
     'Ext.form.field.Text'
@@ -11,9 +10,6 @@ Ext.define("top.view.login.SignIn",{
 
   alias: 'widget.login',
  "controller": "login-signin",
-  //"viewModel": {
-  //  "type": "login-signin"
-  //},
   layout: 'center',
   bodyCls:'body_bkg',
   items: [{
@@ -106,7 +102,24 @@ Ext.define("top.view.login.SignIn",{
         listeners: {
           keypress : 'clearErrorText'
         }
-      }],
+      }, {
+        xtype: 'combobox',
+        fieldLabel: 'Country',
+        reference: 'countries',
+        name: 'country',
+        valueField: 'countryName',
+        displayField: 'countryName',
+        allowBlank: false,
+        listConfig:{
+          getInnerTpl:function () {
+           return '<div style="overflow:hidden"><div style="background:url('+CONTROLLER.resourcePath+'/Images/Flags/16x16/{countryName}.png) left center no-repeat;padding-left:18px;float:left;overflow:hidden;white-space:nowrap; width:100px">{countryName}</div></div>';
+          }
+        },
+        typeAhead: true,
+        queryMode: 'local',
+        emptyText: 'Select a country...'
+      }
+    ],
 
     buttons: [
       { text:'Register',
@@ -114,16 +127,25 @@ Ext.define("top.view.login.SignIn",{
           click: 'onSignInClick'
         }
       },
-    ]
-  }],
+    ],
+    beforeshow: 'beforeShowListener',
+    activate: 'beforeShowListener'
 
+  }],
 
   initComponent: function() {
     Ext.util.Cookies.clear("user_login");
     localStorage.removeItem('user-token');
 
-
     this.callParent();
+
+    var countriesList = this.controller.lookupReference('countries'),
+        countryStore = Ext.create('Ext.data.Store', {
+          model:'top.model.CountriesModel',
+          data : CONTROLLER.serverFiles.countriesRegions,
+          sorters: 'countryName',
+        });
+    countriesList.setStore(countryStore);
   }
 
 });

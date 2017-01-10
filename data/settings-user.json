@@ -12,7 +12,8 @@
 
  },
  "historyChart" : {
-  "needShowVolume": true
+  "needShowVolume": true,
+  "showNewsInChart": false	
  },
  "intradayChart" : {
   "needShowVolume": true
