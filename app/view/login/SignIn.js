@@ -134,18 +134,28 @@ Ext.define("top.view.login.SignIn",{
   }],
 
   initComponent: function() {
+    var me = this;
     Ext.util.Cookies.clear("user_login");
     localStorage.removeItem('user-token');
-
     this.callParent();
 
-    var countriesList = this.controller.lookupReference('countries'),
-        countryStore = Ext.create('Ext.data.Store', {
-          model:'top.model.CountriesModel',
-          data : CONTROLLER.serverFiles.countriesRegions,
-          sorters: 'countryName',
-        });
-    countriesList.setStore(countryStore);
+    var countriesList = this.controller.lookupReference('countries');
+    Ext.Ajax.request({
+      url:CONTROLLER.dataPath+'/countries.json',
+        method:'GET',
+        disableCaching:false,
+        success:function (response) {
+          var values = Ext.decode(response.responseText),
+            countryStore = Ext.create('Ext.data.Store', {
+              model:'top.model.CountriesModel',
+              data : values,
+              sorters: 'countryName'})
+          countriesList.setStore(countryStore);
+        },
+        failure:function (response, opts) {
+         Ext.MessageBox.show('Imposible to load countries');
+      }
+    });
   }
 
 });

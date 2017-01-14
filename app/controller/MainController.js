@@ -52,6 +52,32 @@ Ext.define('top.controller.MainController', {
         }
     },
 
+    openDB: function () {
+        var me = this;
+        window.DB = Ext.create('top.service.DB', {
+            callback: function (needReBuild) {
+                if (needReBuild || (SETTINGS.clearDB && localStorage['clearTOPDBbuild'] != SETTINGS.build)) {
+                    localStorage['clearTOPDBbuild'] = SETTINGS.build;
+                    DB.deleteDB().then(function(){
+                        loadSettings();
+                    });
+                }
+                me.serverFiles = Ext.create('top.service.ServerFiles');
+                console.log('me.serverFiles.fillDB');
+                me.serverFiles.fillDB();
+
+                me.serverFiles.on('filled', function(){
+                    console.log('me.serverFiles.fillDB filled me.loginStarted='+me.loginStarted);
+                    if (!me.loginStarted && !!window.user_login){
+                        me.onLogin("OK");
+                        me.loginStarted = true;
+                    }
+                });
+                top.service.SymbolSector.load();
+                me.cache =  Ext.create('top.service.Cache');
+            }
+        });
+    },
 
     init: function(application) {
         var isNotApp = !!this.controlInitialized;
@@ -84,10 +110,12 @@ Ext.define('top.controller.MainController', {
        // window.console.log = function(){};
         loadSettings();
 
+
+
         function loadSettings() {
             SETTINGS.init(function () {
 
-                DB = Ext.create('top.service.DB', {
+            /*   DB = Ext.create('top.service.DB', {
                     callback: function (needReBuild) {
                         if (needReBuild || (SETTINGS.clearDB && localStorage['clearTOPDBbuild'] != SETTINGS.build)) {
                             localStorage['clearTOPDBbuild'] = SETTINGS.build;
@@ -108,10 +136,8 @@ Ext.define('top.controller.MainController', {
                         });
                         top.service.SymbolSector.load();
                         me.cache =  Ext.create('top.service.Cache');
-
-
                     }
-                });
+                });*/
                 STRINGS = me.strings = Ext.create('top.service.Strings', {
                     wsname: me.wsname, callback: function () {
                         if (isNotApp) {
@@ -128,7 +154,7 @@ Ext.define('top.controller.MainController', {
                                         console.log("logined as -> " + result.user);
                                         window.user_name = window.user_login = result.user
                                         window.user_country = result.country;
-
+                                        me.openDB();
                                         if (me.serverFiles && me.serverFiles.filled){
                                             me.loginStarted = true;
                                             localStorage.setItem('user-token', result.token);
@@ -136,8 +162,6 @@ Ext.define('top.controller.MainController', {
                                         } else{
 
                                         }
-
-
                                     },
                                     function (error) {
                                         // Do something on failure.

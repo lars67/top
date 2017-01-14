@@ -32,7 +32,8 @@ Ext.define('top.service.Login', {
     },
 
     login: function(user, pwd){
-        var deferred = new Ext.Deferred();
+        var me = this,
+            deferred = new Ext.Deferred();
         if (SETTINGS.loginMethod === 'dummy'){
             Ext.Ajax.request({
                 url:SETTINGS.loginUrl,
@@ -64,6 +65,7 @@ Ext.define('top.service.Login', {
                 success:function (response) {
                     console.log('+');
                     deferred.resolve(Ext.decode(response.responseText));
+
                 },
                 failure:function (response, opts) {
                     console.log('-');

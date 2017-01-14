@@ -621,7 +621,7 @@
         "NewsSource": "http://breakit.se/feed/artiklar",
         "CountryName": "Sweden",
         "Region": "Europe",
-        "Active": true
+        "Active": false
     },
     {
         "Symbol": "GRN",

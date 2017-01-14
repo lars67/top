@@ -45,7 +45,7 @@ Ext.define('top.service.News', {
     afterProvidersInited: function(){
         var me = this;
 
-        function afterProvidersInited(){
+        function _afterProvidersInited(){
             console.log('set me.providersInited = true');
             me.providersInited = true;
             me.afterProvidersInitedFunctions.forEach(function (f) {
@@ -56,6 +56,7 @@ Ext.define('top.service.News', {
         var activeProviders = _.filter(me.providers, function(p){
            return p.Active;
         });
+        console.log('$$$$$window.user_country='+window.user_country+' activeProviders.length='+activeProviders.length);
         if (activeProviders.length <=0 && window.user_country) {
             activeProviders = _.filter(me.providers, function(p){
                 var rez = p.CountryName ===  window.user_country;
@@ -68,7 +69,7 @@ Ext.define('top.service.News', {
         activeProviders = _.map(activeProviders, function(p){
            return p.Symbol;
         });
-        console.log(activeProviders.join());
+        console.log('$$$$$activeProviders='+activeProviders.join());
         if (activeProviders.length > 0) {
             DB.db.news
                 .where("provider")
@@ -92,10 +93,10 @@ Ext.define('top.service.News', {
                             DB.deleteData('news', ar[j].link);
                         }
                     }
-                    afterProvidersInited();
+                    _afterProvidersInited();
                 })
         } else {
-            afterProvidersInited();
+            _afterProvidersInited();
         }
 
 

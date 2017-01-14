@@ -49,7 +49,6 @@ Ext.define('top.view.login.SignInController', {
   },
 
   beforeShowListener: function() {
-      this.lookupReference('countries').store.load(CONTROLLER.serverFiles.countries);
   }
 
 });

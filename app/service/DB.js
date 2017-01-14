@@ -11,7 +11,7 @@ Ext.define('top.service.DB',{
 
     openDB : function(){
         var me = this;
-        this.db = new Dexie('topDatabase');
+        this.db = new Dexie(window.user_name+'_topDatabase');
         this.db.version(1).stores({
             params: '&key, value',
             industries: '&symbol, industry',
