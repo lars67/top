@@ -521,16 +521,31 @@ Ext.define('top.view.news.NewsController', {
 
         }
 
-        me.newsService.process(function (data, provider, skipTicker, onlyTicker) {
-            me.view.setLoading(false);
-            if (provider) {
-                if (!me.ticker && me.view.showTicker) {
-                    me.ticker = new Ticker(me.view.modif);
-                    me.startTicker(me);
-                }
-                me.addProviderNews(data, provider, skipTicker, onlyTicker);
+        var delayedNews = [];
+        function processDelayesd() {
+            while(delayedNews.length > 0) {
+                var n = delayedNews.unshift();
+                newsProcessCallback(n.data, n.provider, n.skipTicker, n.onlyTicker);
             }
-        });
+        }
+        function newsProcessCallback(data, provider, skipTicker, onlyTicker) {
+            if (me.view) {
+                me.view.setLoading(false);
+                if (provider) {
+                    if (!me.ticker &&  me.view.showTicker) {
+                        me.ticker = new Ticker(me.view.modif);
+                        me.startTicker(me);
+                    }
+                    me.addProviderNews(data, provider, skipTicker, onlyTicker);
+                } else {
+                }
+            } else {
+                delayedNews.push({ data: data, provider: provider, skipTicker: skipTicker, onlyTicker: onlyTicker});
+            }
+        }
+
+        me.newsService.process(newsProcessCallback);
+        processDelayesd();
         if (me.view.symbol) {
             console.log('me.view.symbol = ' + me.view.symbol);
             me.newsSymbolLoader.loadSymbolNews(me.view.symbol, me.symbolNewsHandler, me)

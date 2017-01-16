@@ -258,21 +258,37 @@ Ext.define('top.service.News', {
                       callback(me.lastNews, p.Symbol, true, true);
                       me.lastNews = [];
                   }
-                  var news = [], todayDate = (new Date()).getDate();
+                  var news = [], allNews = [], todayDate = (new Date()).getDate();
                   DB.db.news.where("provider").equalsIgnoreCase(p.Symbol).each(
                       function (rec) {
                           console.log("%j", rec);
                           var dnews = new Date(rec.pubDate)
-                          if (dnews && dnews.getDate() == todayDate) {
+                          if (dnews && dnews.getDate() === todayDate) {
                               me.guids.push(rec.link);
                               news.push(rec);
                           }
+                          allNews.push(rec);
+
                       }
                   ).then(function () {
                           if (!me.isStopped) {
-                              callback(news, p.Symbol, true);
+                              if (allNews.length === 0) {
+                                  me.loadProviderNews(p, function (data) {
+                                      me.processTimerId = 0;
+                                      if (!me.isStopped) {
+                                          callback(data, p.Symbol, true);
+                                      }
+                                      next();
+                                  });
+                              } else {
+                                  if (news.length === 0) {
+                                      news = allNews;
+                                      me.guids = news.map( function(n) {  return n.link} );
+                                  }
+                                  callback(news, p.Symbol, true);
+                                  next();
+                              }
                           }
-                          next();
                       })
               } else {
                   me.processTimerId = Ext.defer(function () {
