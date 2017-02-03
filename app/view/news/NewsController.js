@@ -75,22 +75,34 @@ Ext.define('top.view.news.NewsController', {
         } else {
             console.log("addProviderNews %s: %j", provider, data)
             if (data.length > 0) {
-                me.view.gridNews.suspendEvents();
-                var today = new Date();
-                data.forEach(function(d){
-                    var rec = me.view.gridNews.store.add(d);
-                    me.animateRec(rec[0]);
-                    if (!skipTicker && me.view.showTicker && today.getTime() - d.date.getTime() < 900000){
-                        me.ticker.addNews(d);
+                if (me.view.gridNews) {
+                    if (me.delayedNews && me.delayedNews.length > 0) {
+                        data = data.concat(me.delayedNews);
+                        me.delayedNews = [];
                     }
-                    //topnews
-                })
-                me.view.gridNews.resumeEvents();
-                if (me.view.gridNews.getView().getFirstVisibleRowIndex() == 0 &&
-                    !me.currentSort || (me.currentSort && me.currentSort==me.defaultSort)){
-                    me.view.gridNews.getView().scrollRowIntoView(0);
-                }
 
+                    me.view.gridNews.suspendEvents();
+                    var today = new Date();
+                    data.forEach(function(d){
+                        var rec = me.view.gridNews.store.add(d);
+                        me.animateRec(rec[0]);
+                        if (!skipTicker && me.view.showTicker && today.getTime() - d.date.getTime() < 900000){
+                            me.ticker.addNews(d);
+                        }
+                        //topnews
+                    })
+                    me.view.gridNews.resumeEvents();
+                    if (me.view.gridNews.getView().getFirstVisibleRowIndex() == 0 &&
+                        !me.currentSort || (me.currentSort && me.currentSort==me.defaultSort)){
+                        me.view.gridNews.getView().scrollRowIntoView(0);
+                    }
+                } else {
+                    if (!me.delayedNews) {
+                        me.delayedNews = data;
+                    } else {
+                        me.delayedNews = me.delayedNews.concat(data);
+                    }
+                }
             }
         }
 
@@ -579,6 +591,8 @@ Ext.define('top.view.news.NewsController', {
                 })
                 me.view.gridSymbolNews.resumeEvents();
         }
+        me.view.setLoading(false);
+
     },
 
     setSymbolNews:function (symbol) {

@@ -327,6 +327,8 @@ Ext.define('top.tools.WindowsMng', {
             return;
         }
         //hide win
+        var wreg = Ext.getCmp('centerRegion').getWidth()/2,
+            hreg = Ext.getCmp('centerRegion').getHeight()/2;
         if (me.currentScreen) {
             for (var j = 0; j < me.currentScreen.wins.length; j++)
                 me.currentScreen.wins[j].hide();
@@ -342,8 +344,16 @@ Ext.define('top.tools.WindowsMng', {
             for (var j = 0; j < scrWins.length; j++){
                 if (!scrWins[j]) scrWins[j]= {};
                 scrWins[j].config.screenInitialization=true;
+                if (me.needCalcPosition) {
+                    scrWins[j].config.x *= wreg;
+                    scrWins[j].config.y *= hreg;
+                    scrWins[j].config.width = wreg;
+                    scrWins[j].config.height = hreg;
+                }
+
                 me.createWindow(scrWins[j].config.type, scrWins[j]);
             }
+            me.needCalcPosition = false;
         }
         me.fireEvent('screen_layout_change',me.currentScreen.layoutType || 0);
 
@@ -497,9 +507,16 @@ Ext.define('top.tools.WindowsMng', {
                 console.log("$$$$$ read localscreens %j", localscreens);
                 this.screens = localscreens;
             } else {
-                this.screens = [
-                    {name:'Screen1', windows:[]}
-                ];
+                console.log("$$$$$ window.user_country %s", window.user_country);
+                if (window.user_country) {
+                    this.screens = this.createDefaultCountryWS();
+                    this.needCalcPosition = true;
+                    this.currentWS = JSON.stringify(this.screens);
+                } else {
+                    this.screens = [
+                        {name:'Screen1', windows:[]}
+                    ];
+                }
             }
 
             for (var j = 0; j < this.screens.length; j++) {
@@ -666,16 +683,19 @@ Ext.define('top.tools.WindowsMng', {
         var me = this;
         if (me.currentScreen) {
             var winds = [];
+
             for (var j = me.currentScreen.wins.length - 1; j >= 0; j--) {
                 var win = me.currentScreen.wins[j];
                 if (win) {
                     if (win.layoutable) {
                         winds.push(me.currentScreen.wins[j]);
+
                     }
                 } else {
                     winds.splice(j, 1);
                 }
             }
+
             me.currentScreen.layoutType = me.currentScreen.layoutType || 0;
             if (me.currentScreen.layoutType == 0)
                 return;
@@ -853,8 +873,88 @@ Ext.define('top.tools.WindowsMng', {
         deferred.resolve(CONTROLLER.fix.sessions[0].fix);
         return deferred.promise;
 
-    }
+    },
 
+
+
+    createDefaultCountryWS: function() {
+        var screen = {name: "Screen1", layoutType:0, windows:[]},
+            region = Ext.getCmp('centerRegion'),
+            width = region ? region.getWidth() : 800,
+            height = region ? region.getHeight() : 600,
+            width2 = width/2,
+            height2= height/2,
+            marketPage = {
+               config: {
+                   type: 'top.view.marketgrid.MarketGrid',
+                   x: 0,
+                   y:0,
+                   width:0.5,
+                   height:0.5,
+               },
+                tabs: [{
+                    name: 'Default', symbol: '', table: [], dynamic: true}]
+            },
+            historyChart = {
+                config: {
+                type: "top.view.historychart.HistoryChart",
+                x: 1,
+                y: 1,
+                width:width2,
+                height:height2,
+                },
+                tabs: [] //{"name": "INTC","symbol": "INTC"}
+            },
+            intradayChart = {
+                config: {
+                    type: "top.view.intradaychart.IntradayChart",
+                    x: 1,
+                    y: 0,
+                    width:width2,
+                    height:height2,
+                },
+                tabs: []
+            },
+            news ={
+                config: {
+                    type: "top.view.news.News",
+                    x: 0,
+                    y: 1,
+                    width:width2,
+                    height:height2,
+                },
+               // "symbol": "DAX",
+                dynamic: true,
+                onlySymbolNews: false
+            }
+
+        var groupCountry = CONTROLLER.serverFiles.groups.find(function(g) {
+            return g.CountryName ==  window.user_country;
+        });
+        if (groupCountry) {
+            var gr = CONTROLLER.serverFiles.groupItems.find(function(gi) {
+                return groupCountry.groupId == gi.groupId;
+            });
+            if (gr) {
+                var symbols = gr.symbols.split('+');
+                marketPage.tabs[0].table = symbols || [];
+                screen.windows.push(marketPage);
+                if (symbols.length) {
+                    historyChart.tabs.push({name: symbols[0], symbol: symbols[0], dynamic: true});
+                    intradayChart.tabs.push({name: symbols[0], symbol: symbols[0], dynamic: true});
+                    news.symbol = symbols[0];
+                }
+                screen.windows.push(historyChart);
+                screen.windows.push(intradayChart);
+                screen.windows.push(news);
+            }
+        }
+        console.log('$$$$$$ country screen '+JSON.stringify(screen));
+        return [screen];
+    }
+    //                    [{"name":"Screen1","layoutType":0,"windows":[
+    // {"config":{"type":"top.view.marketgrid.MarketGrid","x":4,"y":0,"width":800,"height":281},"tabs":[{"name":"Default","symbol":"","
+    // table":["CARL-B.CO","CHR.CO","COLOB.CO","DANSKE.CO","DSV.CO","FLS.CO","GEN.CO","GN.CO","JYSK.CO","MAERSK-B.CO","NDA-DKK.CO","NOVO-B.CO","NZYM-B.CO","PNDORA.CO","TDC.CO","TOP.CO","TRYG.CO","VWS.CO","WDH.CO"],"dynamic":true}],"columns":[{"hidden":false,"dataIndex":"Symbol","width":100},{"hidden":false,"dataIndex":"Name","width":100},{"hidden":true,"dataIndex":"Sector","width":100},{"hidden":false,"dataIndex":"StockExchange","width":100},{"hidden":true,"dataIndex":"server","width":100},{"hidden":true,"dataIndex":"LastTradeTime","width":100},{"hidden":true,"dataIndex":"LastTradeDate","width":100},{"hidden":false,"dataIndex":"LastTradePrice","width":100},{"hidden":false,"dataIndex":"LastTradeVolume","width":100},{"hidden":true,"dataIndex":"Change","width":100},{"hidden":true,"dataIndex":"ChangePercent","width":100},{"hidden":false,"dataIndex":"Volume","width":100},{"hidden":false,"dataIndex":"Bid","width":100},{"hidden":false,"dataIndex":"Ask","width":100},{"hidden":false,"dataIndex":"BidSize","width":100},{"hidden":false,"dataIndex":"AskSize","width":100},{"hidden":false,"dataIndex":"Open","width":100},{"hidden":false,"dataIndex":"Close","width":100},{"hidden":true,"dataIndex":"WeekLow","width":100},{"hidden":true,"dataIndex":"WeekHigh","width":100},{"hidden":true,"dataIndex":"Dividend","width":100},{"hidden":true,"dataIndex":"Currency","width":100},{"hidden":true,"dataIndex":"SecurityId","width":100},{"hidden":true,"dataIndex":"SecurityIdSource","width":100},{"hidden":true,"dataIndex":"id","width":100}]},{"config":{"type":"top.view.news.News","x":4,"y":277,"width":802,"height":293},"dynamic":true,"onlySymbolNews":false},{"config":{"type":"top.view.intradaychart.IntradayChart","x":805,"y":5,"width":746,"height":273},"tabs":[{"name":"CARL-B.CO","symbol":"CARL-B.CO","dynamic":true}]},{"config":{"type":"top.view.historychart.HistoryChart","x":804,"y":272,"width":748,"height":298},"tabs":[{"name":"CARL-B.CO","symbol":"CARL-B.CO"}]}]}]
 
 
 

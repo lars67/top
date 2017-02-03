@@ -198,6 +198,10 @@ Ext.define('top.controller.MainController', {
 
     onLogin : function(res) {
         var me = this;
+        if (me.loginStarted) {
+            return;
+        }
+
         console.log("startAPP!!!");
         me.wsname = 'top_' + user_login;
         SETTINGS.loadUserSettings(function() {
