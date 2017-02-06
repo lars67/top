@@ -203,7 +203,7 @@ Ext.define('top.tools.WindowsMng', {
 //------------------------------------------------------
 
 
-    createWindow:function (winType, params) {
+    createWindow:function (winType, params, anim) {
         var me = this;
         params = params || {};
         Ext.apply(params, {serverService:this.serverService, winManager:this});
@@ -250,7 +250,14 @@ Ext.define('top.tools.WindowsMng', {
                 }
             }
         }
-
+        if (anim) {
+            Ext.create('Ext.fx.Anim', {
+                target: win,
+                duration: 1000,
+                from: anim.from,
+                to: anim.to
+            });
+        }
         return win;
     },
 
@@ -319,7 +326,8 @@ Ext.define('top.tools.WindowsMng', {
     },
 
     setScreen:function (index) {
-        var me = this;
+        var me = this,
+            anim = null;
         if (!Ext.getCmp('centerRegion').el) {
             setTimeout(function() {
                 me.setScreen(index);
@@ -345,13 +353,40 @@ Ext.define('top.tools.WindowsMng', {
                 if (!scrWins[j]) scrWins[j]= {};
                 scrWins[j].config.screenInitialization=true;
                 if (me.needCalcPosition) {
-                    scrWins[j].config.x *= wreg;
-                    scrWins[j].config.y *= hreg;
-                    scrWins[j].config.width = wreg;
-                    scrWins[j].config.height = hreg;
-                }
+                    scrWins[j].config.width = 20;
+                    scrWins[j].config.height = 20;
+                    scrWins[j].config.x *= wreg,
+                    scrWins[j].config.y *= hreg,
+                    anim = {
+                        from: {
+                            width: 20,
+                            height: 20
+                        },
+                        to:{
+                            width: wreg,
+                            height: hreg
+                        }
+                     }
+         //           scrWins[j].config.x = anim.from.x;
+          //          scrWins[j].config.y = anim.from.y;
 
-                me.createWindow(scrWins[j].config.type, scrWins[j]);
+                } else {
+                    wreg = scrWins[j].config.width;
+                    hreg = scrWins[j].config.height;
+                    scrWins[j].config.width = 20;
+                    scrWins[j].config.height = 20;
+                    anim = {
+                        from: {
+                            width: 20,
+                            height: 20
+                        },
+                        to:{
+                            width: wreg,
+                            height: hreg
+                        }
+                    }
+                }
+                me.createWindow(scrWins[j].config.type, scrWins[j], anim);
             }
             me.needCalcPosition = false;
         }
