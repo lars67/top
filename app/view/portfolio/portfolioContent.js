@@ -1,0 +1,145 @@
+Ext.define("top.view.portfolio.portfolioContent", {
+    extend:'Ext.grid.Panel',
+    requires:['Ext.grid.Panel', 'Ext.Action', 'Ext.grid.plugin.DragDrop',
+        'top.view.portfolio.portfolioContentController', 'top.plugins.columnsPanel'],
+    controller: 'portfoliocontent',
+    mixins: {
+        basewindow : 'top.mixins.BaseWindow'
+    },
+    plugins: ['gridcolumnspanel'],
+    width:1000,
+    frame:true,
+    shrinkWrap:1,
+    stripeRows:true,
+    columns:[],
+    viewModel:{},
+    tbar:{
+        items :[
+            {
+                padding:5,
+                xtype: 'combobox',
+                fieldLabel: 'Portfolio',
+                reference:'portfolios',
+                name: 'portfolios',
+                displayField: 'name',
+                labelWidth:60,
+                width:200,
+                valueField: 'portfolio_id',
+                store: {
+                    fields:['portfolio_id', 'name', 'portfolio_type'],
+                    data: []
+                },
+
+                typeAhead: true,
+                queryMode: 'local',
+                listeners:{
+                    // beforequery : 'beforequeryPortfolioHandler',
+                    select:'selectPortfolioHandler'
+                    // specialkey:'specialkeyPortfolioHandler'
+
+                }
+            },
+             {
+                bind: {text:'{portfolioCharts}'},
+                iconCls:'icon-portfolio',
+                menu:[
+                    {
+                        bind: {text:'{currencyExposure}'},
+                        iconCls:'icon-portfolio',
+                        handler: function (item){
+                            var form = item.up('grid');
+                            WINDOWSMNG.createOneWindow('Radarlite.view.portfolio.portfolioCurrencyExposure', form ?{PKID:form.record.PKID,  record:form.record} : null)
+                        }
+                    },
+                    {
+                        bind: {text:'{largestHoldings}'},
+                        iconCls:'icon-portfolio',
+                        handler: function (item){
+                            var form = item.up('grid');
+                            WINDOWSMNG.createOneWindow('Radarlite.view.portfolio.portfolioLargestHoldings', form ?{PKID:form.record.PKID,  record:form.record} : null)
+                        }
+                    },
+                    {
+                        bind: {text:'{sectorChart}'},
+                        iconCls:'icon-portfolio',
+                        handler: function (item){
+                            var form = item.up('grid');
+                            WINDOWSMNG.createOneWindow('Radarlite.view.portfolio.portfolioSectorChart', form ?{PKID:form.record.PKID,  record:form.record} : null)
+                        }
+                    },
+                    {
+                        bind: {text:'{portfolioRegion}'},
+                        iconCls:'icon-portfolio',
+                        handler: function (item){
+                            var form = item.up('grid');
+                            WINDOWSMNG.createOneWindow('Radarlite.view.portfolio.portfolioRegionChart', form ?{PKID:form.record.PKID,  record:form.record} : null)
+                        }
+                    },
+                    {
+                        bind: {text:'{assetType}'},
+                        iconCls:'icon-portfolio',
+                        hidden: true,
+                        handler:function (item) {
+                            //me.windowsMng.createWindow('radarlite.components.portfolioAssetTypeChart');
+                        }
+                    }
+
+                ]
+            },
+
+            {
+                xtype:'tbfill'
+            },
+            {
+                xtype:'button',
+                enableToggle:true,
+                reference:'dynamicButton',
+                iconCls:'icon-dynamic',
+                handler:'dynamicButton'
+            },
+            {
+                iconCls:'icon_tools',
+                reference:'settingsButton',
+                handler:'settingsButton'
+            }
+        ]
+    },
+
+    viewConfig:{
+        getRowClass:function (record, rowIndex, rowParams, store) {
+            if (record.get('css') != null) {
+                return record.get('css');
+            }
+        },
+        plugins: {
+            ptype: 'gridviewdragdrop',
+            ddGroup: 'portDD',
+            enableDrop: true,
+            enableDrag: false
+        },
+        listeners: {
+            beforedrop: 'beforeDropProvider'
+        }
+    },
+
+    initComponent:function() {
+        var me = this;
+        this.mixins.basewindow.setWinConfig({
+            width:600,
+            height:500,
+            iconCls:'icon-tradingbox',
+            animCollapse:false,
+            border:false,
+            needSnapshot:true,
+            layoutable:true,
+            isWindowed:true,
+            title: STRINGS.get('portfolioContent'),
+            layout:'fit'
+        });
+
+        me.controller.prepareGrid.call(me.controller);
+
+        this.callParent(arguments);
+    }
+
+});

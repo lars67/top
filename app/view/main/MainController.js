@@ -42,6 +42,9 @@ Ext.define('top.view.main.MainController', {
     showForexOne : function () {
         WINDOWSMNG.createWindow('top.view.forex.ForexOneWin', null, true);
     },
+    showPortfolio : function () {
+        WINDOWSMNG.createWindow('top.view.portfolio.portfolioManager', null, true);
+    },
 
     logoutHandler: function () {
         //me.windowsMng.workspaceClose();

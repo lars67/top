@@ -202,7 +202,40 @@ Ext.define('top.tools.Util', {
             return mi;
 
         },
+        firstToLower: function(t) {
+            if (t.length <= 1) {
+                return t.toLowerCase();
+            } else {
+                return  t.substring(0, 1).toLowerCase() + t.substring(1);
+            }
+        },
 
+
+        getColumnText : function (field, key) {
+            var fld = top.tools.Util.firstToLower(field),
+                texts = key ? STRINGS.get(key) : null,
+                text = fld;
+            if (texts && typeof langOpt !== 'string') {
+                text = 	texts[fld];
+            }
+            if (text === fld){
+                text = 	STRINGS.get(fld)
+            }
+            if(!text) {
+                text = field;
+            }
+            return text;
+        },
+
+        getUUID: function() {
+            var d = new Date().getTime(),
+                uuid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                    var r = (d + Math.random()*16)%16 | 0;
+                    d = Math.floor(d/16);
+                    return (c=='x' ? r : (r&0x3|0x8)).toString(16);
+                });
+            return uuid;
+        },
 
 
     }

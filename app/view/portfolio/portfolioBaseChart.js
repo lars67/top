@@ -1,0 +1,533 @@
+Ext.define('top.view.portfolio.portfolioBaseChart', {
+    extend:'Ext.form.Panel',
+    bodyPadding:2,
+    border:false,
+    changes:{},
+    statics :{
+        numb:0
+    },
+    getWinConfig:function (par) {
+        var obj = {
+            width:550,
+            height:400,
+            animCollapse:false,
+            border:false,
+            needSnapshot:true,
+            showLoading:true,
+            maximizable:true,
+            layoutable:true,
+            layout:'fit'};
+        Ext.apply(obj, par);
+        return obj;
+    },
+
+
+    initComponent:function () {
+        var me = this;
+        me.data = [];
+        me.chartType = me.chartType || 'column';
+        me.initialized = false;
+        me.comboInitialized = false;
+        me.chartInitialized = false;
+        me.hasData = false;
+        me.H = me.H || 30;
+        this.items = [
+            {
+                html:'<div id="' + me.containerName + '" style="height: 500px; width:100%"></div>'
+
+            }
+        ];
+        this.tbar = {
+            id:me.topbarName,
+            height:30,
+            items:[
+
+            ]};
+
+        me.on('resize', function (view, width, height, oldWidth, oldHeight) {
+            this.sizes = [width, height];
+            if (this.chart)
+                this.setChartSize();
+        }, me);
+
+        me.requestData();
+
+       
+
+        me.plotOptions = {
+            column:{
+                colorByPoint:true,
+                series: {
+                    dataLabels: {
+                        enabled: true,
+                        format: '<b>{point.name}</b>: {point.y:.1f}'
+                    }
+                }
+            },
+            pie:{
+                allowPointSelect:true,
+                cursor:'pointer',
+                series: {
+                    dataLabels: {
+                        enabled: true,
+                        format: '<b>{point.name}</b>: {point.y:.1f}'
+                    }
+                }
+            }
+
+        };
+
+        me.on('viewready', function(){
+            var me = this,
+                w = me.view.up('window');
+            //    me.setIconCls('icon-portfolio');
+            w.on("maximize", function(){
+                me.sizes = [w.width, w.height];
+                if (me.chart)
+                    me.setChartSize();
+            });
+        })
+
+        this.callParent(arguments);
+    },
+    actualID: function(){
+        return  this.record ?
+            this.record.portfolio_id : this.portfolio_id;
+    },
+
+    requestData:function(){
+       
+            var me = this,
+                isNotFirst = false,
+                params = {PORTFOLIO_ID: me.actualID(), WHAT: 'ALL', type: 0},
+                subParams = Object.assign({}, params, {type: 1});
+            if (!me.dsPortfolios) {
+                me.portfolioContentProcessBinded = me.portfolioContentProcess.bind(me);
+                me.dsPortfoliosConfig = {
+                    load: 'PORTFOLIO_POSITIONS',
+                    loadParams: params,
+                    loadCallback: function (data) {
+                        if (!me.closing) {
+                            if (data && data.length > 0) {
+                                me.portfolioContentProcessBinded(data);
+                            }
+                            me.view.setLoading(false);
+                        }
+                    },
+                    subscribe: 'PORTFOLIO_POSITIONS',
+                    subscribeParams: subParams,
+                    subscribeCallback: function (data, oper) {
+                        if (data && data.length > 0) {
+                            if (isNotFirst) {
+                                me.portfolioContentProcessBinded(data, oper);
+                            }
+                            isNotFirst = true;
+                        }
+                    },
+                    unsubscribe: 'PORTFOLIO_POSITIONS',
+                    unsubscribeParams: {type: 2, PORTFOLIO_ID: me.portfolio_id}
+                };
+                me.dsPortfolios = Ext.create('top.service.DataSubscriber');
+                console.log('-->call me.dsPortfolios');
+            } else {
+                me.dsPortfolios.remove(me.dsPortfoliosConfig);
+                me.gridData = [];
+                me.changes = {};
+                me.dsPortfoliosConfig.loadParams = params;
+                me.dsPortfoliosConfig.subscribeParams = Object.assign(params, {type: 1});
+                me.view.setLoading(true);
+                me.view.store.loadData([]);
+            }
+            me.dsPortfolios.subscribe(me.dsPortfoliosConfig, {});
+        },
+
+        
+
+    setChartData: function(record){
+        this.chartInitialized = false;
+        this.portfolio_id = record.portfolio_id;
+        this.record = record;
+        this.data = [];
+        if (this.combo){
+            this.combo.setValue(this.portfolio_id);
+        }
+        if (this.dsPortfolios){
+            this.dsPortfolios.remove(this.dsPortfoliosConfig);
+        }
+        this.requestData();
+    },
+
+    portfolioProcess: function(data, oper){
+        var me = this;
+        console.log('$pf portfolioProcess'+oper+' data length='+data.length);
+        if (!oper || oper ==1) { //full data
+            me.setLoading(false);
+            me.hasData=true;
+            if ( oper ==1 ){
+                Ext.each(data, function(d){
+                    me.appendChanges(d, oper);
+                });
+            } else {
+                me.data = data;
+            }
+            if (me.initialized) me.initData();
+        } else {
+            if (oper) {
+                Ext.each(data, function(d){
+                    me.appendChanges(d, oper);
+                });
+            }
+        }
+    },
+
+
+    checkChanges: function(){
+        var me = this;
+        me.updateChartTimer = Ext.defer(function(){
+            me.updateChartTimer = 0;
+            me.applyChanges();
+            me.checkChanges();
+        }, 1000);
+    },
+
+    appendChanges: function(d, oper){
+        var me = this;
+        var rec = me.changes[d.position_id];
+        if(rec){
+            rec = {oper:oper, data:d};
+        } else {
+            me.changes[d.position_id] = {oper:oper, data:d};
+        }
+    },
+
+
+    applyChanges: function(){
+        var me = this;
+        if(_.size(me.changes)>0){
+            Ext.iterate(me.changes, function(pkid, value){
+                if (value.oper == 1){
+                    //Add
+                    me.data.push(value.data);
+                } else {
+                    var rec = _.find(me.data, function(d){
+                        return d.position_id == pkid;
+                    });
+                    if (rec){
+                        if(value.oper==2){
+                            Ext.apply(rec, value.data);
+                        }else if (value.oper==3){
+                            var ind = me.data.indexOf(rec);
+                            if(ind >= 0) {
+                                me.data.splice(ind, 1);
+                            }
+                        }
+                    } else {
+                        //if(value.oper==2){
+                        //   me.data.push(value.data);
+                        //}
+                    }
+                }
+            });
+            if (me.chart && me.chart.series && !me.closing ){
+                me.changes={};
+                me.chartData = me.prepareData(me.data);
+                me.chart.series[0].setData(me.chartData.data);
+            }
+        }
+
+    },
+
+    prepareData:function (data) {
+        return data
+    },
+
+    otherInitialized:function (callback) {
+        callback();
+    },
+
+    initData:function () {
+        var me = this;
+        if (this.initialized && this.hasData && !this.chartInitialized && !me.closing)
+            me.otherInitialized(function () {
+                me.chartInitialized = true;
+                me.chartData = me.prepareData(me.data);
+                me.createChart();
+                me.portfolioComboInit();
+                WINDOWSMNG.on('portfolios_row_change', me.portfoliosRow_Change, me);
+            });
+
+    },
+
+
+    createChart:function () {
+        var me = this;
+
+        if (me.chart) {
+            me.chart.series[0].remove(false);
+            me.chart.addSeries({
+                type:me.chartType,
+                data:me.chartData.data
+            }, false);
+            if (me.chartType == 'column')
+                me.chart.xAxis[0].setCategories(me.chartData.categories, false);
+            else
+                me.chart.xAxis[0].setCategories([], false);
+            me.chart.redraw();
+        } else {
+            if (me.chartType == 'pie')
+                me.createPieChart();
+            else
+                me.createColumnChart();
+        }
+        setTimeout(function () {
+            me.setChartSize();
+        }, 100);
+        
+
+    },
+
+    createColumnChart:function () {
+        var me = this,
+            chartObj = {
+                chart:{
+                    renderTo:this.containerName,
+                    alignTicks:false
+                },
+
+                exporting:{
+                    enabled:false
+                },
+                credits:{
+                    enabled:false
+                },
+                rangeSelector:{
+                    enabled:false
+                },
+                navigator:{
+                    enabled:false
+                },
+                legend:{
+                    enabled:false
+                },
+                xAxis:{
+                    categories:me.chartData.categories ,
+                    id:me.containerName + '_xAxis'
+
+                },
+                yAxis:{
+                    title:''
+                },
+                title:{
+                    text:''//Currency exposure'
+                },
+                scrollbar : {
+                    enabled : false
+                },
+                plotOptions:(me.chartData.hasOwnProperty('plotOptions') ? me.chartData.plotOptions : me.plotOptions),
+                series:[
+                    {
+                        type:'column',
+                        name:me.dataName,
+                        data:me.chartData.data
+
+                    }
+                ]
+            };
+        if (me.chartParams){
+            Ext.apply(chartObj, me.chartParams);
+        }
+        me.chart = new Highcharts.Chart(chartObj);
+        me.chart.skipValueInLegend=true;
+
+    },
+
+    createPieChart:function () {
+        var me = this;
+        chartObj = {
+            chart:{
+                renderTo:this.containerName,
+                plotBackgroundColor:null,
+                plotBorderWidth:null,
+                plotShadow:false
+            },
+            title:{
+                text:''
+            },
+            exporting:{
+                enabled:false
+            },
+            credits:{
+                enabled:false
+            },
+            /* tooltip: {
+             pointFormat: '{series.name}: <b>{point.y}</b>',
+             percentageDecimals: 1
+             },*/
+            plotOptions:(me.chartData.hasOwnProperty('plotOptions') ? me.chartData.plotOptions : me.plotOptions),
+            scrollbar:{
+                enabled:false
+            },
+            xAxis:{
+                categories:[],
+                id:me.containerName + '_xAxis'
+
+            },
+            yAxis:{
+                title:''
+            },
+
+            series:[
+                {
+                    type:'pie',
+                    name:me.dataName,
+                    data:me.chartData.data
+                }
+            ]
+        };
+        if (me.chartParams){
+            Ext.apply(chartObj, me.chartParams);
+        }
+        me.chart = new Highcharts.Chart(chartObj);
+        me.chart.skipValueInLegend=true;
+    },
+
+
+    portfolioComboInit:function () {
+        if (!this.closing && !this.comboInitialized && this.portfolios) {
+            this.comboInitialized = true;
+            var tbar = this.getDockedComponent(this.topbarName);
+
+            var me = this;
+            var combo = new Ext.form.ComboBox({
+                store:Ext.create('Ext.data.Store', {
+                    model:'portfoliosModel',
+                    data:this.portfolios }),
+                displayField:'name',
+                valueField:'portfolio_id',
+                labelWidth:60,
+                fieldLabel:STRINGS.get('portfolio'),
+                queryMode:'local',
+
+                listeners:{
+                    select:function (combo, records, ndex) {
+                        console.log('$pf COMBO SELECT %j', records[0].data);
+                        me.setChartData(records[0].data);
+                    }
+
+                }
+
+            });
+            var rgroup= Ext.create({
+                xtype:'radiogroup',
+                value: {pf_chart:me.chartType},
+                labelWidth:60,
+                style: {
+                    marginLeft: '10px'
+                },
+                width:200,
+                vertical:false,
+                fieldLabel:STRINGS.get('chartType'),
+
+                items:[
+                    {boxLabel:STRINGS.get('column'), name:'pf_chart', inputValue:'column',width:70},
+                    {boxLabel:STRINGS.get('pie'), name:'pf_chart', inputValue:'pie',width:70}
+                ],
+                listeners:{
+                    change:function (fld, newValue, oldValue, eOpts) {
+                        me.chartType = newValue.pf_chart;
+                        if(me.chartData){
+                            me.chartData = me.prepareData(me.data);
+                            me.createChart();
+                        }
+                    }
+                }
+            });
+            me.combo = combo;
+            tbar.add(combo);
+            tbar.add(rgroup);
+            tbar.add({xtype:'tbfill'});
+            tbar.add(
+                {
+                    xtype:'button',
+                    enableToggle:true,
+                    iconCls:'icon-dynamic',
+                    pressed: me.isDynamic,
+                    text: STRINGS.get('dynamic'),
+                    handler: function(btn){
+                        me.isDynamic = btn.pressed;
+                        if (me.isDynamic && me.currentPortfolioRecord){
+                            me.setChartData(me.currentPortfolioRecord);
+                        }
+                    }
+                }
+            )
+            rgroup.setStyle({top:'3px'});
+            var bodyEl = rgroup.el.select('#'+rgroup.id+'-bodyEl');
+            Ext.each(rgroup.items.items, function(item){
+                item.el.select('#'+item.id+'-boxLabelEl').setStyle({marginTop:'0px'});
+            });
+            if (me.portfolio_id) {
+                combo.setValue(me.portfolio_id);
+            }
+
+        }
+    },
+
+    setChartSize:function () {
+
+        if (this.chart && this.sizes) {
+            this.chart.setSize(this.sizes[0], this.sizes[1] - this.H);
+            // console.log('set size ' + this.sizes[0], this.sizes[1]);
+            //this.chart.redraw();
+        }
+    },
+
+    onWinDragEnd : function () {
+        if (this.chart && this.sizes) {
+            this.setChartSize();
+        }
+    },
+
+    onShowWin:function () {
+        this.initialized = true;
+        var w = this.up('window');
+        w.dd.addListener('dragend', this.onWinDragEnd, this);
+        w.setIconCls('icon-portfolio');
+
+        // console.log('onShowWin');
+        this.initData();
+
+    },
+    portfoliosRow_Change: function(rowObj){
+        var me = this;
+        if (!me.up('window') || !me.up('window').isVisible()){
+            return;
+        }
+        if (me.isDynamic){
+            me.setChartData(rowObj.record);
+        }else{
+            me.currentPortfolioRecord = rowObj.record;
+        }
+    },
+
+    onCloseFunc:function () {
+        var me = this;
+        me.closing = true;
+        if (me.up('window') && me.up('window').dd) {
+            me.up('window').dd.removeListener('dragend', me.onWinDragEnd, me);
+        }
+        me.data=[];
+        if (me.updateChartTimer){
+            clearTimeout(me.updateChartTimer);
+        }
+        if (me.dsPortfolios){
+            me.dsPortfolios.remove(me.dsPortfoliosConfig);
+        }
+        if (me.dsPortfoliosContent){
+            me.dsPortfoliosContent.remove(me.dsPortfoliosContentConfig);
+        }
+        WINDOWSMNG.un('portfolios_row_change', me.portfoliosRow_Change, me);
+        me.destroy();
+    }
+})
+;

@@ -13,7 +13,8 @@ Ext.define('top.controller.MainController', {
         'top.service.Cache',
         'top.ux.window.Notification',
         'top.service.SymbolSector',
-        'top.service.fix.Controller'
+        'top.service.fix.Controller',
+        'top.service.PSService'
     ],
 
     config: {
@@ -293,14 +294,26 @@ Ext.define('top.controller.MainController', {
 
     },
 
+    getPSService: function() {
+      if (!me.psService) {
+          me.psService = Ext.create('top.service.PSService');
+      }
+      return me.psService;
+    },
+
     alert: function(title, xml) {
-        var cmd = $(xml).children(0),
-            status = cmd.attr("_Status"),
-            msg = cmd.attr("_Msg");
-        if (status !== "0") {
-            Ext.MessageBox.alert(title, msg);
+        if (typeof xml === 'string') {
+            var cmd = $(xml),
+                status = cmd.attr("status"),
+                msg = cmd.attr("msg");
+            if (status !== "0") {
+                Ext.MessageBox.alert(title, msg);
+            }
+            return status === "0";
+
+        } else {
+            return true;
         }
-        return status === "0";
     }
 
 

@@ -1,0 +1,864 @@
+Ext.define('top.view.portfolio.portfolioContentController', {
+    extend: 'Ext.app.ViewController',
+    requires: ['top.service.DataSubscriber'],
+
+    alias: 'controller.portfoliocontent',
+    closing: false,
+    gridData: [],
+    changes: {},
+    fields: 'position_id type contract currency sector country position contracts invested fee invested_pc fee_pc theo_price delta gamma vega speed charm theta marketPrice marketValue marketValue_pc result result_pc basePrice sectorName industryName'.split(" "),
+    floatFields: "invested fee invested_pc fee_pc marketPrice marketValue marketValue_pc result result_pc basePrice".split(" "),
+    notSumarizedFields: "fee fee_pc marketPrice marketValue marketValue_pc theo_price delta gamma vega speed charm theta basePrice".split(" "),
+    intFields: "position_id type sector country position contracts sectorId industryId".split(" "),
+    defaultColumns: 'contract currency invested invested_pc marketPrice marketValue marketValue_pc result result_pc basePrice type'.split(' '),
+    defaultColumnsProp: {
+        region: {type: 'String'},
+        subRegion: {type: 'String'},
+        sectorName: {type: 'String'},
+        industryName: {type: 'String'},
+        countryName: {type: 'String'},
+        contract: {type: 'String', locked: false, align: 'right'}
+
+    },
+
+    init: function () {
+        var viewModel = this.getViewModel();
+        viewModel.set('portfolioCharts', STRINGS.get('portfolioCharts'));
+        viewModel.set('sectorChart', STRINGS.get('sectorChart'));
+        viewModel.set('currencyExposure', STRINGS.get('currencyExposure'));
+        viewModel.set('largestHoldings', STRINGS.get('largestHoldings'));
+        viewModel.set('assetType', STRINGS.get('assetType'));
+        viewModel.set('portfolioRegion', STRINGS.get('portfolioRegion'));
+        this.gridData = [];
+        this.changes = {};
+    },
+
+
+    getSnapshot: function () {
+        var columns = this.columns || this.view.columnManager.getColumns();
+
+        return this.view.getSnapshot(
+            {
+                columns: top.tools.Util.prepareGridColumns(columns),
+                isDynamic: this.view.isDynamic,
+                //PKID:this.view.PKID,
+                record: this.view.record
+            });
+    },
+
+    onShowWin: function () {
+        var me = this, //this - not controller
+            w = this.view.up('window'),
+            contr = me
+
+        contr.lookupReference('dynamicButton').setPressed(!!me.isDynamic);
+        contr.lookupReference('dynamicButton').setText(STRINGS.get('dynamic'));
+        contr.lookupReference('settingsButton').setText(STRINGS.get('settings'));
+        // contr.lookupReference('portfolioSums').setValue(contr.viewparams.layout);
+
+        if (me.view.manager && me.view.manager.gridData) {
+            contr.lookupReference('portfolios').store.loadData(me.view.manager.gridData);
+        } else {
+            CONTROLLER.getPSService().sendCommand('PORTFOLIOS', {}, {
+                one: true, decode: true, handler: function (data) {
+                    if (!contr.closing) {
+                        contr.lookupReference('portfolios').store.loadData(data);
+                        contr.lookupReference('portfolios').setValue(me.view.portfolio_id);
+                    }
+                }
+            });
+        }
+        w.on('viewready', function () {
+            w.setIconCls('portfolio-position');
+
+        })
+
+        if (me.view.record) {
+            me.portfolio_id = me.view.record.portfolio_id;
+            contr.setTitle();
+        }
+        if (me.portfolio_id) {
+            me.view.setLoading(true);
+            contr.prepareData.call(contr);
+            contr.lookupReference('portfolios').setValue(me.portfolio_id);
+        }
+
+         WINDOWSMNG.on('portfolioGridChanged', contr.portfolioGridChanged, contr);
+         WINDOWSMNG.on('portfolios_row_change', contr.portfoliosRowChanged, contr);
+         contr.checkChanges.call(contr);
+
+    },
+
+
+    onCloseWin: function () {
+        var me = this;
+        me.closing = true;
+        if (me.updateGridTimer) {
+            clearTimeout(me.updateGridTimer);
+        }
+         WINDOWSMNG.un('portfolioGridChanged', me.portfolioGridChanged, me);
+         WINDOWSMNG.un('portfolios_row_change', me.portfoliosRowChanged, me);
+        if (me.dsPortfolios) {
+            me.dsPortfolios.remove(me.dsPortfoliosConfig);
+            me.dsPortfolios = null;
+        }
+    },
+
+    portfolioGridChanged: function () {
+        var me = this;
+        DB.getParam("portfolio").then( function (doc) {
+            if (doc){
+                Ext.merge(me.viewparams, doc.value);
+                me.buildGrid();
+            }
+        });
+    },
+
+    prepareData: function () {
+        var me = this,
+            isNotFirst = false,
+            params = {PORTFOLIO_ID: me.portfolio_id, WHAT: 'ALL', type: 0},
+            subParams = Object.assign({}, params, {type: 1});
+        if (!me.dsPortfolios) {
+            me.portfolioContentProcessBinded = me.portfolioContentProcess.bind(me);
+            me.dsPortfoliosConfig = {
+                load: 'PORTFOLIO_POSITIONS',
+                loadParams: params,
+                loadCallback: function (data) {
+                    if (!me.closing) {
+                        if (data && data.length > 0) {
+                            me.portfolioContentProcessBinded(data);
+                        }
+                        me.view.setLoading(false);
+                    }
+                },
+                subscribe: 'PORTFOLIO_POSITIONS',
+                subscribeParams: subParams,
+                subscribeCallback: function (data, oper) {
+                    if (data && data.length > 0) {
+                        if (isNotFirst) {
+                            me.portfolioContentProcessBinded(data, oper);
+                        }
+                        isNotFirst = true;
+                    }
+                },
+                unsubscribe: 'PORTFOLIO_POSITIONS',
+                unsubscribeParams: {type: 2, PORTFOLIO_ID: me.portfolio_id}
+            };
+            me.dsPortfolios = Ext.create('top.service.DataSubscriber');
+            console.log('-->call me.dsPortfolios');
+        } else {
+            me.dsPortfolios.remove(me.dsPortfoliosConfig);
+            me.gridData = [];
+            me.changes = {};
+            me.dsPortfoliosConfig.loadParams = params;
+            me.dsPortfoliosConfig.subscribeParams = Object.assign(params, {type: 1});
+            me.view.setLoading(true);
+            me.view.store.loadData([]);
+        }
+        me.dsPortfolios.subscribe(me.dsPortfoliosConfig, {});
+    },
+
+    getArrowCss: function (delta, ani) {
+        if (delta == 0)
+            return 'symbolgrid-blank';
+        else if (delta < 0)
+            return 'symbolgrid-down' + ( ani ? ' market-grid-cell-down' : '');
+        else
+            return 'symbolgrid-up' + (ani ? ' market-grid-cell-up' : '');
+    },
+
+    setStyleOnChange: function (metaData, delta, record) {
+        var me = this,
+            del = record.data.hasOwnProperty(delta) ? (record.data[delta] || 0 ) : 0;
+        metaData.innerCls = me.getArrowCss(del, record.data["_" + delta]);
+        record.data["_" + delta] = false;
+    },
+
+    prepareGrid:  function () {
+        var me = this,
+            grid = me.getView(),
+            cssHeader = ' x-column-header rl-position-relative';
+        //dataHolder = Radarlite.app.getController("Main").dataHolder;
+        console.log('prepareGrid ' + me.fields.length + ' ' + me.defaultColumns.length);
+        grid.columns = [];
+        for (var j = me.defaultColumns.length - 1; j >= 0; j--) {
+            var i = me.fields.indexOf(me.defaultColumns[j]);
+            if (i >= 0) {
+                me.fields.splice(i, 1);
+                me.fields.unshift(me.defaultColumns[j]);
+            }
+        }
+        console.log('prepareGrid.');
+        me.sumarizedFields = [];
+        var tempColumns = [];
+        for (var j = 0; j < me.fields.length; j++) {
+            console.log('prepareGrid.' + j);
+            var fld = me.fields[j];
+            var t = me.floatFields.indexOf(fld) >= 0 ? 'float' : me.intFields.indexOf(fld) >= 0 ? 'int' : 'string';
+            var col = {
+                text: top.tools.Util.getColumnText(fld, 'portfolioColumns'),
+                dataIndex: fld,
+                hidden: me.defaultColumns.indexOf(fld) < 0,
+                sortable: false,
+                type: t
+            }
+            if (Ext.isObject(me.defaultColumnsProp[fld]))
+                Ext.apply(col, me.defaultColumnsProp[fld]);
+
+            if (t == 'float' || t == 'int') {
+                col.align = 'right';
+            }
+            if (t == 'float') {
+                if (me.notSumarizedFields.indexOf(fld) < 0) {
+                    col.summaryType = 'sum';
+                    me.sumarizedFields.push(fld);
+                }
+//                    return Ext.util.Format.number(val, '0,0.0000');
+                col.renderer = function (value, metaData, record, row, col, store, view) {
+                    var di = view.ownerCt.columns[col].dataIndex;//me.fields[col]
+                    if (record.data.asText) {
+                        metaData.tdCls = metaData.tdCls + cssHeader;
+                        return value;
+                    } else {
+                        var isSumarized = me.sumarizedFields.indexOf(di) >= 0,
+                            deltaName = 'delta_' + di;
+                        if (record.data.css && record.data.css.length > 0) {
+                            metaData.tdAttr = 'id="' + record.data.css + '_' + di + '"'; //record.data.css =groupName_groupItemName_field
+                            me.setStyleOnChange(metaData, deltaName, record);
+                            return (isSumarized ? Ext.util.Format.number(value, me.viewparams.floatFormat) : "");
+                        } else {
+                            var p = me.makeCSSStyleOrdinarCell(value, me);//return {tdCls:, bkg fontWeight:}
+                            metaData.tdCls = p.tdCls;
+                            metaData.style = "background-color:" + p.bkg + ';font-weight:' + p.fontWeight + ';';
+                            me.setStyleOnChange(metaData, deltaName, record);
+                            return Ext.util.Format.number(value, me.viewparams.floatFormat);
+                        }
+                    }
+                };
+            }
+            /* else {
+             col.renderer = function (val, meta, rec) {
+             if (rec.data.asText){
+             meta.tdCls = 'x-column-header';
+             }
+             return val;
+             };
+             }*/
+            tempColumns.push(col);//grid.columns.push(col);
+            if (me.fields[j] == "contract") {
+                col.renderer = function contractRenderer(val, meta, rec) {
+                    if (rec.data.asText) {
+                        meta.tdCls = meta.tdCls + cssHeader;
+                    }
+                    return val;
+                };
+                /*} else if(me.fields[j] == "Type"){
+                 col.renderer = function typeRenderer(val, meta, rec) {
+                 var ind = parseInt(val)-1;
+                 return ind >= 0 ? me.typePortfolios[ind] : '';
+                 };*/
+            } else if (me.fields[j] == "currency") {
+                col.renderer = function currencyRenderer(val, meta, rec) {
+                    if (rec.data.asText) {
+                        meta.tdCls = meta.tdCls + cssHeader;
+                        return val;
+                    }
+                    return (rec.data.css && rec.data.css.length > 0) ? '' : Ext.String.format('<span style="background:url(Images/Flags/16x16/{1}.png) left center no-repeat;padding-left: 18px;color:black">{0}</span>', val,
+                            rec.data.countryName.replace(" ", "-"));
+
+                }
+            }
+        }
+        grid.columns = top.tools.Util.setGridColumnsOrder(me.view.columns, tempColumns);
+
+
+        console.log('prepareGrid...');
+
+        grid.store = {
+            data: me.gridData,
+            fields: me.fields
+        };
+
+        me.viewparams = SETTINGS.portfolio;
+        DB.getParam("portfolio").then(function (doc) {
+            if (doc)
+                Ext.merge(me.viewparams, doc.value);
+        });
+
+    },
+
+
+    makeCSSStyleOrdinarCell: function (value, me) {//return {tdCls:,fontWeight,bkg}
+        var bgc;
+        var tdCls;
+        var isBold;
+        if (value > 0) {
+            tdCls = 'positive-cell';
+            isBold = me.viewparams.display.positive.bold;
+            bgc = me.viewparams.display.positive.bkg;
+        } else if (value == 0) {
+            tdCls = 'zero-cell'
+            isBold = me.viewparams.display.zero.bold;
+            bgc = me.viewparams.display.zero.bkg;
+        } else {
+            tdCls = 'negative-cell';
+            isBold = me.viewparams.display.negative.bold;
+            bgc = me.viewparams.display.negative.bkg;
+        }
+        return {tdCls: tdCls, fontWeight: (isBold ? 'bold' : 'normal'), bkg: bgc};
+    },
+    getCellClassByValue: function (v) {
+        if (v == 0)
+            return 'zero-cell';
+        else
+            return v < 0 ? 'negative-cell' : 'positive-cell';
+    },
+
+
+    /**
+     * add/update/remove portfolio content handler
+     * @param data
+     * @param oper
+     */
+    portfolioContentProcess: function (data, oper) {
+        var me = this;
+        console.log('$oper=' + oper + ':' + JSON.stringify(data));
+        var psService = CONTROLLER.getPSService();
+        Ext.each(data, function (d) {
+            if ((!oper || oper == 1) && d.type==1) { //full data
+
+                var countryObj = psService.getCountryById(d.country);
+                if (countryObj) {
+                    d.countryName = countryObj.name;
+                    d.region = countryObj.region;
+                    d.subRegion = countryObj.sub_region;
+                } else {
+                    d.countryName = 'World';
+                    d.region = '';
+                    d.subRegion = '';
+                }
+               // var sectorObj = me.view.manager.psService.getSectorById(d.sector);
+                if (d.sector) {
+                    if (d.sector.length >= 2){
+                        var secID = d.sector.length >= 2 ?  d.sector.substr(0,2) : 0,
+                            sec = psService.getSectorById(secID);
+                        d.sectorName =  sec ? sec.name : 'No Sector';
+                        d.sectorId = secID;
+                        var indID = d.sector.length >= 4 ? d.sector.substr(0,4) : -1,
+                            ind = psService.getSectorById(indID);
+                        d.industryName = ind ? ind.name : 'No Industry';
+                        d.industryId = indID;
+                    }
+                } else {
+                    d.sectorName =  'No Sector';
+                    d.industryName = 'No Industry';
+                    d.countryName = 'World';
+                    d.region = '';
+                    d.subRegion = '';
+                }
+
+                Ext.each(me.floatFields, function (f) {
+                    d[f] = parseFloat(d[f])
+                });
+                Ext.each(me.intFields, function (f) {
+                    d[f] = parseInt(d[f])
+                });
+            } else {
+                Ext.iterate(d, function (fld, value) {
+                    if (me.floatFields.indexOf(fld) >= 0) {
+                        d[fld] = parseFloat(d[fld]);
+                    } else if (me.intFields.indexOf(fld) >= 0) {
+                        d[fld] = parseInt(d[fld]);
+                    }
+                });
+            }
+        });
+        if (oper) {
+            Ext.each(data, function (d) {
+                me.appendChanges(d, oper);
+            });
+
+        } else {
+            if (me.view) {
+                me.view.setLoading(false);
+                me.gridData = me.getActulaTypes(data);
+                if (me.view.store) {
+                    //   me.view.store.loadData(data);
+                    if (me.viewparams) {
+                        me.buildGrid();
+                    } else {
+                        me.portfolioGridChanged();
+                    }
+                }
+            }
+        }
+    },
+
+    getActulaTypes : function(ar) {
+        me.actualPositions = [];
+        var rez = [];
+        ar.map( function(r) {
+            if (r.type == 1) {
+                me.actualPositions.push(r.position_id);
+                rez.push(r);
+            }
+        });
+        return rez;
+    },
+
+    isActualPosition: function(p){
+        return me.actualPositions.indexOf(p) >= 0;
+    },
+
+    checkChanges: function () {
+        var me = this;
+        me.updateGridTimer = Ext.defer(function () {
+            me.updateGridTimer = 0;
+            me.applyChanges();
+            me.checkChanges();
+        }, 500);
+    },
+
+    appendChanges: function (d, oper) {
+
+        var me = this;
+        var rec = me.changes[d.position_id];
+        if (me.isActualPosition(d.position_id)) {
+            console.log('apply to '+d.position_id+' '+JSON.stringify(d));
+            if (rec) {
+                me.changes[d.position_id] = {data : Object.assign(rec.data, d), oper:2 }
+            } else {
+                me.changes[d.position_id] = {oper: oper, data: d};
+            }
+            me.applyChanges();
+        }
+    },
+
+    applyChanges: function () {
+
+        var me = this;
+        Ext.iterate(me.changes, function (position_id, value) {
+          /*  if (value.oper == 1) {
+                //Add
+                me.gridData.push(value.data);
+            } else {*/
+                var rec = _.find(me.gridData, function (d) {
+                    return d.position_id == position_id;
+                });
+                if (rec) {
+                    if (value.oper == 2) {
+                        Ext.iterate(value.data, function (fld, val) {
+                            if (me.floatFields.indexOf(fld) >= 0) {
+                                var delta = 'delta_' + fld,
+                                    newDelta = val - rec[fld];
+                                if (newDelta != 0) {
+                                    rec[delta] = newDelta;
+                                    rec["_" + delta] = true;
+                                } else {
+                                    rec[delta] = rec[delta] || 0;
+                                }
+                            }
+                        });
+                        Ext.apply(rec, value.data);
+                    } else if (value.oper == 3) {
+                        var ind = me.data.indexOf(rec);
+                        if (ind >= 0) {
+                            me.data.splice(ind, 1);
+                        }
+                    }
+                }
+           // }
+
+        });
+        if (Object.keys(me.changes).length > 0) {
+            me.changes = {};
+            me.buildGrid();
+        }
+    },
+    //http://stackoverflow.com/questions/6913512/how-to-sort-an-array-of-objects-by-multiple-fields
+//    sort(sort_by('city', { name: 'price',   primer: parseInt,   reverse: true    })
+    sortBy: function () {
+        var fields = [].slice.call(arguments),
+            n_fields = fields.length;
+
+        return function (A, B) {
+            var a, b, field, key, primer, reverse, result;
+            for (var i = 0, l = n_fields; i < l; i++) {
+                result = 0;
+                field = fields[i];
+
+                key = typeof field === 'string' ? field : field.name;
+
+                a = A[key];
+                b = B[key];
+
+                if (typeof field.primer !== 'undefined') {
+                    a = field.primer(a);
+                    b = field.primer(b);
+                }
+
+                reverse = (field.reverse) ? -1 : 1;
+
+                if (a < b) result = reverse * -1;
+                if (a > b) result = reverse * 1;
+                if (result !== 0) break;
+            }
+            return result;
+        }
+    },
+
+
+
+    buildGrid:function (addArray) {
+        var me = this;
+        var sumarizedFields = me.sumarizedFields;
+        var sumFields = [];
+        var rez = [];
+        var sumFieldsCurrency = [];
+        var currencyGroupNames = [];
+        var sumFieldsUnderlying = [];
+        var underlyingGroupNames = [];
+        var sumFieldsSector = [];
+        var sectorGroupNames = [];
+        var sumFieldsIndustry = [];
+        var industryGroupNames = [];
+        var sumFieldsRegion = [];
+        var regionGroupNames = [];
+        var sumFieldsSubregion = [];
+        var subregionGroupNames = [];
+        var totals = {};
+        var balanses = {};
+        var notGrouped = [];
+        var bufferedSumsNew = {};
+        var showContractPosition = me.viewparams.contractPosition;
+        createSSTD('positive-cell', me.viewparams.display.positive.bkg, me.viewparams.display.positive.color, me.viewparams.display.positive.bold);
+        createSSTD('zero-cell', me.viewparams.display.zero.bkg, me.viewparams.display.zero.color, me.viewparams.display.zero.bold);
+        createSSTD('negative-cell', me.viewparams.display.negative.bkg, me.viewparams.display.negative.color, me.viewparams.display.negative.bold);
+        var data = [];
+        if (me.gridInitialized) {
+            //copy only notsum row
+            me.view.store.clearFilter();
+            for (var j = 0; j < me.view.store.data.items.length; j++) {
+                if (me.view.store.data.items[j].data.hasOwnProperty('css') && me.view.store.data.items[j].data.css.length > 0) continue;
+                //if(!me.viewparams.showClosedPositions && me.view.store.data.items[j].data.Contracts==0) continue;
+                data.push(me.view.store.data.items[j].data);
+            }
+
+            if (addArray){
+                if (addArray instanceof Array) {
+                    for (var i = 0; i < addArray.length; i++) {
+                        //if(!me.viewparams.showClosedPositions && addArray[i].Contracts==0) continue;
+                        data.push(addArray[i]);
+                    }
+                }
+            } else {
+                data = me.gridData;
+            }
+        } else {
+            data = me.gridData;
+            me.gridInitialized = true;
+        }
+
+
+        rez =  data.sort(me.sortBy('contract'));
+
+        var group = me.viewparams.group;
+        var groups = null;
+        if (group != 'no') {
+            groups = _.groupBy(rez, function (r) {
+                if (group == "currency")
+                    return  r.currency;
+                else if (group == "asset")
+                    return r.contract
+                else if (group == "region")
+                    return r.region;
+                else {
+                    return r.sector;
+                }
+            });
+            if (!showContractPosition){
+                for (var k in groups) {
+                    groups[k] =  [];
+                }
+            }
+        }
+        // extract balances from each group
+        balanses={};
+        notGrouped = [];
+        for (var groupName in groups) {
+            var ar = groups[groupName];
+            for(var j=ar.length - 1;j>=0;j--) {
+                if (ar[j].Type==10) {
+                    var b = ar.splice(j,1);
+                    if (group == "currency") {
+                        balanses[groupName] = b;
+                    }
+
+                } else if (group == "currency" && ar[j].UnderlyingType == 2) {
+                    notGrouped = notGrouped.concat(ar.splice(j,1));
+                }
+
+            }
+        }
+
+        //calculate total
+                    var rezTrg = [],
+                        recCurrency = null;
+                    if (me.viewparams.layout.total || me.viewparams.layout.currencyTotal || me.viewparams.layout.underlyingTotal
+                        || me.viewparams.layout.sectorTotal  || me.viewparams.layout.industryTotal
+                        || me.viewparams.layout.subregionTotal || me.viewparams.layout.regionTotal) {
+                        for (var k in  me.sumarizedFields) {
+                            sumFields.push(0);
+                            sumFieldsCurrency.push([]); //accumulate sums for group
+                            sumFieldsUnderlying.push([]); //accumulate sums for group
+                            sumFieldsSector.push([]); //accumulate sums for group
+                            sumFieldsIndustry.push([]);
+                            sumFieldsSubregion.push([]);
+                            sumFieldsRegion.push([]);
+                        }
+                        for (var j = 0; j < rez.length; j++) {
+                            var rec = rez[j];
+                            if (group == 'no' && showContractPosition ) {
+                    rezTrg.push(rec);
+                }
+
+                for (var i = 0; i < sumarizedFields.length; i++) {
+                    var f = sumarizedFields[i],
+                        fval = rec[f];
+                    sumFields[i] += fval;
+                    if (me.viewparams.layout.currencyTotal) {
+                        fillSumFields(currencyGroupNames, 'currency', sumFieldsCurrency, fval);
+                    }
+                    if (me.viewparams.layout.underlyingTotal) {
+                        fillSumFields(underlyingGroupNames, 'contract', sumFieldsUnderlying, fval);
+                    }
+                    if (me.viewparams.layout.industryTotal) {
+                        fillSumFields(industryGroupNames, 'industryName', sumFieldsIndustry, fval);
+                    }
+                    if (me.viewparams.layout.sectorTotal) {
+                        fillSumFields(sectorGroupNames, 'sectorName', sumFieldsSector, fval);
+                    }
+                    if (me.viewparams.layout.subregionTotal) {
+                        fillSumFields(subregionGroupNames, 'subRegion', sumFieldsSubregion, fval);
+                    }
+                    if (me.viewparams.layout.regionTotal) {
+                        fillSumFields(regionGroupNames, 'region', sumFieldsRegion, fval);
+                    }
+
+                }
+
+            }
+            if (me.viewparams.layout.currencyTotal) {
+                addSumRows('total-row-currency', currencyGroupNames, sumFieldsCurrency, me.viewparams.display.currencyTotal, 'currency');
+            }
+            if (me.viewparams.layout.underlyingTotal) {
+                addSumRows('total-row-underlying', underlyingGroupNames, sumFieldsUnderlying, me.viewparams.display.underlyingTotal, 'contract');
+            }
+            if (me.viewparams.layout.industryTotal) {
+                addSumRows('total-row-industry', industryGroupNames, sumFieldsIndustry, me.viewparams.display.industryTotal);
+            }
+            if (me.viewparams.layout.sectorTotal) {
+                addSumRows('total-row-sector', sectorGroupNames, sumFieldsSector, me.viewparams.display.sectorTotal, 'sectorName');
+            }
+            if (me.viewparams.layout.subregionTotal) {
+                addSumRows('total-row-subregion', subregionGroupNames, sumFieldsSubregion, me.viewparams.display.subregionTotal);
+            }
+            if (me.viewparams.layout.regionTotal) {
+                addSumRows('total-row-region', regionGroupNames, sumFieldsRegion, me.viewparams.display.regionTotal, 'region');
+            }
+            if (me.viewparams.layout.total) {
+                addSumRow('total-row', [], sumFields, -1, me.viewparams.display.total);
+            }
+        } else if(!groups && showContractPosition ) {
+                        rezTrg = [].concat(rez);
+        }
+
+
+        if (groups) {
+            var rezg = [], noGroup = null;
+            if (group == "currency" && notGrouped.length > 0){
+                rezg = rezg.concat(notGrouped);
+            }
+
+            for (var k in groups) {
+                if (k=='' || k=='No Industry' || k == 'No Sector'){
+                    noGroup = groups[k];
+                } else {
+                    rezg = rezg.concat(groups[k])
+                }
+            }
+            if (noGroup && noGroup.length > 0){
+                rezg = rezg.concat(noGroup);
+            }
+            rezTrg = rezg.concat(rezTrg);
+        }
+        if (Object.keys(balanses).length>0){
+            rezTrg.push({Contract:'Virtual FX', Invested:'Balance', Currency:'Currency', asText:true});
+            for (var key in balanses) {
+                var rec = balanses[key][0];
+                bal ={Contract: rec.Contract, Currency:rec.currency, CurrencyId:rec.CurrencyId,Invested:rec.Invested}
+                rezTrg.push(bal);
+            }
+        }
+
+
+        me.view.store.loadData(rezTrg);
+        me.bufferedSums = {};
+        Ext.apply(me.bufferedSums, bufferedSumsNew);
+
+        function fixCCSName(n){
+            return n.replace(".","-").replace(" ","-");
+        }
+
+        function createSS(trclass, bkg, clr, isbold) {
+            var bold = isbold ? 'bold' : 'normal';
+            Ext.util.CSS.removeStyleSheet(trclass);
+            Ext.util.CSS.createStyleSheet(
+                '.' + trclass + ' .x-grid-cell{background-color:' + bkg + '; color:' + clr + ';font-weight:' + bold + ';}', trclass);
+        }
+
+        function createSSTD(trclass, bkg, clr, isbold) {
+            var bold = isbold ? 'bold' : 'normal';
+            Ext.util.CSS.removeStyleSheet(trclass);
+            Ext.util.CSS.createStyleSheet(
+                '.' + trclass + ' {background-color:' + bkg + '; color:' + clr + ';font-weight:' + bold + ';}', trclass);
+        }
+
+        function fillSumFields(groupNames, field, sumFields, fval){
+            var ind = groupNames.indexOf(rec[field]);
+            if (ind < 0) {
+                groupNames.push(rec[field])
+                ind = groupNames.length - 1;
+                sumFields[i][ind] = fval;
+            } else {
+                if (isNaN(sumFields[i][ind]))sumFields[i][ind] = 0;
+                sumFields[i][ind] += fval;
+            }
+        }
+
+        function addSumRows(keyCSS, groupNames, groupSums, stlObj, groupingBy){
+            for (var j=0; j< groupNames.length;j++) {
+                if (groupNames[j] == '' || groupNames[j] =='No Industry' || groupNames[j] == 'No Sector'){
+                    var noGroup = groupNames.splice(j,1);
+                    groupNames.push(noGroup[0]);
+                    break;
+                }
+            }
+            Ext.each(groupNames, function(nm, ind){
+                addSumRow(keyCSS, groupNames, groupSums, ind, stlObj, groupingBy);
+            });
+        }
+
+        function toCCSClass(nm){
+            return nm.replace(/[^\w]/g, "_");
+        }
+        function addSumRow(keyCSS, groupNames, groupSums, ind, stlObj, groupingBy){
+            var isGrandTotal  = ind < 0,
+                keyCSSc = keyCSS + (isGrandTotal ? '' : '_' + toCCSClass(groupNames[ind])),
+                fld, index, sum,
+                nr = {};
+            for (var ifd in me.fields) {
+                fld = me.fields[ifd];
+                index = sumarizedFields.indexOf(fld);
+                sum =  index >= 0 ?
+                    isGrandTotal ? groupSums[index] : groupSums[index][ind]
+                    : null;
+                nr[fld] = sum;
+
+                if (me.bufferedSums && me.bufferedSums[keyCSSc]){
+                    var delta = 'delta_' + fld,
+                        newDelta = sum - me.bufferedSums[keyCSSc][fld] ;
+                    if (newDelta != 0) {
+                        nr[delta] = newDelta;
+                        nr["_" + delta]= true;
+                    } else {
+                        nr[delta] = nr[delta] || 0;
+                    }
+                }
+                //if (index >= 0)
+                //    totals[keyCSSc + '_' + fld] = nr[fld];
+            }
+            nr["contract"] = "Total " + (isGrandTotal ? '' : groupNames[ind]);
+            nr["css"] = fixCCSName(keyCSSc);
+            createSS(nr["css"], stlObj.bkg, stlObj.color, stlObj.bold);
+
+            if (!!groupingBy && group == groupingBy){
+                if (groups.hasOwnProperty(groupNames[ind]))
+                    groups[groupNames[ind]].push(nr);
+                else
+                    groups[groupNames[ind]] = [nr];//without ordinal
+            } else {
+                rezTrg = rezTrg.concat([nr]);
+            }
+            bufferedSumsNew[keyCSSc] = nr;
+        }
+    },
+
+    setTitle:function(){
+        var w = this.view.up('window');
+        if (w){
+            w.setTitle(STRINGS.get('portfolio') + ' '+this.view.record.name);
+            this.lookupReference('portfolios').setValue(this.view.record.portfolio_id);
+        }
+    },
+
+    setDynamic:function(r){
+        this.view.record = r;
+        this.view.portfolio_id = r.portfolio_id;
+        this.setTitle();
+        this.prepareData();
+    },
+
+
+
+    portfoliosRowChanged : function (rowObj, id) {
+        var me = this;
+        if (!me.view.up('window') || !me.view.up('window').isVisible()){
+            return;
+        }
+        if (me.view.isDynamic)
+            me.setDynamic(rowObj.record);
+        else
+            me.currentPortfolioRecord = rowObj.record;
+    },
+
+    settingsButton : function(widget, event) {
+        WINDOWSMNG.createOneWindow('top.view.settings.Settings', {tab:'portfolio'})
+
+    },
+
+    selectPortfolioHandler: function(combo, records, eOpts){
+        if (records.length > 0)
+            this.setDynamic(records[0].data);
+    },
+
+
+    dynamicButton: function (btn) {
+        var view = this.view;
+        view.isDynamic = btn.pressed;
+        if (view.isDynamic && this.currentPortfolioRecord){
+            this.setDynamic(this.currentPortfolioRecord);
+        }
+    },
+
+    beforeDropProvider: function (node, data, overModel, dropPosition, dropHandlers) {
+        var record = data.records[0];
+        if (record) {
+            this.setDynamic(record.data);
+        }
+        return true;
+    },
+
+
+    test1:function(){
+        this.applyChanges();
+    }
+
+
+})
+
+
+/*
+ {"position_id":"71","type":"1","contract":"^GDAXI","currency":"EUR","position":"10","contracts":"10","invested":"900.000","fee":"2.000","invested_pc":"6691.468","fee_pc":"2.000","theo_price":"11698.700","delta":"1.000","gamma":"0.000","vega":"0.000","speed":"0.000","charm":"0.000","color":"0.000","theta":"0.000","marketPrice":"11698.700","marketValue":"116987.000","marketValue_pc":"15722.877","result":"116085.000","result_pc":"9029.408","basePrice":"11698.700"}]
+ */

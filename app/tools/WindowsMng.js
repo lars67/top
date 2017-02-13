@@ -353,11 +353,11 @@ Ext.define('top.tools.WindowsMng', {
                 if (!scrWins[j]) scrWins[j]= {};
                 scrWins[j].config.screenInitialization=true;
                 if (me.needCalcPosition) {
-                    scrWins[j].config.width = 20;
-                    scrWins[j].config.height = 20;
-                    scrWins[j].config.x *= wreg,
-                    scrWins[j].config.y *= hreg,
-                    anim = {
+                    scrWins[j].config.width = wreg;//20;
+                    scrWins[j].config.height = hreg;//20;
+                    scrWins[j].config.x *= wreg;
+                    scrWins[j].config.y *= hreg;
+                    /*anim = {
                         from: {
                             width: 20,
                             height: 20
@@ -366,16 +366,14 @@ Ext.define('top.tools.WindowsMng', {
                             width: wreg,
                             height: hreg
                         }
-                     }
-         //           scrWins[j].config.x = anim.from.x;
-          //          scrWins[j].config.y = anim.from.y;
+                     }*/
 
                 } else {
                     wreg = scrWins[j].config.width;
                     hreg = scrWins[j].config.height;
-                    scrWins[j].config.width = 20;
-                    scrWins[j].config.height = 20;
-                    anim = {
+                    scrWins[j].config.width = wreg;//20;
+                    scrWins[j].config.height = hreg;//20;
+                    /*anim = {
                         from: {
                             width: 20,
                             height: 20
@@ -384,7 +382,7 @@ Ext.define('top.tools.WindowsMng', {
                             width: wreg,
                             height: hreg
                         }
-                    }
+                    }*/
                 }
                 me.createWindow(scrWins[j].config.type, scrWins[j], anim);
             }

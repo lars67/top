@@ -23,6 +23,7 @@ Ext.define('top.view.main.Main', {
         'top.view.order.staticOrderWin',
         'top.view.forex.ForexWin',
         'top.view.forex.ForexOneWin',
+        'top.view.portfolio.portfolioManager',
         'top.view.tools.FixLog'
     ],
 
@@ -112,6 +113,11 @@ Ext.define('top.view.main.Main', {
                                     iconCls:'icon-tradingbox',
                                     //hidden: true,
                                     handler: 'showForex'
+                                },
+                                {
+                                    text:getStr('portfolio'),
+                                    iconCls:'icon-portfolio',
+                                    handler:'showPortfolio'
                                 },
 
                                 '-',

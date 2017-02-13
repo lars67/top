@@ -1,0 +1,355 @@
+Ext.define('top.service.PSService', {
+    extend: 'Ext.util.Observable',
+    symbols: [],
+    cached: {},
+    underlyings: null,
+    connected: false,
+    contracts: null,
+    waitedCalbbacks: [],
+    delayedCommands: [],
+    /////////////
+
+    currencies: null,
+
+    init: function (callback) {
+        var me = this;
+        if (me.inited) {
+            callback();
+        } else {
+            if (me.initing) {
+                me.waitedCalbbacks.push(callback);
+                return;
+            }
+            me.initing = true;
+            me.ps = SETTINGS.portfolioServer;
+            var communicator = new me.PScommunicator(me.ps.wsUriLogin, function () {
+                    communicator.sendCommand('GET_TICKET', {login: me.ps.login, pwd: me.ps.password, SERVER_TYPE: 'W'});
+                },
+                function (msg) {
+                    //console.log('$PS:' + msg);
+                    communicator.close();
+                    var xml = $.parseXML(msg);
+                    if (!xml.documentElement.attributes.msg) {
+                        me.ticket = xml.documentElement.attributes.ticket.nodeValue;
+                        me.communicator = new me.PScommunicator(me.ps.wsUri, function () {
+                            me.communicator.sendCommand('LOGIN', {
+                                ticket: me.ticket,
+                                messageId: 0
+                            }, function (response) {
+                                //console.log('$PS:' + response + '\n')
+                                me.requestData("currencies");
+                                me.requestData("countries");
+                                me.requestData("sectors");
+                                while(me.delayedCommands.length > 0 ) {
+                                    var c = me.delayedCommands.shift();
+                                    me.communicator.sendCommand(c.command, c.params, c.callback);
+
+                                }
+                                me.inited = true;
+                                me.initing = false;
+                                callback();
+                                me.waitedCalbbacks.forEach(function(c){
+                                    c();
+                                });
+                                me.waitedCalbbacks = [];
+                            });
+                        });
+                    } else {
+                        //console.log('$PS:' + msg + '\n')
+                    }
+                }
+            );
+        }
+    },
+
+    requestData : function(name) {
+        var me = this;
+        me.communicator.sendCommand( name, {}, function (data) {
+           me[name] = data;
+        });
+    },
+
+    sendCommand : function (command, params, callback) {
+        if (this.communicator) {
+            return this.communicator.sendCommand(command, params, callback);
+        } else {
+            this.delayedCommands.push({command:command, params:params, callback:callback});
+        }
+
+    },
+
+    //USD ->United State
+    getCountryByCurrency: function (cur) {
+        var me = this, currency, country;
+        if (me.cached[cur]) {
+            return me.cached[cur];
+        } else {
+
+            country = me.countries.find(function(c){
+                return c.a2 ==  cur.substr(0, 2);
+            });
+            if (country) {
+                me.cached[cur] = country.name;
+            }
+            return country ? country.name : 'World';
+        }
+    },
+
+    getCountryById: function (cId) {
+        var me = this, key = 'cou_'+cId;
+        if (me.cached[key]) {
+            return me.cached[key];
+        } else {
+            var country = me.countries.find(function(c){
+                return c.country_id ==  cId;
+            });
+            if (country) {
+                me.cached[key] = country;
+            }
+            return country;
+        }
+    },
+
+    getSectorById: function (secId) {
+        var me = this, key = 'sec_'+secId;
+        if (me.cached[key]) {
+            return me.cached[key];
+        } else {
+
+        }
+        var sec = me.sectors.find(function(c){
+            return c.industry_sector_id ===  secId;
+        });
+        if (sec) {
+            me.cached[key] = sec;
+        }
+        return sec;
+    },
+
+
+    PScommunicator : function (wsUri, openCallback, loginCallback ) {
+            var websocket = new WebSocket(wsUri);
+            var msgID = 0;
+            var me= this;
+            var handlers = {};
+            var buffer = null;
+            var sbuffer = '';
+            var isLogin =  !!loginCallback;
+            me.closeCallback = null;
+            me.errorCallback = null;
+
+            websocket.binaryType = "arraybuffer";
+            websocket.onopen = function(evt) {
+                toLog("$ CONNECTED");
+                if (openCallback) {
+                    openCallback(evt);
+                }
+            };
+            websocket.onclose = function(evt) {
+                toLog("$ DISCONNECTED");
+                if (me.closeCallback){
+                    me.closeCallback(evt);
+                }
+            };
+            websocket.onmessage = function(evt) {
+                onMessage(evt)
+            };
+            websocket.onerror = function(evt) {
+                toLog("$ ERROR");
+                if (me.errorCallback){
+                    me.errorCallback(evt);
+                }
+            };
+
+            function toLog(t){
+                console.log('$PS:'+t);
+            }
+
+
+            function appendBuffer(buffer1, buffer2) {
+                var tmp = new Uint8Array(buffer1.byteLength + buffer2.byteLength);
+                tmp.set(new Uint8Array(buffer1), 0);
+                tmp.set(new Uint8Array(buffer2), buffer1.byteLength);
+                return tmp.buffer;
+            };
+
+            function ab2str(buf) {
+                var str = "";
+                var ab = new Uint8Array(buf);
+                var abLen = ab.length;
+                var CHUNK_SIZE = 2*4096;
+                var offset, len, subab;
+                for (offset = 0; offset < abLen; offset += CHUNK_SIZE) {
+                    len = Math.min(CHUNK_SIZE, abLen-offset);
+                    subab = ab.subarray(offset, offset+len);
+                    str += String.fromCharCode.apply(null, subab);
+                }
+                return str;
+            }
+
+         function parseXML(x) {
+             var recs = $($.parseXML(x)).find("response > row, msg > row"),
+                 ar = [];
+             $.each(recs, function(i, rec){
+                 var o ={};
+                 $.each(rec.attributes, function(ind, a){
+                     o[a.name]= a.value;
+                 });
+                 ar.push(o);
+             });
+             return ar;
+         }
+            function onMessage(evt) {
+                toLog("$ MESSAGE");
+                //  if (evt.data instanceof ArrayBuffer) {
+                //    sbuffer += ab2str(evt.data);
+                //  }
+                var bar = new Uint8Array(evt.data);
+                sbuffer +=String.fromCharCode.apply(null, bar).trim();
+
+                //sbuffer += evt.data;
+                //console.log('$PS: onMessage '+sbuffer);
+                var iofs = 0;
+                sbuffer= sbuffer.trim();
+                var ipr =0;
+                while (sbuffer.length > 0 ) {
+                    ipr++;
+                    if(ipr>100){
+                        break;
+                    }
+                    var req  =  findResponse(sbuffer);
+                    if (req) {
+                        var xmlData = req[2][1];
+
+                        sbuffer = sbuffer.substring(req[1]).trim();
+                        if (isLogin) {
+                            loginCallback(req[2][0]);
+                            break;
+                        }
+                        var id = findMessageId(req[2][0]);
+                        console.log('$PS< id='+id+' '+xmlData);
+                        if (id && handlers[id]) {
+                            var fn, hndl = handlers[id];
+                            if(typeof hndl !== 'function'){
+                                fn = hndl.handler;
+                            } else {
+                                fn = hndl;
+                            }
+
+
+                            var isCompact = false;/////flag & 0x01;
+                            if(typeof fn === 'function'){
+                                console.log('$PS fn return ='+xmlData);
+                                fn( req[0] || req[2][0].indexOf('<row') >= 0 ? parseXML(req[2][0]) : req[2][0], id, xmlData);
+                            }
+                            if (hndl.one) {
+                                delete handlers[id];
+                            }
+
+                        }
+                    }
+
+                }
+            }
+
+            var reRespons =[[ /<response[^\/>]*>(.+?)<\/response>/i,
+                /<response([^\/>]*)\/>/i, '</response>'],
+                [/<msg[^\/>]*>(.+?)<\/msg>/i,
+                    /<msg([^\/>]*)\/>/i, '</msg>']];
+
+            function findResp(s, r1, r2, s2,  d1) {
+                var i1 =  s.search(r1),
+                    i2 = s.search(r2);
+                if ( i1 >= 0 && (i2 < 0 || i1 < i2)) {
+                    return [1, s.indexOf(s2, i1) + d1 , s.match(r1)]
+                } else if (i2 >= 0 && (i1  < 0 || i2 < i1)) {
+                    return [0, s.indexOf('/>', i2) +2, s.match(r2)]
+                }
+                return null;
+            }
+
+            function findResponse(s) {
+                var i1 =  s.indexOf('<response'),
+                    i2 = s.indexOf('<msg');
+                if ( i1 >= 0 && (i2 < 0 || i1 < i2)) {
+                    return findResp (s, reRespons[0][0], reRespons[0][1], reRespons[0][2], 11)
+                } else if (i2 >= 0 && (i1  < 0 || i2 < i1)) {
+                    return findResp (s, reRespons[1][0], reRespons[1][1], reRespons[1][2], 6)
+                }
+                return null;
+            }
+
+            function findMessageId(mes) {
+                var m = mes.match(/messageid="([^"]*)"/i);
+                return m ? m[1] : null;
+            }
+            function onError(evt) {
+                toLog("$ ERROR> " + evt.data);
+            }
+
+            function doSend(message) {
+                websocket.send(message);
+            }
+
+            this.sendCommand = function (command, params, callback) {
+                if(!params) {
+                    params = {};
+                }
+                if (!params.messageId) {
+                    params.messageId = msgID++;
+                }
+                var idh = sendRequest(createXMLRequest(command, params));
+                if (callback && idh >= 0)
+                    handlers[idh] = callback;
+                return idh;
+            }
+            this.close = function() {
+                websocket.close();
+
+            }
+
+            sendRequest = function (xml, flag) {
+                if (websocket.readyState===WebSocket.OPEN) {
+                    var mid = findMessageId(xml);
+                    var useMsgId = mid ||  msgID++;
+                    //           send(useMsgId, "<commands>\r\n" + xml + "</commands>", flag);
+                    send(useMsgId, "<request>" + xml + "</request>", flag);
+
+                    return useMsgId;
+                }
+                else {
+                    toLog("RECONNECTED isConnected=" + websocket.readyState );
+                    return -1;
+                }
+            }
+            createXMLRequest = function (_name, pars) {
+                var params = " ";
+                if (pars != null) {
+                    for (var p in pars)
+                        params += p + "=\"" + pars[p] + "\" ";
+                }
+                var command = "<cmd _name=\"" + _name + "\"" + params + "/>"
+                console.log("$PS> "+command);
+                return command;
+            }
+
+            function sendHeader(buf, id, len, flag) {
+                buf.setUint32(0,len, false);
+                buf.setUint32(4,id, false);
+                buf.setUint8(8, flag);
+            }
+
+
+            function send(id, xml, flag) {
+                var ab = new ArrayBuffer(9);
+                var buf = new DataView(ab)
+                sendHeader(buf, id, xml.length, flag);
+                websocket.send(ab);
+                websocket.send(xml);
+            }
+
+        }
+
+
+
+});
