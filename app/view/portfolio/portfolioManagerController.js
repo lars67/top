@@ -24,8 +24,8 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
      UserId: "1118"
      */
 
-    fields: ["name",  "currency", "portfolio_type", "share", "portfolio_id", "user"],
-    defaultColumns:["name", "portfolio_type", "currency", "user"],
+    fields: ["name",  "currency", "type", "share", "portfolio_id", "user"],
+    defaultColumns:["name", "type", "currency", "user"],
     getWinConfig:function (par) {
         var obj = {
             width:700,
@@ -62,53 +62,26 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
         contr.grid = this.view.down('gridpanel');
         contr.tree = this.view.down('treepanel');
         contr.psService = CONTROLLER.getPSService();
+        contr.grid.setLoading(true);
         contr.psService.init( function() {
             contr.loadPrortfolios.call(contr);
 
         });
-        //<row position_id="14" type="1" contract="MSFT" currency="USD" position="10" contracts="10" invested="900.000" fee="2.000" invested_pc="900.000" fee_pc="2.000" theo_price="65.790" delta="1.000" gamma="0.000" vega="0.000" speed="0.000" charm="0.000" color="0.000" theta="0.000" marketPrice="65.790" marketValue="657.900" marketValue_pc="657.900" result="-244.100" result_pc="-244.100" basePrice="65.790"/><row position_id="15" type="10" currency="USD" invested="-2700.000"/><row position_id="19" type="1" contract="DANSKE.CO" currency="DKK" position="20" contracts="20" invested="6000.000" fee="4.000" invested_pc="862.800" fee_pc="4.000" theo_price="239.700" delta="1.000" gamma="0.000" vega="0.000" speed="0.000" charm="0.000" color="0.000" theta="0.000" marketPrice="239.700" marketValue="4794.000" marketValue_pc="33337.969" result="-1210.000" result_pc="32471.169" basePrice="239.700"/><row position_id="20" type="10" currency="DKK" invested="-6000.000"/>
-        contr.grid.setLoading(true);
-     //   contr.tree.setLoading(true);
-      //$TV  contr.loadCombo({command:'DEPENDENT_USERS', params:{}}, contr.lookupReference('account'));
     },
 
     loadPrortfolios: function() {
         var me = this;
-        me.psService.sendCommand('PORTFOLIOS', {}, {handler: function(data) {
+            data = me.psService.portfolios.concat();
             console.log('portfolios '+ JSON.stringify(data));
             me.grid.setLoading(false);
             if (typeof data === 'string') {
                 me.gridData = [];
             } else {
                 me.gridData = data;
-                //me.prepareData.call(me);
-                me.portfoliosProcess(data);
+                 me.portfoliosProcess(data);
             }
-        }});
     },
-    prepareData:function(){
-        var me = this;
-       /* me.portfoliosProcessBinded = me.portfoliosProcess.bind(me);
-        me.dsPortfoliosConfig = {
-            load: 'LOAD_PORTFOLIOS',
-            loadParams : {Client:"ALLFRIENDS"},
-            loadCallback : function(data) {
-                // if (data && data.length > 0){
-                me.portfoliosProcessBinded(data);
-                // }
-            },
-            subscribe : 'SUBSCRIBE_TO_PORTFOLIOS',
-            subscribeParams: {Client:"ALLFRIENDS"},
-            subscribeCallback : function(data, oper) {
-                if (data && data.length > 0){
-                    me.portfoliosProcessBinded(data, oper);
-                }
-            },
-            unsubscribe: 'UNSUBSCRIBE_FROM_PORTFOLIOS'
-        };*/
-       // me.dsPortfolios = Ext.create('top.service.DataSubscriber');
-       // me.dsPortfolios.subscribe(me.dsPortfoliosConfig, {});
-    },
+
 
     prepareGrid: function() {
         var me = this,
@@ -138,7 +111,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                 col.renderer = function typeRenderer(val, meta, rec) {
                     return val || me.psService.ps.login;
                 };
-            } else if(me.fields[j] == "portfolio_type"){
+            } else if(me.fields[j] == "type"){
                 col.renderer = function typeRenderer(val, meta, rec) {
                     var ind = parseInt(val)-1;
                     return ind >= 0 ? me.typePortfolios[ind] : '';
@@ -148,13 +121,12 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                 col.renderer = function currencyRenderer(val, meta, rec) {
                    return Ext.String.format('<span style="background:url(Images/Flags/16x16/{1}.png) left center no-repeat;padding-left: 18px;color:black">{0}</span>', val,
                         me.psService.getCountryByCurrency(rec.data.currency).replace(" ", "-"));
-
                 }
 
             } else if(me.fields[j] == "name"){
                 //col.flex = 1;
                 col.renderer = function nameRenderer(val, meta, rec) {
-                    if (rec.data.portfolio_type == 1) {
+                    if (rec.data.type == 1) {
                         meta.css =  'portfolio-position portfolio-row-icon';
                     } else {
                         meta.css = 'portfolio-summation portfolio-row-icon';
@@ -263,7 +235,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                 Ext.each(data, function(d){
                     me.subComponents.push(me.subscribeComponent(d));
                 });
-                if (data[0].portfolio_type == 2){
+                if (data[0].type == 2){
                     me.appendSummationToTree(data);
                 }
             } else {
@@ -272,7 +244,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                     if (oper == 3){
                        //$TV me.unsubscribeComponent(rec);
                         me.grid.store.remove(rec);
-                        me.removePrortfolioInTree(data[0], rec.data.portfolio_type == 2);//:me.removeSummationFromTree(data);
+                        me.removePrortfolioInTree(data[0], rec.data.type == 2);//:me.removeSummationFromTree(data);
                     } else if (oper == 2){
                         me.grid.getView().refreshNode(rec);
                         me.updatePrortfolioInTree(data[0]);
@@ -400,17 +372,17 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                 me.innerNodes[parentId] = [];
             }
             me.innerNodes[parentId].push(c);*/
-            if (!c.portfolio_type && c.type) {
-                c.portfolio_type = c.type;
+            if (!c.type && c.type) {
+                c.type = c.type;
                 delete c.type;
             }
             if (par) {
-                if (c.portfolio_type == 1){
+                if (c.type == 1){
                     c.leaf = true;
                     c.hicon = null;
                 }
                 c.id =  Ext.id();
-                c.iconCls = c.portfolio_type == 1 ? 'portfolio-position' : 'portfolio-summation';
+                c.iconCls = c.type == 1 ? 'portfolio-position' : 'portfolio-summation';
                 var cnode = par.appendChild(c);
                // if (c.portfolio_type==1){
                     added.push(cnode);
@@ -488,7 +460,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
             var isInnerDrag = data.view.xtype != "gridview";
             //if(isInnerDrag) return false;
             var trg = this.tree.getView().getRecord(node)
-            if (trg.data.portfolio_type == 1 ){
+            if (trg.data.type == 1 ){
                 trg = trg.parentNode;
             }
             console.log("PortfolioId:%s, ComponentId:%s", trg.data.portfolio_id, record.data.portfolio_id );
@@ -562,7 +534,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
             sums = [];
         me.tree.setLoading(false);
         Ext.each(me.gridData, function(d){
-            if (d.portfolio_type == 2){
+            if (d.type == 2){
                 var s = {id:  Ext.id(), children:[], iconCls:'portfolio-summation'};
                 me.subComponents.push(me.subscribeComponent(d));
                 Ext.apply(s, d);

@@ -37,21 +37,19 @@ Ext.define('top.service.PSService', {
                                 messageId: 0
                             }, function (response) {
                                 //console.log('$PS:' + response + '\n')
-                                me.requestData("currencies");
-                                me.requestData("countries");
-                                me.requestData("sectors");
+                                me.requestDone =0;
+                                me.requestDictionary("trade_types");
+                                me.requestData("portfolios", callback);
+                                me.requestData("currencies", callback);
+                                me.requestData("countries", callback);
+                                me.requestData("sectors", callback);
+
                                 while(me.delayedCommands.length > 0 ) {
                                     var c = me.delayedCommands.shift();
                                     me.communicator.sendCommand(c.command, c.params, c.callback);
 
                                 }
-                                me.inited = true;
-                                me.initing = false;
-                                callback();
-                                me.waitedCalbbacks.forEach(function(c){
-                                    c();
-                                });
-                                me.waitedCalbbacks = [];
+
                             });
                         });
                     } else {
@@ -62,10 +60,28 @@ Ext.define('top.service.PSService', {
         }
     },
 
-    requestData : function(name) {
+    requestDictionary: function(name) {
         var me = this;
+        me.communicator.sendCommand('DICTIONARY',{name: name}, function (data) {
+            me[name] = data;
+        })
+    },
+    requestData : function(name, callback) {
+        var me = this;
+        me.requestDone++;
+
         me.communicator.sendCommand( name, {}, function (data) {
            me[name] = data;
+            if(me.requestDone==4) {
+                me.inited = true;
+                me.initing = false;
+                callback();
+                me.waitedCalbbacks.forEach(function(c){
+                    c();
+                });
+                me.waitedCalbbacks = [];
+
+            }
         });
     },
 
@@ -211,6 +227,7 @@ Ext.define('top.service.PSService', {
                 //console.log('$PS: onMessage '+sbuffer);
                 var iofs = 0;
                 sbuffer= sbuffer.trim();
+                sbuffer= sbuffer.replace(/""/g, '"');
                 var ipr =0;
                 while (sbuffer.length > 0 ) {
                     ipr++;

@@ -169,7 +169,19 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                                     priceColumnName: me.contextRecordColumnName
                                 });
                         } else {
-                            Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
+                            if (SETTINGS.portfolioServer) {
+                               //try to use PS
+                                WINDOWSMNG.recreateOneWindow('top.view.order.orderWin',
+                                    {
+                                        isTrade: true,
+                                        isPS:true,
+                                        symbol: me.contextViewRecord.data.Symbol, record: me.contextViewRecord.data,
+                                        priceColumnName: me.contextRecordColumnName
+                                    });
+                            } else {
+                                Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
+                            }
+
                         }
                     }
                 }),

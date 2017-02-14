@@ -13,7 +13,7 @@
  },
  "historyChart" : {
   "needShowVolume": true,
-  "showNewsInChart": false	
+  "showNewsInChart": false
  },
  "intradayChart" : {
   "needShowVolume": true
@@ -25,7 +25,7 @@
     senderCompID:"CRIMEA", //"BOSKO2",
     targetCompID:"Fats Fast Market",//SERBIA",
     fixVersion:"FIX.4.4",
-    url:"ws://5.9.55.75:3002",
+    url:"ws:5.9.55.75:2101",//ws://5.9.55.75:3002",
     active : true
    },
    {
@@ -37,29 +37,29 @@
     active : false
    }
   ],
-  markets: ['XVIE'],//,'XCOP', 'SMART']
+  markets: ["XVIE"],//,"XCOP", "SMART"]
   ordersDefault: {
-   color:'000000',
-   bkg: 'FFFFFF',
+   color:"000000",
+   bkg: "FFFFFF",
    bold: false
   },
   orders: [
-   {label:'Active Buy', name:'ActiveBuy', tags:[0], side:'buy', bkg:'FF8080'},
-   {label:'Active Sell', name:'ActiveSell', tags:[0], side:'sell', bkg:'80FF80'},
-   {label:'FilledBuy', label:'Filled Buy', tags:[2], color:'FF8080', bold:true, side:'buy'},
-   {label:'FilledSell', label:'Filled Sell', tags:[2], color:'80FF80', side:'buy', bold:true},
-   {name: 'PartiallyFilledBuy', label:'Partially Filled Buy', side:'buy', tags:[1], bkg:'FFAAAA'},
-   {name: 'PartiallyFilledSell', label:'Partially Filled Sell', side:'sell', tags:[1], bkg:'AAFFAA'},
-   {name:'PendingBuy', label:'Pending Buy', tags:[6, 'A'], side:'buy', color:'AAAAAA'},
-   {name:'PendingSell', label:'Pending Sell', tags:[6, 'A'], side:'sell', color:'AAAAAA'},
-   {label:'Canceled', tags:[4], bkg:'AAAAAA'},
-   {label:'Stopped', tags:[7], bkg:'AAAAAA'},
-   {label:'Suspended', tags:[9], bkg:'AAAAAA'}
+   {label:"Active Buy", name:"ActiveBuy", tags:[0], side:"buy", bkg:"FF8080"},
+   {label:"Active Sell", name:"ActiveSell", tags:[0], side:"sell", bkg:"80FF80"},
+   {label:"FilledBuy", label:"Filled Buy", tags:[2], color:"FF8080", bold:true, side:"buy"},
+   {label:"FilledSell", label:"Filled Sell", tags:[2], color:"80FF80", side:"buy", bold:true},
+   {name: "PartiallyFilledBuy", label:"Partially Filled Buy", side:"buy", tags:[1], bkg:"FFAAAA"},
+   {name: "PartiallyFilledSell", label:"Partially Filled Sell", side:"sell", tags:[1], bkg:"AAFFAA"},
+   {name:"PendingBuy", label:"Pending Buy", tags:[6, "A"], side:"buy", color:"AAAAAA"},
+   {name:"PendingSell", label:"Pending Sell", tags:[6, "A"], side:"sell", color:"AAAAAA"},
+   {label:"Canceled", tags:[4], bkg:"AAAAAA"},
+   {label:"Stopped", tags:[7], bkg:"AAAAAA"},
+   {label:"Suspended", tags:[9], bkg:"AAAAAA"}
   ],
   trades: [
-   {label:'boughtTrade', name:'TradeBuy', tags:[0], side:'buy', bkg:'800000',color:'FFFFFF'},
-   {label:'soldTrade', name:'TradeSell', tags:[0], side:'sell', bkg:'008000', color:'FFFFFF'},
-   {label:'deletedTrade', name:'TradeDeleted', tags:[1], side:'sell', bkg:'888888', color:'FFFFFF'}
+   {label:"boughtTrade", name:"TradeBuy", tags:[0], side:"buy", bkg:"800000",color:"FFFFFF"},
+   {label:"soldTrade", name:"TradeSell", tags:[0], side:"sell", bkg:"008000", color:"FFFFFF"},
+   {label:"deletedTrade", name:"TradeDeleted", tags:[1], side:"sell", bkg:"888888", color:"FFFFFF"}
   ]
  },
  option: {
@@ -75,6 +75,33 @@
   outMoneyBold: false,
   outMoneyBkg: "#EEEEDD",
   delay: 1500,
- }
+ },
+ portfolio: {
+  layout:{
+   currencyTotal:true,
+   underlyingTotal:false,
+   industryTotal:false,
+   sectorTotal:false,
+   subregionTotal:false,
+   regionTotal:false,
+   total:true
+  },
+  display:{
+   positive:{color:"#000000", bkg:"#FFFFFF", bold:false},
+   zero:{color:"#BBBBBB", bkg:"#FFFFFF", bold:false},
+   negative:{color:"#800000", bkg:"#FFFFFF", bold:false},
+   underlyingTotal:{color:"#000000", bkg:"#FFFF80", bold:true},
+   currencyTotal:{color:"#FF0000", bkg:"#AAFFAA", bold:true},
+   industryTotal:{color:"#FF0000", bkg:"#FFAA99", bold:true},
+   sectorTotal:{color:"#FF0000", bkg:"#FFAA40", bold:true},
+   subregionTotal:{color:"#000000", bkg:"#FF9955", bold:true},
+   regionTotal:{color:"#000000", bkg:"#FF9900", bold:true},
+   total:{color:"#0000FF", bkg:"#AAAAAA", bold:true}
 
+  },
+  group:"no",
+  contractPosition:true,
+  showClosedPositions:"yes",
+  floatFormat: "0,0.00"
+ }
 }

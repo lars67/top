@@ -6,8 +6,6 @@ Ext.define("top.view.order.orderWin",{
         "Ext.form.field.Date",
 		"top.view.order.orderWinController",
 		"top.view.order.orderWinModel"],
-	//"Ext.ux.TextMaskCore",
-	//"Ext.ux.TextMaskPlugin"],
 	"controller": "order-orderwin",
 	mixins: {
 		basewindow : 'top.mixins.BaseWindow'
@@ -219,7 +217,20 @@ Ext.define("top.view.order.orderWin",{
             queryMode: 'local'
 
         },*/
-		{
+        {
+            xtype: 'textfield',
+            id:'fee',
+            padding:'2 5',
+            allowBlank:false,
+            labelWidth:80,
+            fieldLabel:'Fee',
+            reference: 'fee',
+            bind : {
+                value : '{fee}',
+            },
+            flex:1
+        },
+        {
 			bind : {
 				value : '{exchange}',
 			},

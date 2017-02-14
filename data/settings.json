@@ -1,7 +1,13 @@
 {
-    "serverUrl" :  "ws://stream.camerontec.com:20004/",
+    "serverUrl" :  "ws:5.9.55.75:2101",//"ws://stream.camerontec.com:20004/",
     "loginUrl" : "http://top:5033",//http://5.9.55.75:5033"
     "loginMethod" : "POST",
     "clearDB": true,
-    "build" : 26
+    "build" : 29,
+    "portfolioServer" : {
+        "wsUri" : "ws://5.9.55.75:2101/",
+        "wsUriLogin" : "ws://5.9.55.75:2102/",
+        "login" : "lars",
+        "password" : "test45"
+    }
 }

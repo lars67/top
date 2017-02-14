@@ -272,6 +272,7 @@ Ext.define('top.controller.MainController', {
         this.showNotification(data, data.isNew? 'New order' : 'Update' ,"<div>" + data.srcImg + "<br>" + ctx + "</div>");
     },
 
+
     showNotification:function(o, t,ctx, delay){
         Ext.create('top.ux.window.Notification', {
             title: t,
@@ -295,8 +296,10 @@ Ext.define('top.controller.MainController', {
     },
 
     getPSService: function() {
-      if (!me.psService) {
+      var me= this;
+      if (!me.psService && SETTINGS.portfolioServer) {
           me.psService = Ext.create('top.service.PSService');
+          me.psService.init(function(){});
       }
       return me.psService;
     },

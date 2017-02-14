@@ -490,6 +490,51 @@
 }
 
 
+.portfolio-position {
+  background:url(images/briefcase.png) right no-repeat !important;
+  padding-left: 16px !important;;
+}
+.portfolio-summation {
+  background:url(images/briefcase_plus.png) right no-repeat !important;
+  padding-left: 16px !important;;
+}
+
+.portfolio-position {
+  background:url(images/briefcase.png)  no-repeat !important;
+}
+
+.portfolio-summation {
+  background:url(images/briefcase_plus.png)  no-repeat !important;
+}
+
+.portfolio-shared {
+  background:url(images/shared.png)  no-repeat !important;
+}
+
+.portfolio_shared_1 {
+  background-color: #DFD!important;
+}
+.portfolio_shared_2 {
+  background-color: #BFB!important;
+}
+
+
+.portfolio-row-icon {
+  padding-left: 19px !important;
+  background-position: 3px !important;
+}
+.portfolio-summation-row {
+  font-weight: bold;
+}
+.portfolio-position-row {
+  font-weight: normal;
+}
+
+
+.rl-position-relative {
+  position:relative!important;
+}
+
 
 .market-grid-cell-blank{
   background:url(images/blank.png) right no-repeat !important;

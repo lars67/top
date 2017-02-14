@@ -6,9 +6,9 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     closing: false,
     gridData: [],
     changes: {},
-    fields: 'position_id type contract currency sector country position contracts invested fee invested_pc fee_pc theo_price delta gamma vega speed charm theta marketPrice marketValue marketValue_pc result result_pc basePrice sectorName industryName'.split(" "),
-    floatFields: "invested fee invested_pc fee_pc marketPrice marketValue marketValue_pc result result_pc basePrice".split(" "),
-    notSumarizedFields: "fee fee_pc marketPrice marketValue marketValue_pc theo_price delta gamma vega speed charm theta basePrice".split(" "),
+    fields: 'position_id type contract currency underlying sector country position contracts invested fee invested_pc fee_pc theo_price delta gamma vega speed charm theta marketPrice marketValue marketValue_pc result result_pc basePrice sectorName industryName close'.split(" "),
+    floatFields: "invested fee invested_pc fee_pc marketPrice marketValue marketValue_pc result result_pc theo_price delta gamma vega speed charm theta basePrice close".split(" "),
+    notSumarizedFields: "fee fee_pc marketPrice marketValue marketValue_pc theo_price delta gamma vega speed charm theta basePrice close".split(" "),
     intFields: "position_id type sector country position contracts sectorId industryId".split(" "),
     defaultColumns: 'contract currency invested invested_pc marketPrice marketValue marketValue_pc result result_pc basePrice type'.split(' '),
     defaultColumnsProp: {
@@ -17,10 +17,11 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         sectorName: {type: 'String'},
         industryName: {type: 'String'},
         countryName: {type: 'String'},
+        underlying: {type: 'String'},
         contract: {type: 'String', locked: false, align: 'right'}
 
     },
-
+    actualPositions :[],
     init: function () {
         var viewModel = this.getViewModel();
         viewModel.set('portfolioCharts', STRINGS.get('portfolioCharts'));
@@ -47,10 +48,15 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     },
 
     onShowWin: function () {
+        var me = this;
+        CONTROLLER.getPSService().init(function () {
+            me.startWindow();
+        });
+    },
+    startWindow: function() {
         var me = this, //this - not controller
             w = this.view.up('window'),
-            contr = me
-
+            contr = me;
         contr.lookupReference('dynamicButton').setPressed(!!me.isDynamic);
         contr.lookupReference('dynamicButton').setText(STRINGS.get('dynamic'));
         contr.lookupReference('settingsButton').setText(STRINGS.get('settings'));
@@ -152,7 +158,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             me.gridData = [];
             me.changes = {};
             me.dsPortfoliosConfig.loadParams = params;
-            me.dsPortfoliosConfig.subscribeParams = Object.assign(params, {type: 1});
+            me.dsPortfoliosConfig.subscribeParams = subParams;
             me.view.setLoading(true);
             me.view.store.loadData([]);
         }
@@ -326,8 +332,11 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         console.log('$oper=' + oper + ':' + JSON.stringify(data));
         var psService = CONTROLLER.getPSService();
         Ext.each(data, function (d) {
-            if ((!oper || oper == 1) && d.type==1) { //full data
 
+            if (d.type==1 && (!oper || d.op == 1)) {// && d.type==1) { //full data
+                if (d.op==1 && d.position_id && me.actualPositions.indexOf(d.position_id) <0 ) {
+                    me.actualPositions.push(parseInt(d.position_id));
+                }
                 var countryObj = psService.getCountryById(d.country);
                 if (countryObj) {
                     d.countryName = countryObj.name;
@@ -396,19 +405,22 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     },
 
     getActulaTypes : function(ar) {
+        var me = this;
         me.actualPositions = [];
         var rez = [];
-        ar.map( function(r) {
-            if (r.type == 1) {
-                me.actualPositions.push(r.position_id);
-                rez.push(r);
-            }
-        });
+        if (Array.isArray(ar)) {
+            ar.map( function(r) {
+                if (r.type == 1) {
+                    me.actualPositions.push(r.position_id);
+                    rez.push(r);
+                }
+            });
+        }
         return rez;
     },
 
     isActualPosition: function(p){
-        return me.actualPositions.indexOf(p) >= 0;
+        return this.actualPositions.indexOf(p) >= 0;
     },
 
     checkChanges: function () {
@@ -467,6 +479,8 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                             me.data.splice(ind, 1);
                         }
                     }
+                } else {
+                    me.gridData.push(value.data);
                 }
            // }
 
@@ -805,7 +819,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
 
     setDynamic:function(r){
         this.view.record = r;
-        this.view.portfolio_id = r.portfolio_id;
+        this.portfolio_id = this.view.portfolio_id = r.portfolio_id;
         this.setTitle();
         this.prepareData();
     },
@@ -828,9 +842,9 @@ Ext.define('top.view.portfolio.portfolioContentController', {
 
     },
 
-    selectPortfolioHandler: function(combo, records, eOpts){
-        if (records.length > 0)
-            this.setDynamic(records[0].data);
+    selectPortfolioHandler: function(combo, record, eOpts){
+        if (record && record.data)
+            this.setDynamic(record.data);
     },
 
 
@@ -861,4 +875,21 @@ Ext.define('top.view.portfolio.portfolioContentController', {
 
 /*
  {"position_id":"71","type":"1","contract":"^GDAXI","currency":"EUR","position":"10","contracts":"10","invested":"900.000","fee":"2.000","invested_pc":"6691.468","fee_pc":"2.000","theo_price":"11698.700","delta":"1.000","gamma":"0.000","vega":"0.000","speed":"0.000","charm":"0.000","color":"0.000","theta":"0.000","marketPrice":"11698.700","marketValue":"116987.000","marketValue_pc":"15722.877","result":"116085.000","result_pc":"9029.408","basePrice":"11698.700"}]
+ */
+/*
+ Add new
+ $PS> <cmd _name="Add_TRADE" PORTFOLIO_ID="49" TYPE="1" SYMBOL="MSFT" CURRENCY="USD" SIDE="B" PRICE="64.63" VOLUME="100" FEE="2" messageId="19" />
+ PSService.js:181 $PS:$ MESSAGE
+ PSService.js:247 $PS< id=19 <row op="1" trade_id="108" type="1" state="1" side="B" portfolio="qqqqq" price="64.630000" currency="USD" volume="100" fee="2.000000" underlying="Microsoft Corporation" contract="Spot" instrument="MSFT" user="Lars" trade_time="2017-02-13T21:19:25.917"/>
+ PSService.js:259 $PS fn return =<row op="1" trade_id="108" type="1" state="1" side="B" portfolio="qqqqq" price="64.630000" currency="USD" volume="100" fee="2.000000" underlying="Microsoft Corporation" contract="Spot" instrument="MSFT" user="Lars" trade_time="2017-02-13T21:19:25.917"/>
+ PSService.js:181 $PS:$ MESSAGE
+ PSService.js:247 $PS< id=18 <row position_id="87" invested="-57867.900"/><row position_id="87" invested="-57867.900"/><row position_id="88" op="1" type="1" underlying="Microsoft Corporation" contract="MSFT" currency="USD" sector="45103010" country="840" position="100" contracts="100" invested="6463.000" fee="2.000" invested_pc="6463.000" fee_pc="2.000" theo_price="64.000" delta="1.000" marketPrice="64.000" marketValue="6400.000" marketValue_pc="6400.000" basePrice="64.000" close="64.000"/>
+ PSService.js:259 $PS fn return =<row position_id="87" invested="-57867.900"/><row position_id="87" invested="-57867.900"/><row position_id="88" op="1" type="1" underlying="Microsoft Corporation" contract="MSFT" currency="USD" sector="45103010" country="840" position="100" contracts="100" invested="6463.000" fee="2.000" invested_pc="6463.000" fee_pc="2.000" theo_price="64.000" delta="1.000" marketPrice="64.000" marketValue="6400.000" marketValue_pc="6400.000" basePrice="64.000" close="64.000"/>
+ portfolioContentController.js:327 $oper=2:[{"position_id":"87","invested":"-57867.900"},{"position_id":"87","invested":"-57867.900"},{"position_id":"88","op":"1","type":"1","underlying":"Microsoft Corporation","contract":"MSFT","currency":"USD","sector":"45103010","country":"840","position":"100","contracts":"100","invested":"6463.000","fee":"2.000","invested_pc":"6463.000","fee_pc":"2.000","theo_price":"64.000","delta":"1.000","marketPrice":"64.000","marketValue":"6400.000","marketValue_pc":"6400.000","basePrice":"64.000","close":"64.000"}]
+ PSService.js:181 $PS:$ MESSAGE
+ PSService.js:247 $PS< id=8 <row position_id="56" marketValue_pc="51100.953" result_pc="3531.868"/><row position_id="58" marketValue_pc="105719.698" result_pc="9070.455"/><row position_id="59" marketValue_pc="24014.696" result_pc="964.964"/><row position_id="60" marketValue_pc="57370.507" result_pc="864.389"/><row position_id="61" marketValue_pc="78834.246" result_pc="5971.673"/><row position_id="71" marketValue_pc="867695.074" result_pc="861001.606"/>
+ PSService.js:259 $PS fn return =<row position_id="56" marketValue_pc="51100.953" result_pc="3531.868"/><row position_id="58" marketValue_pc="105719.698" result_pc="9070.455"/><row position_id="59" marketValue_pc="24014.696" result_pc="964.964"/><row position_id="60" marketValue_pc="57370.507" result_pc="864.389"/><row position_id="61" marketValue_pc="78834.246" result_pc="5971.673"/><row position_id="71" marketValue_pc="867695.074" result_pc="861001.606"/>
+ PSService.js:181 $PS:$ MESSAGE
+ PSService.js:247 $PS< id=8 <row position_id="56" marketValue_pc="51103.364" result_pc="3534.279"/><row position_id="58" marketValue_pc="105724.686" result_pc="9075.442"/><row position_id="59" marketValue_pc="24015.829" result_pc="966.097"/><row position_id="60" marketValue_pc="57373.213" result_pc="867.096"/><row position_id="61" marketValue_pc="78837.965" result_pc="5975.393"/><row position_id="66" marketValue_pc="33387.547" result_pc="1843.091"/><row position_id="68" marketValue_pc="154482.821" result_pc="5967.161"/><row position_id="69" marketValue_pc="502383.158" result_pc="2924.117"/><row position_id="70" marketValue_pc="586950.989" result_pc="45740.982"/><row position_id="71" marketValue_pc="867736.011" result_pc="861042.542"/>
+ PSService.js:259 $PS fn return =<row position_id="56" marketValue_pc="51103.364" result_pc="3534.279"/><row position_id="58" marketValue_pc="105724.686" result_pc="9075.442"/><row position_id="59" marketValue_pc="24015.829" result_pc="966.097"/><row position_id="60" marketValue_pc="57373.213" result_pc="867.096"/><row position_id="61" marketValue_pc="78837.965" result_pc="5975.393"/><row position_id="66" marketValue_pc="33387.547" result_pc="1843.091"/><row position_id="68" marketValue_pc="154482.821" result_pc="5967.161"/><row position_id="69" marketValue_pc="502383.158" result_pc="2924.117"/><row position_id="70" marketValue_pc="586950.989" result_pc="45740.982"/><row position_id="71" marketValue_pc="867736.011" result_pc="861042.542"/>
  */

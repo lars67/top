@@ -40,10 +40,10 @@ Ext.define('top.view.order.orderWinController', {
 
             me.lookupReference('orderState').hide();
             // me.lookupReference('tifs_combo').hide();
-            me.lookupReference('validTill').hide();
-            //   viewModel.set('labelOrderType', STRINGS.get("tradeType"));
-            //    viewModel.set('currency', me.record.CurrencyId.toString());
-            viewModel.set('type', '50');//set trade
+            //me.lookupReference('validTill').hide();
+               viewModel.set('labelOrderType', STRINGS.get("tradeType"));
+            viewModel.set('type', '1');//set trade REGULAR
+            me.lookupReference('exchange').hide();
         } else {
             if (me.isChange) {
                 me.record = {
@@ -61,6 +61,7 @@ Ext.define('top.view.order.orderWinController', {
                 me.lookupReference('changeBtn').show();
                 me.lookupReference('buyBtn').hide();
                 me.lookupReference('sellBtn').hide();
+
                 viewModel.set('type', view.order[40]);//view.order.TransactionType);
                 viewModel.set('tif', view.order[59]);//view.order.TIF);
                 viewModel.set('note', view.order.Note);
@@ -74,6 +75,7 @@ Ext.define('top.view.order.orderWinController', {
                 viewModel.set('exchange', exs+' '+ me.record.security.server);
             }
             viewModel.set('labelOrderType', STRINGS.get("orderType"));
+
             //      me.lookupReference('currency').hide().setDisabled(true);
         }
 
@@ -89,7 +91,7 @@ Ext.define('top.view.order.orderWinController', {
 
         me.lookupReference('buyBtn').on('click', me.sendOrderBuy, me);
         me.lookupReference('sellBtn').on('click', me.sendOrderSell, me);
-
+        me.lookupReference('fee').hide();
 
 
 
@@ -119,7 +121,6 @@ Ext.define('top.view.order.orderWinController', {
         fillForm();
 
         function fillFormTitle(sl, visible, types) {
-            me.lookupReference('orderType').setStore(me.createStore(types));
             sl.setVisible(visible);
             if (visible) {
                 sl.setValue("<table width='100%' border='1' cellspacing='0' cellpadding='3' style='font-weight: bold; margin-bottom:5px; margin-top:5px'><tr><td align='center' width='33%'>Bid:" + me.record.Bid + "</td><td  align='center' width='33%'> Ask:" + me.record.Ask + "</td><td align='center'> Last:" + (me.record.Last || '') + '</td></tr></table>');
@@ -127,37 +128,45 @@ Ext.define('top.view.order.orderWinController', {
                     me.isSell ? me.record.Bid : me.record.Ask);
             }
             me.lookupReference('symbolName').setValue('<b>' + me.record.Symbol + '</b>');//&nbsp;&nbsp;&nbsp;' + me.record.Name);
-
+            me.lookupReference('orderType').setStore(me.createStore(types));
         }
 
         function fillForm() {
-            CONTROLLER.fix.getSecurity(me.record.Symbol).then(function (secs) {
-                var symbolExchanges = secs;
-                if (symbolExchanges.length > 0) {
-                    me.lookupReference('exchange').setStore(me.createStore(symbolExchanges));
-                    doFill();
-                } else {
-                    Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
-                }
-            });
+            if (me.view.isPS) {
+                CONTROLLER.getPSService().init(doFill);
+                me.lookupReference('fee').show();
+            } else {
+                CONTROLLER.fix.getSecurity(me.record.Symbol).then(function (secs) {
+                    var symbolExchanges = secs;
+                    if (symbolExchanges.length > 0) {
+                        me.lookupReference('exchange').setStore(me.createStore(symbolExchanges));
+                        doFill();
+                    } else {
+                        Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
+                    }
+                });
+                me.lookupReference('tifs_combo').setStore(me.createStore(viewModel.data.tifs));
+
+
+            }
 
             function doFill() {
-                me.lookupReference('tifs_combo').setStore(me.createStore(viewModel.data.tifs));
                 var sl = Ext.getCmp('symbolABL');
                 sl.setFieldStyle({paddingRight: '10px', marginBottom: '5px'});
                 if (me.isTrade) {
-                    fillFormTitle(sl, true, viewModel.data.tradeTypes);
-                    /*  var ar = [].concat(Radarlite.app.getController("Main").dataHolder.currency);
-                     Ext.each(ar, function(i){
-                     i.Country =  Radarlite.app.getController("Main").dataHolder.countries.getCountryName(i.PKid).replace(" ", "-")
-                     });
-                     me.lookupReference('currency').store.loadData(ar);*/
-                    var countryStore = Ext.create('Ext.data.Store', {
-                        model: 'top.model.CountriesModel',
-                        data: serverFiles.countriesRegions,
-                        sorters: 'countryName',
+                    var tradeTypes  = CONTROLLER.getPSService().trade_types.map(function(tt){
+                        return {label: tt.name, value: tt.id}
                     });
-                    //		me.lookupReference('currency').setStore(countryStore);
+                   fillFormTitle(sl, true, tradeTypes);
+                    var portfolios  = CONTROLLER.getPSService().portfolios
+                        .filter(function(p) {return p.type == 1})
+                        .map(function(tt){
+                        return {label: tt.name, value: tt.portfolio_id, currency:tt.currency }
+                    });
+                    me.lookupReference('tifs_combo').setStore(me.createStore(portfolios));
+                    viewModel.set('tif', localStorage.top_lastOrderPortfolioId || portfolios[0].value);
+                    viewModel.set('labelTIF', 'Portfolio');
+                    $("#fee").val(2);
                 } else {
                     if (!me.isChange) {
                         fillFormTitle(sl, true, viewModel.data.orderTypes);
@@ -168,6 +177,8 @@ Ext.define('top.view.order.orderWinController', {
                         //sl.setVisible(false);
                         me.lookupReference('symbolName').setValue('<b>' + me.record.Symbol + '</b>&nbsp;&nbsp;&nbsp;');
                     }
+
+
                 }
 
                 me.setVolPrice();
@@ -178,6 +189,8 @@ Ext.define('top.view.order.orderWinController', {
 
                 $("#ow_vol-inputEl").css("text-align", "right");
                 $("#ow_price-inputEl").css("text-align", "right");
+                $("#fee-inputEl").css("text-align", "right");
+                $("#fee-inputEl").number(true, 2);
                 $("#ow_vol-inputEl").number(true, 2);
                 $("#ow_price-inputEl").number(true, me.record && me.record.PricePrecision ? me.record.PricePrecision : 2);
                 //   $("#ow_vol-inputEl").focus();
@@ -202,42 +215,76 @@ Ext.define('top.view.order.orderWinController', {
         var me = this,
             viewModel = me.getViewModel(),
             dt = new Date();
-        console.log('$$$ send. ');
-        me.nord = localStorage[WINDOWSMNG.wsname + 'nord'] || 0;
-        me.nord++;
-        localStorage[WINDOWSMNG.wsname + 'nord'] = me.nord;
-        if (me.isChange){
-            doUpdate(me.view.order);
-        } else {
-            var exs = viewModel.get('exchange'),
-                secObj = me.lookupReference('exchange').selection.data ||
-                    me.record.security;
-                if (secObj.exchange && me.record.security && !secObj.server){//default pair exs server
-                    secObj = me.lookupReference('exchange').store.data.findBy(function(item){
-                        return item.data.exchange +' ' +item.data.server == secObj.exchange;
+        if (me.view.isPS) {
+            var portfolio = me.lookupReference('tifs_combo').selection.data;
+            /*var portfolio = CONTROLLER.getPSService().portfolios.find(function(p) {
+                return p.portfolio_id == 38;
+            })*/
+            if (portfolio) {
+                localStorage.top_lastOrderPortfolioId = portfolio.value;
+                CONTROLLER.getPSService().sendCommand('Add_TRADE', {
+                    PORTFOLIO_ID: portfolio.value,
+                    TYPE: me.lookupReference('orderType').getValue(),
+                    SYMBOL: me.record.Symbol,
+                    CURRENCY: portfolio.currency,
+                    SIDE: buyOrSell,
+                    PRICE: $("#ow_price-inputEl").val(),
+                    VOLUME: $("#ow_vol-inputEl").val(),
+                    FEE: $("#fee").val()
+                }, {
+                    one: true,
+                    handler: function (data, id, rez) {
+                        if (Array.isArray(data)) {
+                          CONTROLLER.showNotification('' ,'Trade', '<b>Order was sent successfully</b>',  3000);
+                          me.getView().up('window').close();
+                        } else {
+                          Ext.Msg.alert('Problem', 'Order is not sended '+ rez);
+                        }
+                    }
+                });
+            } else {
+                Ext.Msg.alert('Problem', 'Portfolio info unknown');
+            }
+            } else {
+
+
+            console.log('$$$ send. ');
+            me.nord = localStorage[WINDOWSMNG.wsname + 'nord'] || 0;
+            me.nord++;
+            localStorage[WINDOWSMNG.wsname + 'nord'] = me.nord;
+            if (me.isChange) {
+                doUpdate(me.view.order);
+            } else {
+                var exs = viewModel.get('exchange'),
+                    secObj = me.lookupReference('exchange').selection.data ||
+                        me.record.security;
+                if (secObj.exchange && me.record.security && !secObj.server) {//default pair exs server
+                    secObj = me.lookupReference('exchange').store.data.findBy(function (item) {
+                        return item.data.exchange + ' ' + item.data.server == secObj.exchange;
                     });
-                    if(!secObj) {
+                    if (!secObj) {
                         Ext.Msg.alert('Problem', 'Can\'t find security  for current symbol');
-                    } else if (secObj.data){
+                    } else if (secObj.data) {
                         secObj = secObj.data;
                     }
                 }
-                if (!me.record.security && !secObj[22] &&  !secObj[48]) {
-                    secObj = me.lookupReference('exchange').store.data.findBy(function(item){
+                if (!me.record.security && !secObj[22] && !secObj[48]) {
+                    secObj = me.lookupReference('exchange').store.data.findBy(function (item) {
                         return item.data.exchange == secObj.exchange;
                     });
-                    if(!secObj){
+                    if (!secObj) {
                         Ext.Msg.alert('Problem', 'Please select Security  for current symbol');
                         return;
                     }
                 }
-                if (secObj && secObj[22] &&  secObj[48]) {
-                   doSend(secObj);
+                if (secObj && secObj[22] && secObj[48]) {
+                    doSend(secObj);
                 } else {
                     Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
                 }
-
+            }
         }
+
         function doSend(sec) {
             var msg = {
                 35: 'D',
