@@ -23,7 +23,7 @@ Ext.define('top.service.PSService', {
             me.initing = true;
             me.ps = SETTINGS.portfolioServer;
             var communicator = new me.PScommunicator(me.ps.wsUriLogin, function () {
-                    communicator.sendCommand('GET_TICKET', {login: me.ps.login, pwd: me.ps.password, SERVER_TYPE: 'W'});
+                    communicator.sendCommand('GET_TICKET', {login: window.user_login, pwd: window.user_pwd, SERVER_TYPE: 'W'});
                 },
                 function (msg) {
                     //console.log('$PS:' + msg);
@@ -49,11 +49,16 @@ Ext.define('top.service.PSService', {
                                     me.communicator.sendCommand(c.command, c.params, c.callback);
 
                                 }
+                                Ext.defer(function() {
+                                    me.communicator.checkPortfolioChanges = function() {
+                                        me.requestData("portfolios");
+                                    }
+                                }, 3000);
 
                             });
                         });
                     } else {
-                        //console.log('$PS:' + msg + '\n')
+                        Ext.Msg.alert('Problem', 'Login or Password is incorrect for PS Server ');
                     }
                 }
             );
@@ -63,7 +68,7 @@ Ext.define('top.service.PSService', {
     requestDictionary: function(name) {
         var me = this;
         me.communicator.sendCommand('DICTIONARY',{name: name}, function (data) {
-            me[name] = data;
+            me[name] = Array.isArray(data) ? data : [];
         })
     },
     requestData : function(name, callback) {
@@ -71,11 +76,11 @@ Ext.define('top.service.PSService', {
         me.requestDone++;
 
         me.communicator.sendCommand( name, {}, function (data) {
-           me[name] = data;
+           me[name] =  Array.isArray(data) ? data : [];
             if(me.requestDone==4) {
                 me.inited = true;
                 me.initing = false;
-                callback();
+                if (callback) callback();
                 me.waitedCalbbacks.forEach(function(c){
                     c();
                 });
@@ -95,34 +100,41 @@ Ext.define('top.service.PSService', {
     },
 
     //USD ->United State
-    getCountryByCurrency: function (cur) {
+    getCountryByCurrency: function (cur, getobj) {
         var me = this, currency, country;
-        if (me.cached[cur]) {
+        if (me.cached[cur] && !getobj) {
             return me.cached[cur];
         } else {
 
             country = me.countries.find(function(c){
                 return c.a2 ==  cur.substr(0, 2);
             });
-            if (country) {
+            if (country && !getobj) {
                 me.cached[cur] = country.name;
             }
-            return country ? country.name : 'World';
+            return getobj ? country :
+                country ? country.name : 'World';
         }
     },
 
-    getCountryById: function (cId) {
+    getCountryById: function (cId, cur) {
         var me = this, key = 'cou_'+cId;
-        if (me.cached[key]) {
-            return me.cached[key];
-        } else {
-            var country = me.countries.find(function(c){
-                return c.country_id ==  cId;
-            });
-            if (country) {
-                me.cached[key] = country;
+        if (cId) {
+            if (me.cached[key]) {
+                return me.cached[key];
+            } else {
+                var country = me.countries.find(function (c) {
+                    return c.country_id == cId;
+                });
+                if (country) {
+                    me.cached[key] = country;
+                }
+                return country;
             }
-            return country;
+        } else {
+            if (cur){
+                return  me.getCountryByCurrency(cur, true);
+            }
         }
     },
 
@@ -153,6 +165,7 @@ Ext.define('top.service.PSService', {
             var isLogin =  !!loginCallback;
             me.closeCallback = null;
             me.errorCallback = null;
+            me.checkPortfolioChanges = null;
 
             websocket.binaryType = "arraybuffer";
             websocket.onopen = function(evt) {
@@ -242,6 +255,9 @@ Ext.define('top.service.PSService', {
                         if (isLogin) {
                             loginCallback(req[2][0]);
                             break;
+                        }
+                        if (!!me.checkPortfolioChanges && req[2][0].indexOf('_PORTFOLIO') >0) {
+                            me.checkPortfolioChanges();
                         }
                         var id = findMessageId(req[2][0]);
                         console.log('$PS< id='+id+' '+xmlData);

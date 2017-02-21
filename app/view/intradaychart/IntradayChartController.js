@@ -716,7 +716,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         this.view.chartType = item.config.data.toLowerCase();
         var newChartOpt = {
             type: this.view.chartType
-        }, chartTop = this.chart.get('chartTop');
+        }, chartTop = this.chart ? this.chart.get('chartTop') : '';
         if (chartTop) {
             //if (getTypeGroup(this.lastChartType) != getTypeGroup(this.chartType)) {
             //    newChartOpt.data = this.getChartData();

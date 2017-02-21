@@ -121,6 +121,21 @@ Ext.define('top.view.marketgrid.MarketGrid', {
                 },
             {
                     xtype:'tbfill' },
+                {
+                    xtype:'button',
+                    enableToggle: true,
+                    scale: 'small',
+                    tooltip:STRINGS.get('forex') +' filter',
+                    text:null,
+                    reference: 'btnForexic',
+                    iconCls:'icon-dollar',
+                    componentCls: 'dynamic-button',
+                    hidden:!me.isWindowed,
+                    scope: me.controller,
+                    handler: function (btn) {
+                        me.controller.setForex(btn.pressed);
+                    }
+                },
 
                 {
                     fieldLabel: '',
@@ -202,6 +217,7 @@ Ext.define('top.view.marketgrid.MarketGrid', {
             ]
 
         };
+
 
 
         gridObj.columns = me.controller.prepareGridColumns();

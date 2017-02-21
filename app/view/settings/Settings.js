@@ -42,7 +42,7 @@ Ext.define('top.view.settings.Settings', {
             });
 
             this.callParent(arguments);
-
+            var num = 0;
             if(this.tab){
                 switch (this.tab) {
                     case 'transactions' :

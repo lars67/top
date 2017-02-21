@@ -153,7 +153,8 @@ Ext.define('top.controller.MainController', {
                                 me.loginService.logined(token).then(
                                     function (result) {
                                         console.log("logined as -> " + result.user);
-                                        window.user_name = window.user_login = result.user
+                                        window.user_name = window.user_login = result.user;
+                                        window.user_pwd =  result.pwd  ;
                                         window.user_country = result.country;
                                         me.openDB();
                                         if (me.serverFiles && me.serverFiles.filled){

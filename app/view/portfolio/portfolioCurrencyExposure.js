@@ -9,13 +9,16 @@ Ext.define('top.view.portfolio.portfolioCurrencyExposure', {
     },
 
     getSnapshot:function () {
-        return {
+        var cfg = {
             portfolio_id : this.portfolio_id,
             record : this.record,
             chartType :this.chartType,
             isDynamic : this.isDynamic
         }
+        Ext.apply(cfg, {config:{type:this.$className}});
+        return  cfg;
     },
+
 
     initComponent:function () {
         var me = this;
@@ -43,16 +46,16 @@ Ext.define('top.view.portfolio.portfolioCurrencyExposure', {
 
         var sumAll =0;
         var groupedData =_.filter(data, function(obj){
-            return  obj.Type==10;
+            return  obj.type==10;
         })
         chartData =[];
         var categories = [];
         for(var j=0; j<groupedData.length;j++ ){
             var c = groupedData[j],
-                v = parseFloat(c.Invested);
-            categories.push(c.Contract);
+                v = parseFloat(c.invested);
+            categories.push(c.currency);
             sumAll+= Math.abs(v);
-            chartData.push({name:c.Contract, y:v, value:v});
+            chartData.push({name:c.currency, y:v, value:v});
         }
         for(var j=0; j < chartData.length; j++){
             var v = chartData[j].y;

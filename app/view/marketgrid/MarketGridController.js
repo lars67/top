@@ -987,7 +987,12 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         setDynamic:function(value, symbol){
             this.currentTab.dynamic = value;
 
-        }
+        },
+
+    setForex:function(value, symbol){
+        var lk = this.lookupReference('lookupSymbol');
+        lk.store.setYahooFilter(value ? 'C' : 'SEF');
+    }
 
     ,testFocus:function(){
         this.lookupReference('lookupSymbol').focus('', 100);

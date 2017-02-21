@@ -48,7 +48,7 @@ Ext.define("top.view.portfolio.portfolioContent", {
                         iconCls:'icon-portfolio',
                         handler: function (item){
                             var form = item.up('grid');
-                            WINDOWSMNG.createOneWindow('Radarlite.view.portfolio.portfolioCurrencyExposure', form ?{PKID:form.record.PKID,  record:form.record} : null)
+                            WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioCurrencyExposure', form ?{portfolio_id:form.controller.portfolio_id,  record:form.record} : null)
                         }
                     },
                     {
@@ -56,7 +56,7 @@ Ext.define("top.view.portfolio.portfolioContent", {
                         iconCls:'icon-portfolio',
                         handler: function (item){
                             var form = item.up('grid');
-                            WINDOWSMNG.createOneWindow('Radarlite.view.portfolio.portfolioLargestHoldings', form ?{PKID:form.record.PKID,  record:form.record} : null)
+                            WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioLargestHoldings', form ?{portfolio_id:form.controller.portfolio_id,  record:form.record} : null)
                         }
                     },
                     {
@@ -64,7 +64,7 @@ Ext.define("top.view.portfolio.portfolioContent", {
                         iconCls:'icon-portfolio',
                         handler: function (item){
                             var form = item.up('grid');
-                            WINDOWSMNG.createOneWindow('Radarlite.view.portfolio.portfolioSectorChart', form ?{PKID:form.record.PKID,  record:form.record} : null)
+                            WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioSectorChart', form ?{portfolio_id:form.controller.portfolio_id,  record:form.record} : null)
                         }
                     },
                     {
@@ -72,7 +72,7 @@ Ext.define("top.view.portfolio.portfolioContent", {
                         iconCls:'icon-portfolio',
                         handler: function (item){
                             var form = item.up('grid');
-                            WINDOWSMNG.createOneWindow('Radarlite.view.portfolio.portfolioRegionChart', form ?{PKID:form.record.PKID,  record:form.record} : null)
+                            WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioRegionChart', form ?{portfolio_id:form.controller.portfolio_id,  record:form.record} : null)
                         }
                     },
                     {
@@ -80,7 +80,7 @@ Ext.define("top.view.portfolio.portfolioContent", {
                         iconCls:'icon-portfolio',
                         hidden: true,
                         handler:function (item) {
-                            //me.windowsMng.createWindow('radarlite.components.portfolioAssetTypeChart');
+                            //me.windowsMng.createWindow('top.components.portfolioAssetTypeChart');
                         }
                     }
 

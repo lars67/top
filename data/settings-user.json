@@ -96,12 +96,17 @@
    sectorTotal:{color:"#FF0000", bkg:"#FFAA40", bold:true},
    subregionTotal:{color:"#000000", bkg:"#FF9955", bold:true},
    regionTotal:{color:"#000000", bkg:"#FF9900", bold:true},
-   total:{color:"#0000FF", bkg:"#AAAAAA", bold:true}
+   total:{color:"#0000FF", bkg:"#AAAAAA", bold:true},
+   currencyExposure:{color:"#FFFF00", bkg:"#AAFFAA", bold:true},
+   currencyExposureHeader:{color:"#FFFF00", bkg:"#AAFFAA", bold:true}
 
   },
   group:"no",
   contractPosition:true,
   showClosedPositions:"yes",
-  floatFormat: "0,0.00"
+  currencyExposure: true,
+  floatFormat: "0,0.00",
+  basePrice: 4,
+  marketPrice: 2
  }
 }

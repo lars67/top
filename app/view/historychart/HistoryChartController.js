@@ -181,7 +181,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
         this.view.chartType = item.config.data.toLowerCase();
         var newChartOpt = {
             type: this.view.chartType
-        }, chartTop = this.chart.get('chartTop');
+        }, chartTop = this.chart ?  this.chart.get('chartTop') : null;
         if (chartTop) {
             //if (getTypeGroup(this.lastChartType) != getTypeGroup(this.chartType)) {
             //    newChartOpt.data = this.getChartData();

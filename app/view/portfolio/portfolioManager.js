@@ -55,7 +55,7 @@ Ext.define("top.view.portfolio.portfolioManager", {
                     enableDrop: false
                 },
                 getRowClass: function(record) {
-                    var rclass =  record.get('portfolio_type') == 2 ? 'portfolio-summation-row' : 'portfolio-position-row';
+                    var rclass =  record.get('type') == 2 ? 'portfolio-summation-row' : 'portfolio-position-row';
                     if (record.get('share') > 0 ) {
                         rclass += ' portfolio_shared_' + record.get('share');
                     }
@@ -90,7 +90,7 @@ Ext.define("top.view.portfolio.portfolioManager", {
                     enableDrag: false
                 },
                 getRowClass: function(record, rowIndex, rowParams, store) {
-                    return record.get('portfolio_type') == 2 ? 'portfolio-summation-row' : 'portfolio-position-row';
+                    return record.get('type') == 2 ? 'portfolio-summation-row' : 'portfolio-position-row';
                 },
                 listeners: {
                     beforedrop: 'beforeAddToSumComponent'

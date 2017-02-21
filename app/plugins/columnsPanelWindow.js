@@ -1,16 +1,11 @@
 Ext.define("top.plugins.columnsPanelWindow",{
     "extend": 'Ext.grid.Panel',
-    mixins: {
-        basewindow : 'top.mixins.BaseWindow'
-    },
+    requires: ['Ext.grid.column.Check'],
+   // mixins: {
+   //     basewindow : 'top.mixins.BaseWindow'
+   // },
     padding:5,
-    viewConfig: {
-        plugins: {
-            ddGroup: 'ddColumn',
-            ptype: 'gridviewdragdrop',
-            enableDrop: false
-        }
-    },
+
     initComponent:function () {
         var me = this,
             ddGroup = me.gridView.headerCt.reorderer.dropZone.ddGroup;
@@ -32,7 +27,7 @@ Ext.define("top.plugins.columnsPanelWindow",{
 
         me.store = Ext.create('Ext.data.Store', {
             fields: ['visible', 'name', 'dataIndex'],
-            data: getColumns(me.columns, false)
+            data: getColumns(me.rows, false)
         });
 
 
@@ -65,12 +60,12 @@ Ext.define("top.plugins.columnsPanelWindow",{
                 }
             }
         ];
-        /*me.viewConfig = {
+       me.viewConfig = {
             plugins: {
                 ddGroup: ddGroup,//'ddGridColumn',
                 ptype: 'gridviewdragdrop',
                 enableDrop: false,
-                dragZone: {
+               dragZone: {
                     getDragData: function(e) {
                         var view = this.view,
                             item = e.getTarget(view.getItemSelector());
@@ -101,15 +96,51 @@ Ext.define("top.plugins.columnsPanelWindow",{
                         var self = this,
                             data = self.dragData,
                             view = data.view;
-                        self.ddel.setHtml(me.record.data.dataIndex);
-                        self.proxy.update(self.ddel.dom);
-                        self.onStartDrag(x, y);
+                        //self.ddel.setHtml(me.record.data.dataIndex);
+                        if (me.record.data.visible) {
+                            return false;
+                        }
+                        var d =  document.createElement('div');
+                        d.role = 'presentation';
+                        d.innerHTML = me.record.data.dataIndex;
+                        self.proxy.update(d);
+                        self.onStartDrag(x, y)
                         return true;
+
                     }
                 }
             }
-        };*/
-        me.mixins.basewindow.setWinConfig({
+        };
+     /*--  me.viewConfig = {
+            plugins: {
+                ddGroup: 'ddColumn',
+                ptype: 'gridviewdragdrop',
+                enableDrop: false
+            },
+            listeners: {
+                beforedrop:  function (node, data, overModel, dropPosition, dropHandlers) {
+                    //var target = overModel;
+                    var me = this,
+                        newOrder = [];
+                    setTimeout( function() {
+                        me.store.each( function(m) {
+                            newOrder.push(me.gridView.columns.find( function(c) {
+                                return c.dataIndex == m.get('dataIndex');
+                            }));
+                        })
+                        me.gridView.reconfigure(me.gridView.store, newOrder);
+                    }, 200);
+                    return true;
+                }.bind(me)
+
+            }
+        } */
+
+
+
+
+
+      /*  me.mixins.basewindow.setWinConfig({
                     width:400,
                     height:360,
                     title: STRINGS.get('Columns'),
@@ -122,8 +153,9 @@ Ext.define("top.plugins.columnsPanelWindow",{
                     layout:'fit'
 
 
-        });
+        });*/
+        me.callParent(arguments);
 
-        this.callParent(arguments);
     }
+
 });

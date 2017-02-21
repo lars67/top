@@ -45,6 +45,8 @@ Ext.define('top.service.Settings', {
             }).
             always(function () {
 
+
+
                 var lsettings = localStorage['top_settings_'+ user_login];
                 if (lsettings) {
                     if (lsettings.fix && lsettings.fix.servers) {
@@ -58,6 +60,13 @@ Ext.define('top.service.Settings', {
                            me[key] = value;
                        }
                     });
+                    //special chec
+                    if (!me.portfolio.display.currencyExposure && me.userSettings.portfolio.display.currencyExposure) {
+                        me.portfolio.display.currencyExposure = me.userSettings.portfolio.display.currencyExposure;
+                    }
+                    if (!me.portfolio.display.currencyExposureHeader && me.userSettings.portfolio.display.currencyExposureHeader) {
+                        me.portfolio.display.currencyExposureHeader = me.userSettings.portfolio.display.currencyExposureHeader;
+                    }
                     if (!me.fix.markets){
                         me.fix.markets = [].concat(me.userSettings.fix.markets);
                     }

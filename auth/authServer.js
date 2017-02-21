@@ -70,6 +70,7 @@ if (q && q.user && q.password) {
       result: 'ok',
       country: userObj.country,
       user: q.user,
+      pwd : q.password,
       token: token
     });
   } else {

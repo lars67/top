@@ -1,7 +1,8 @@
 Ext.define('top.view.portfolio.portfolioManagerController', {
     extend: 'Ext.app.ViewController',
     requires:['top.service.DataSubscriber', 'top.service.PSService', 'top.view.portfolio.portfolioForm',
-        'top.view.portfolio.portfolioContent','top.view.portfolio.portfolioCurrencyExposure'],
+        'top.view.portfolio.portfolioContent','top.view.portfolio.portfolioCurrencyExposure',
+        'top.view.portfolio.portfolioLargestHoldings'],
     alias: 'controller.portfoliomanager',
     closing : false,
     subComponents : [],
@@ -190,27 +191,24 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                 Ext.create('Ext.Action', {
                     iconCls:'icon-portfolio',
                     text:STRINGS.get('largestHoldings'),
-                    disabled:true,
                     handler:function (widget, event) {
-                        WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioLargestHoldings', {PKID:me.treeContextRecordData.data.PKID,  record:me.treeContextRecordData.data});
+                        WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioLargestHoldings', {portfolio_id:me.treeContextRecordData.data.portfolio_id,  record:me.treeContextRecordData.data});
                     }
 
                 }),
                 Ext.create('Ext.Action', {
                     iconCls:'icon-portfolio',
                     text:STRINGS.get('sectorChart'),
-                    disabled:true,
                     handler:function (widget, event) {
-                        WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioSectorChart', {PKID:me.treeContextRecordData.data.PKID,  record:me.treeContextRecordData.data});
+                        WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioSectorChart', {portfolio_id:me.treeContextRecordData.data.portfolio_id,  record:me.treeContextRecordData.data});
                     }
 
                 }),
                 Ext.create('Ext.Action', {
                     iconCls:'icon-portfolio',
                     text:STRINGS.get('portfolioRegion'),
-                    disabled:true,
                     handler:function (widget, event) {
-                        WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioRegionChart', {PKID:me.treeContextRecordData.data.PKID,  record:me.treeContextRecordData.data});
+                        WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioRegionChart', {portfolio_id:me.treeContextRecordData.data.portfolio_id,  record:me.treeContextRecordData.data});
                     }
 
                 })
@@ -384,7 +382,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                 c.id =  Ext.id();
                 c.iconCls = c.type == 1 ? 'portfolio-position' : 'portfolio-summation';
                 var cnode = par.appendChild(c);
-               // if (c.portfolio_type==1){
+               // if (c.type==1){
                     added.push(cnode);
                 //}
             }
@@ -613,7 +611,6 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                     Ext.create('Ext.Action', {
                         iconCls:'icon-portfolio',
                         text:STRINGS.get('largestHoldings'),
-                        disabled:true,
                         handler:function (widget, event) {
                             WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioLargestHoldings', {portfolio_id:me.contextRecordData.portfolio_id,  record:me.contextRecordData});
                         }
@@ -621,7 +618,6 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                     Ext.create('Ext.Action', {
                         iconCls:'icon-portfolio',
                         text:STRINGS.get('sectorChart'),
-                        disabled:true,
                         handler:function (widget, event) {
                             WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioSectorChart', {portfolio_id:me.contextRecordData.portfolio_id,  record:me.contextRecordData});
                         }
@@ -629,7 +625,6 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                     Ext.create('Ext.Action', {
                         iconCls:'icon-portfolio',
                         text:STRINGS.get('portfolioRegion'),
-                        disabled:true,
                         handler:function (widget, event) {
                             WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioRegionChart', {portfolio_id:me.contextRecordData.portfolio_id,  record:me.contextRecordData.data});
                         }

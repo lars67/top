@@ -164,7 +164,7 @@ Ext.define('top.view.order.orderWinController', {
                         return {label: tt.name, value: tt.portfolio_id, currency:tt.currency }
                     });
                     me.lookupReference('tifs_combo').setStore(me.createStore(portfolios));
-                    viewModel.set('tif', localStorage.top_lastOrderPortfolioId || portfolios[0].value);
+                    viewModel.set('tif',  SETTINGS.portfolio.defaultPortfolio || portfolios[0].value);
                     viewModel.set('labelTIF', 'Portfolio');
                     $("#fee").val(2);
                 } else {

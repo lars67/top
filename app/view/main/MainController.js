@@ -45,7 +45,9 @@ Ext.define('top.view.main.MainController', {
     showPortfolio : function () {
         WINDOWSMNG.createWindow('top.view.portfolio.portfolioManager', null, true);
     },
-
+    showPortfolioContent : function () {
+        WINDOWSMNG.createWindow('top.view.portfolio.portfolioContent',null, true);
+    },
     logoutHandler: function () {
         //me.windowsMng.workspaceClose();
      //   Ext.util.Cookies.clear("user_name");

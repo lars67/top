@@ -1,14 +1,19 @@
 Ext.define('top.view.portfolio.portfolioBaseChart', {
     extend:'Ext.form.Panel',
+    requires: ['top.model.portfoliosModel'],
     bodyPadding:2,
     border:false,
     changes:{},
     statics :{
         numb:0
     },
+    mixins: {
+        basewindow : 'top.mixins.BaseWindow'
+    },
+
     getWinConfig:function (par) {
         var obj = {
-            width:550,
+            width:600,
             height:400,
             animCollapse:false,
             border:false,
@@ -50,7 +55,13 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                 this.setChartSize();
         }, me);
 
-        me.requestData();
+        if (CONTROLLER.psService) {
+            CONTROLLER.psService.init(function(){
+                    me.portfolios = CONTROLLER.psService.portfolios;
+                    me.requestData();
+                })
+        }
+
 
        
 
@@ -88,6 +99,9 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
             });
         })
 
+
+        this.mixins.basewindow.setWinConfig(me.getWinConfig());
+
         this.callParent(arguments);
     },
     actualID: function(){
@@ -99,8 +113,9 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
        
             var me = this,
                 isNotFirst = false,
-                params = {PORTFOLIO_ID: me.actualID(), WHAT: 'ALL', type: 0},
-                subParams = Object.assign({}, params, {type: 1});
+                params = {PORTFOLIO_ID: me.actualID(), WHAT: 'ALL', type: 0,
+                    MARKET_PRICE: SETTINGS.portfolio.marketPrice, BASE_PRICE: SETTINGS.portfolio.basePrice},
+                subParams = Object.assign({}, params, {type: 1,});
             if (!me.dsPortfolios) {
                 me.portfolioContentProcessBinded = me.portfolioContentProcess.bind(me);
                 me.dsPortfoliosConfig = {
@@ -111,8 +126,9 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                             if (data && data.length > 0) {
                                 me.portfolioContentProcessBinded(data);
                             }
-                            me.view.setLoading(false);
                         }
+                        me.setLoading(false);
+
                     },
                     subscribe: 'PORTFOLIO_POSITIONS',
                     subscribeParams: subParams,
@@ -134,9 +150,8 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                 me.gridData = [];
                 me.changes = {};
                 me.dsPortfoliosConfig.loadParams = params;
-                me.dsPortfoliosConfig.subscribeParams = Object.assign(params, {type: 1});
-                me.view.setLoading(true);
-                me.view.store.loadData([]);
+                me.dsPortfoliosConfig.subscribeParams = subParams;
+                me.setLoading(true);
             }
             me.dsPortfolios.subscribe(me.dsPortfoliosConfig, {});
         },
@@ -157,13 +172,13 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
         this.requestData();
     },
 
-    portfolioProcess: function(data, oper){
+    portfolioContentProcess: function(data, oper){
         var me = this;
         console.log('$pf portfolioProcess'+oper+' data length='+data.length);
         if (!oper || oper ==1) { //full data
             me.setLoading(false);
             me.hasData=true;
-            if ( oper ==1 ){
+            if ( oper == 2 ){
                 Ext.each(data, function(d){
                     me.appendChanges(d, oper);
                 });
@@ -400,8 +415,8 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
             var me = this;
             var combo = new Ext.form.ComboBox({
                 store:Ext.create('Ext.data.Store', {
-                    model:'portfoliosModel',
-                    data:this.portfolios }),
+                    model:'top.model.portfoliosModel',
+                    data:CONTROLLER.psService.portfolios }),
                 displayField:'name',
                 valueField:'portfolio_id',
                 labelWidth:60,
@@ -410,14 +425,58 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
 
                 listeners:{
                     select:function (combo, records, ndex) {
-                        console.log('$pf COMBO SELECT %j', records[0].data);
-                        me.setChartData(records[0].data);
+                        //console.log('$pf COMBO SELECT %j', records[0].data);
+                        me.setChartData(records.data);
                     }
 
                 }
 
             });
-            var rgroup= Ext.create({
+
+            var rgroup;
+
+            me.chartTypeHandler = function(item) {
+                var type = item.config.data;
+                me.chartType = type;
+                rgroup.setIconCls(type=='column' ? 'icon-chart_column' : 'icon-chart_pie');
+                if(me.chartData){
+
+                    me.chartData = me.prepareData(me.data);
+                    me.createChart();
+                }
+
+            }
+
+            rgroup= Ext.create({
+                text: STRINGS.get('chart'),
+                iconCls: me.chartType=='column' ? 'icon-chart_column' : 'icon-chart_pie',
+                xtype:'button',
+                reference: 'chartType',
+                menu: {
+                    items: [
+                        {
+                            xtype: 'menucheckitem',
+                            group: 'chartType',
+                            iconCls: 'icon-chart_column',
+                            text: STRINGS.get('column'),
+                            data: 'column',
+                            checked: me.chartType == this.config.data,
+                            handler: me.chartTypeHandler
+                        },
+                        {
+                            xtype: 'menucheckitem',
+                            group: 'chartType',
+                            iconCls: 'icon-chart_pie',
+                            text: STRINGS.get('pie'),
+                            data: 'pie',
+                             checked: me.chartType == this.config.data,
+                            handler: me.chartTypeHandler
+                        }]
+                }
+            });
+
+
+           /* var rgroup= Ext.create({
                 xtype:'radiogroup',
                 value: {pf_chart:me.chartType},
                 labelWidth:60,
@@ -441,7 +500,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                         }
                     }
                 }
-            });
+            });*/
             me.combo = combo;
             tbar.add(combo);
             tbar.add(rgroup);
@@ -461,11 +520,12 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                     }
                 }
             )
-            rgroup.setStyle({top:'3px'});
+           /* rgroup.setStyle({top:'3px'});
             var bodyEl = rgroup.el.select('#'+rgroup.id+'-bodyEl');
             Ext.each(rgroup.items.items, function(item){
                 item.el.select('#'+item.id+'-boxLabelEl').setStyle({marginTop:'0px'});
-            });
+            });*/
+            me.portfolio_id = me.actualID()
             if (me.portfolio_id) {
                 combo.setValue(me.portfolio_id);
             }

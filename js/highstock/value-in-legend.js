@@ -26,7 +26,10 @@
                          });
                       });
                     }
-                    chart.legend.render();
+                    if (chart.legend.chart) {
+                        chart.legend.render();
+                    }
+
                 }
             }
         });

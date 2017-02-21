@@ -117,6 +117,29 @@ Ext.define('top.view.settings.PortfolioTab', {
             start();
         }
 
+        var cbPortfolios =  Ext.create({
+                xtype: 'combobox',
+                displayField:'name',
+                valueField:'portfolio_id',
+                labelWidth:154,
+
+                fieldLabel:STRINGS.get('defaultPortfolio'),
+                queryMode:'local',
+                value : me.params.defaultPortfolio,
+                store:Ext.create('Ext.data.Store', {
+                    model:'top.model.portfoliosModel',
+                    data: [] }),
+                listeners:{
+                    select:function (combo, record, ndex) {
+                        me.params.defaultPortfolio = record.data.portfolio_id;
+                        me.saveParams(me);
+                    }
+
+                }
+            });
+        CONTROLLER.getPSService().init(function() {
+                cbPortfolios.store.loadData(CONTROLLER.getPSService().portfolios);
+        });
         me.items = [
             {
                 title:STRINGS.get('display'),
@@ -172,6 +195,21 @@ Ext.define('top.view.settings.PortfolioTab', {
                         }
                     },
                     {
+                        xtype: 'checkbox',
+                        itemId: 'currencyExposure',
+                        fieldLabel: 'Currency Exposure',
+                        labelWidth: 154,
+                        listeners: {
+                            change:function (fld, newValue, oldValue, eOpts) {
+                                var me = fld.up('portfolios_settings');
+                                if (me.started) {
+                                    me.params.currencyExposure = newValue;
+                                    me.saveParams(me);
+                                }
+                            }
+                        }
+                    },
+                    {
                         xtype:'textfield',
                         itemId:'floatFormat',
                         fieldLabel:STRINGS.get('floatFormat'),
@@ -184,8 +222,59 @@ Ext.define('top.view.settings.PortfolioTab', {
                                    me.saveParams(me);
                             }
                         }
-                    }
+                    },
 
+                     cbPortfolios,
+                    {
+                        xtype: 'combobox',
+                        displayField:'label',
+                        valueField:'value',
+                        labelWidth:154,
+                        fieldLabel:STRINGS.get('basePrice'),
+                        queryMode:'local',
+                        store :Ext.create('Ext.data.Store', {
+                            model:'top.model.lvCombo',
+                            data : [
+                            {value:0, label:'Bid'}, {value:1, label:'Offer'}, {value:2, label:'Last'},
+                                {value:3, label:'Open'}, {value:4, label:'Close'},
+                            {value:5, label:'High'}, {value:6, label:'Low'}, {value:7,  label:'Average'}]
+
+                        }),
+                        value : me.params.basePrice,
+                        listeners:{
+                            select:function (combo, record, ndex) {
+                                me.params.basePrice = record.data.value;
+                                me.saveParams(me);
+                                WINDOWSMNG.fireEvent('portfolioGridSubscriptionPricesChanged');
+                            }
+
+                        }
+                    },
+                    {
+                        xtype: 'combobox',
+                        displayField:'label',
+                        valueField:'value',
+                        labelWidth:154,
+                        fieldLabel:STRINGS.get('marketPrice'),
+                        queryMode:'local',
+                        store :Ext.create('Ext.data.Store', {
+                            model:'top.model.lvCombo',
+                            data : [
+                                {value:0, label:'Bid'}, {value:1, label:'Offer'}, {value:2, label:'Last'},
+                                {value:3, label:'Open'}, {value:4, label:'Close'},
+                                {value:5, label:'High'}]
+
+                        }),
+                        value : me.params.marketPrice,
+                        listeners:{
+                            select:function (combo, record, ndex) {
+                                me.params.marketPrice = record.data.value;
+                                me.saveParams(me);
+                                WINDOWSMNG.fireEvent('portfolioGridSubscriptionPricesChanged');
+                            }
+
+                        }
+                    },
                 ]
             },
             {
@@ -215,6 +304,8 @@ Ext.define('top.view.settings.PortfolioTab', {
                         }
 
                     }
+
+
                 ]
             } ,
             {
@@ -272,6 +363,8 @@ Ext.define('top.view.settings.PortfolioTab', {
             var cb_portfolioridView = pf_layout.getComponent('cb_portfolioridView');
             var contractPosition = pf_layout.getComponent('contractPosition');
             contractPosition.setValue(me.params.contractPosition);
+            var currencyExposure =  pf_layout.getComponent('currencyExposure');
+            currencyExposure.setValue(me.params.currencyExposure);
             var floatFormat = pf_layout.getComponent('floatFormat');
             floatFormat.setValue(me.params.floatFormat);
             if (me.params && cb_portfolioridView ) {
@@ -283,6 +376,7 @@ Ext.define('top.view.settings.PortfolioTab', {
             } else {
                 activateColors();
             }
+
             me.started =true;
 
 
