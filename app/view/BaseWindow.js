@@ -3,6 +3,7 @@ Ext.define('top.view.BaseWindow', {
     maximizable:true,
     snap : 50,
     stoppedOperation : true,
+    shadow : false,
     initComponent:function() {
         var meWin = this,
             del = 12,

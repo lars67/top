@@ -14,7 +14,25 @@ Ext.define("top.view.portfolio.portfolioContent", {
     columns:[],
     viewModel:{},
     tbar:{
+        padding:2,
+        margin:0,
         items :[
+            {
+
+                xtype:'image',
+                src:'',//Images/Flags/50x50/Canada.png',
+                padding: 0,
+                width:40,
+                reference:'flag',
+                height:40
+            },
+            {
+                xtype: 'container',
+                reference: 'barInfo',
+                html : '',
+                width:130,
+            },
+
             {
                 padding:5,
                 xtype: 'combobox',
@@ -119,7 +137,12 @@ Ext.define("top.view.portfolio.portfolioContent", {
         },
         listeners: {
             beforedrop: 'beforeDropProvider'
+
         }
+    },
+
+    listeners: {
+        itemcontextmenu: 'showGridContextMenu',
     },
 
     initComponent:function() {

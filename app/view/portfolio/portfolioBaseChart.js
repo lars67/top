@@ -207,12 +207,17 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
 
     appendChanges: function(d, oper){
         var me = this;
-        var rec = me.changes[d.position_id];
-        if(rec){
-            rec = {oper:oper, data:d};
-        } else {
-            me.changes[d.position_id] = {oper:oper, data:d};
+        if (typeof d === 'object') {
+
+            var rec = me.changes[d.position_id];
+            if(rec){
+                rec = {oper:oper, data:d};
+            } else {
+                me.changes[d.position_id] = {oper:oper, data:d};
+            }
+            me.applyChanges();
         }
+
     },
 
 
@@ -220,26 +225,35 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
         var me = this;
         if(_.size(me.changes)>0){
             Ext.iterate(me.changes, function(pkid, value){
-                if (value.oper == 1){
-                    //Add
-                    me.data.push(value.data);
+                var rec = _.find(me.data, function(d){
+                    return d.position_id == pkid;
+                });
+                if (value.data.op==2) {
+                    var ind = me.data.indexOf(rec);
+                    if (ind >= 0) {
+                        me.data.splice(ind, 1);
+                    }
                 } else {
-                    var rec = _.find(me.data, function(d){
-                        return d.position_id == pkid;
-                    });
-                    if (rec){
-                        if(value.oper==2){
-                            Ext.apply(rec, value.data);
-                        }else if (value.oper==3){
-                            var ind = me.data.indexOf(rec);
-                            if(ind >= 0) {
-                                me.data.splice(ind, 1);
-                            }
-                        }
+                    if (value.oper == 1) {
+                        //Add
+                        me.data.push(value.data);
                     } else {
-                        //if(value.oper==2){
-                        //   me.data.push(value.data);
-                        //}
+
+                        if (rec) {
+                            if (value.oper == 2) {
+                                Ext.apply(rec, value.data);
+                            } else if (value.oper == 3) {
+                                var ind = me.data.indexOf(rec);
+                                if (ind >= 0) {
+                                    me.data.splice(ind, 1);
+                                }
+                            }
+                        } else {
+                            if (!me.data) {
+                                me.data= [];
+                            }
+                            me.data.push(value.data);
+                        }
                     }
                 }
             });

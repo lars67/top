@@ -120,10 +120,13 @@ Ext.define('top.view.order.orderWinController', {
         }
         fillForm();
 
+        function toN(v) {
+            return v || '';
+        }
         function fillFormTitle(sl, visible, types) {
             sl.setVisible(visible);
             if (visible) {
-                sl.setValue("<table width='100%' border='1' cellspacing='0' cellpadding='3' style='font-weight: bold; margin-bottom:5px; margin-top:5px'><tr><td align='center' width='33%'>Bid:" + me.record.Bid + "</td><td  align='center' width='33%'> Ask:" + me.record.Ask + "</td><td align='center'> Last:" + (me.record.Last || '') + '</td></tr></table>');
+                sl.setValue("<table width='100%' border='1' cellspacing='0' cellpadding='3' style='font-weight: bold; margin-bottom:5px; margin-top:5px'><tr><td align='center' width='33%'>Bid:" + toN(me.record.Bid) + "</td><td  align='center' width='33%'> Ask:" + toN(me.record.Ask) + "</td><td align='center'> Last:" + toN(me.record.Last) + '</td></tr></table>');
                 $("#ow_price-inputEl").val(me.priceColumnName ? me.record[me.priceColumnName] :
                     me.isSell ? me.record.Bid : me.record.Ask);
             }
@@ -369,7 +372,7 @@ Ext.define('top.view.order.orderWinController', {
         } else {
             //$("#ow_vol-inputEl").maskMoney('mask',0);
             $("#ow_price-inputEl").val(me.priceColumnName ? me.record[me.priceColumnName] : me.isSell ? me.record.Bid : me.record.Ask);
-            $("#ow_vol-inputEl").val(SETTINGS.general.defaultVolume);
+            $("#ow_vol-inputEl").val(me.record.volume || SETTINGS.general.defaultVolume);
 
         }
     },

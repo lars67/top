@@ -409,11 +409,11 @@ Ext.define('top.tools.WindowsMng', {
             deactivate:me.updateActiveWindow,
 //            minimize: me.minimizeWindow,
             destroy:me.onWindowClose,
-            show:function (w) {
+           /* show:function (w) {
                 var anim = {endOpacity:1, easing:'easeIn', duration:.9};
                 win.getEl().fadeIn(anim);
                 win.getEl().shadow.el.fadeIn(anim);
-            },
+            },*/
             dragstart:me.dragStartHandler,
             drag:me.dragHandler,
             dragend:me.dragEndHandler,

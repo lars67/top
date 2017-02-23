@@ -6,11 +6,11 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     closing: false,
     gridData: [],
     changes: {},
-    fields: 'position_id type contract currency underlying sector country position contracts invested invested_pc theo_price delta gamma vega speed charm color rho theta marketPrice marketValue marketValue_pc result result_pc basePrice sectorName industryName close adjDelta adjGamma todayResult todayResultPercent'.split(" "),
-    floatFields: "invested fee invested_pc fee_pc marketPrice marketValue marketValue_pc result result_pc theo_price delta gamma vega speed charm theta basePrice close adjDelta adjGamma color rho todayResult todayResultPercent".split(" "),
-    notSumarizedFields: "fee fee_pc marketPrice basePrice close todayResultPercent".split(" "),
+    fields: 'position_id type contract currency underlying sector country position contracts invested invested_pc theo_price delta gamma vega speed charm color rho theta marketPrice marketValue marketValue_pc result result_pc basePrice sectorName industryName close adjDelta adjGamma resultToday resultTodayPercent'.split(" "),
+    floatFields: "invested fee invested_pc fee_pc marketPrice marketValue marketValue_pc result result_pc theo_price delta gamma vega speed charm theta basePrice close adjDelta adjGamma color rho resultToday resultTodayPercent".split(" "),
+    notSumarizedFields: "fee fee_pc marketPrice basePrice close".split(" "),
     intFields: "position_id type sector country position contracts sectorId industryId".split(" "),
-    defaultColumns: 'contract currency invested invested_pc todayResult close marketPrice marketValue marketValue_pc basePrice'.split(' '),
+    defaultColumns: 'contract currency position invested invested_pc resultToday close marketPrice marketValue marketValue_pc basePrice'.split(' '),
     defaultColumnsProp: {
         region: {type: 'String'},
         subRegion: {type: 'String'},
@@ -75,6 +75,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                     if (!contr.closing) {
                         contr.lookupReference('portfolios').store.loadData(data);
                         contr.lookupReference('portfolios').setValue(me.portfolio_id);
+
                     }
                 }
             });
@@ -212,7 +213,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             cssHeader = ' x-column-header rl-position-relative';
         //dataHolder = Radarlite.app.getController("Main").dataHolder;
         console.log('prepareGrid ' + me.fields.length + ' ' + me.defaultColumns.length);
-        grid.columns = [];
+        //grid.columns = [];
         for (var j = me.defaultColumns.length - 1; j >= 0; j--) {
             var i = me.fields.indexOf(me.defaultColumns[j]);
             if (i >= 0) {
@@ -302,6 +303,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             }
         }
         grid.columns = me.columnsList = top.tools.Util.setGridColumnsOrder(me.view.columns, tempColumns);
+        me.todaySumIndexes = [me.sumarizedFields.indexOf('resultToday'), me.sumarizedFields.indexOf('resultTodayPercent')];
 
 
         console.log('prepareGrid...');
@@ -399,8 +401,6 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                 Ext.each(me.intFields, function (f) {
                     d[f] = parseInt(d[f])
                 });
-                d['todayResult'] = d.marketPrice - d.close;
-                d['todayResultPercent'] = d.close > 0 ? 100*(d.marketPrice - d.close)/d.close : 0;
 
             } else {
                 Ext.iterate(d, function (fld, value) {
@@ -410,6 +410,10 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                         d[fld] = parseInt(d[fld]);
                     }
                 });
+            }
+            if (d.type == 1 && d.marketPrice && d.marketValue) {
+                d['resultToday'] = (d.marketPrice - d.close) * d.position;
+                d['resultTodayPercent'] = d.close > 0 ? 100*(d.marketPrice - d.close)/d.close : 0;
             }
 
         });
@@ -476,7 +480,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             } else {
                 me.changes[d.position_id] = {oper: oper, data: d};
             }
-            me.applyChanges();
+           // me.applyChanges();
         }
     },
 
@@ -491,29 +495,36 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                 var rec = _.find(me.gridData, function (d) {
                     return d.position_id == position_id;
                 });
-                if (rec) {
-                    if (value.oper == 2) {
-                        Ext.iterate(value.data, function (fld, val) {
-                            if (me.floatFields.indexOf(fld) >= 0) {
-                                var delta = 'delta_' + fld,
-                                    newDelta = val - rec[fld];
-                                if (newDelta != 0) {
-                                    rec[delta] = newDelta;
-                                    rec["_" + delta] = true;
-                                } else {
-                                    rec[delta] = rec[delta] || 0;
-                                }
-                            }
-                        });
-                        Ext.apply(rec, value.data);
-                    } else if (value.oper == 3) {
-                        var ind = me.data.indexOf(rec);
-                        if (ind >= 0) {
-                            me.data.splice(ind, 1);
-                        }
+                if (value.data.op==2) {
+                    var ind = me.gridData.indexOf(rec);
+                    if (ind >= 0) {
+                        me.gridData.splice(ind, 1);
                     }
                 } else {
-                    me.gridData.push(value.data);
+                    if (rec) {
+                        if (value.oper == 2) {
+                            Ext.iterate(value.data, function (fld, val) {
+                                if (me.floatFields.indexOf(fld) >= 0) {
+                                    var delta = 'delta_' + fld,
+                                        newDelta = val - rec[fld];
+                                    if (newDelta != 0) {
+                                        rec[delta] = newDelta;
+                                        rec["_" + delta] = true;
+                                    } else {
+                                        rec[delta] = rec[delta] || 0;
+                                    }
+                                }
+                            });
+                            Ext.apply(rec, value.data);
+                        } else if (value.oper == 3) {
+                            var ind = me.gridData.indexOf(rec);
+                            if (ind >= 0) {
+                                me.gridData.splice(ind, 1);
+                            }
+                        }
+                    } else {
+                        me.gridData.push(value.data);
+                    }
                 }
            // }
 
@@ -641,7 +652,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         if ( SETTINGS.portfolio.currencyExposure) {
             var sumb = 0;
             for(var j=0; j < me.curbal.length;j++) {
-                sumb+= me.curbal[j].invested;
+                sumb+= Math.abs(me.curbal[j].invested);
                 balanses[me.curbal[j]['currency']] =  me.curbal[j];
             }
             for(var j=0; j < me.curbal.length;j++) {
@@ -673,7 +684,9 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                 for (var i = 0; i < sumarizedFields.length; i++) {
                     var f = sumarizedFields[i],
                         fval = rec[f];
-                    sumFields[i] += fval;
+                        if (!isNaN(fval)) {
+                            sumFields[i] += fval;
+                        }
                     if (me.viewparams.layout.currencyTotal) {
                         fillSumFields(currencyGroupNames, 'currency', sumFieldsCurrency, fval);
                     }
@@ -742,15 +755,16 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         }
         if (Object.keys(balanses).length>0){
             rezTrg.push({contract:'Currency', currency:'Exposure', asText:true, css: 'currency-exposure-header', type:10});
-            rezTrg.push({contract:'Currency', currency:'', invested: 'In USD', invested_pc: 'Weight', asText:true});
+            rezTrg.push({contract:'Currency', currency:'', position: 'In USD', invested: 'Weight', asText:true,
+                css: 'currency-exposure-header', type:10});
             for (var key in balanses) {
                 var rec = balanses[key];
-                bal ={contract: 'Total '+ rec.currency, invested:rec.invested, invested_pc:rec.weight, css: 'currency-exposure', asText:true, type:10}
+                bal ={contract: 'Total '+ rec.currency, position:rec.invested, invested:rec.weight, css: 'currency-exposure', asText:true, type:10, cur: rec.currency}
                 rezTrg.push(bal);
             }
         }
 
-
+        me.setBarInfo(sumFields[me.todaySumIndexes[0]], sumFields[me.todaySumIndexes[1]]);
         me.view.store.loadData(rezTrg);
         me.bufferedSums = {};
         Ext.apply(me.bufferedSums, bufferedSumsNew);
@@ -844,20 +858,40 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     },
 
     setTitle:function(){
+
         var me = this,
-            w = this.view.up('window');
-        if (w){
-            var nm = this.view.record ? this.view.record.name : '';
-            if(!nm) {
-                var ps = CONTROLLER.getPSService();
-                ps.init( function() {
-                    var p =ps.portfolios.find(function(p) { return p.portfolio_id == me.portfolio_id});
-                    if (p) {
-                        nm= p.name;
-                    }
+            w = this.view.up('window'),
+            ps = CONTROLLER.getPSService();
+
+
+        function psinit() {
+            ps.init(function () {
+                var p = ps.portfolios.find(function (p) {
+                    return p.portfolio_id == me.portfolio_id
                 });
+                if (p) {
+                    if (ps.countries) {
+                        nm = p.name;
+                        me.lookupReference('flag').setSrc('Images/Flags/50x50/' + ps.getCountryByCurrency(p.currency).replace(" ", "-") + '.png');
+                        w.setTitle(STRINGS.get('portfolio') + ' ' + nm);
+                    } else {
+                        Ext.defer(psinit, 500);
+                    }
+
+                }
+            });
+        }
+
+        if (w){
+            var nm = this.view.record ? this.view.record.name : '',
+                currency = this.view.record ? this.view.record.currency : '';
+            if(!nm || ! ps.countries) {
+                psinit();
+            } else {
+                w.setTitle(STRINGS.get('portfolio') + ' '+nm);
+                me.lookupReference('flag').setSrc('Images/Flags/50x50/' + ps.getCountryByCurrency(currency).replace(" ", "-") + '.png');
+
             }
-            w.setTitle(STRINGS.get('portfolio') + ' '+nm);
             this.lookupReference('portfolios').setValue(me.portfolio_id);
         }
     },
@@ -909,14 +943,61 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         return true;
     },
 
-
+    setBarInfo:function (val, perc) {
+      val = Math.round(val*100)/100;
+      perc = Math.round(perc*100)/100;
+      var s = Ext.String.format('<div>'+
+          '<div style="color:{0}" >Daily:  <div style="color:{0};font-weight:bold;font-size:16px;float:right">{1}</div></div>'+
+          '<div style="color:{0};font-size:9px;">Since prior Close <div style="font-size:14px;float:right">{2}%</div></div></div>',
+            val < 0 ? '#800000' : '#008000',  val, perc);
+      this.lookupReference('barInfo').setHtml(s);
+    },
     test1:function(){
         this.applyChanges();
+    },
+
+    showGridContextMenu: function(view,record,item,index, e) {
+        e.stopEvent();
+        var me = this;//view.ownerCt.ownerCt.controller;
+        me.contextRecordData = record.data;
+        if (!me.gridContextMenu){
+            me.gridContextMenu = Ext.create('Ext.menu.Menu', {
+                items: [
+                    Ext.create('Ext.Action', {
+                        iconCls: 'icon-remove-symbol',
+                        text: STRINGS.get('portfolioRemove'),
+                        handler: function (widget, event) {
+                            var s = Ext.String.format(STRINGS.get('confirmCloseBalance'), me.contextRecordData.cur);
+                            Ext.MessageBox.confirm(me.contextRecordData.cur, s, function (choice) {
+                                    if (choice == 'yes') {
+                                        var rec = Object.assign({}, me.contextRecordData);
+                                        rec.currency = rec.cur;
+                                        rec.Symbol = rec.currency+'/USD';
+                                        rec.currency = me.contextRecordData.cur;
+                                        rec.volume = rec.invested;
+                                        WINDOWSMNG.recreateOneWindow('top.view.order.orderWin', {
+                                            record: rec,
+                                            isTrade: true,
+                                            isPS: true,
+                                            symbol: rec.Symbol,
+                                            priceColumnName: me.contextRecordColumnName
+                                        });
+                                    }
+                                });
+
+
+                        }
+
+                    })]
+            })
+        }
+        if (record.data.type === 10 && record.data.cur) {
+            me.gridContextMenu.items.items[0].text = 'Close '+ record.data.cur +' balance';
+            me.gridContextMenu.showAt(e.getXY());
+        }
+
     }
-
-
 })
-
 
 /*
  {"position_id":"71","type":"1","contract":"^GDAXI","currency":"EUR","position":"10","contracts":"10","invested":"900.000","fee":"2.000","invested_pc":"6691.468","fee_pc":"2.000","theo_price":"11698.700","delta":"1.000","gamma":"0.000","vega":"0.000","speed":"0.000","charm":"0.000","color":"0.000","theta":"0.000","marketPrice":"11698.700","marketValue":"116987.000","marketValue_pc":"15722.877","result":"116085.000","result_pc":"9029.408","basePrice":"11698.700"}]
