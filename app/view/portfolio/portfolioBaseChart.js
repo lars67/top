@@ -113,9 +113,9 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
        
             var me = this,
                 isNotFirst = false,
-                params = {PORTFOLIO_ID: me.actualID(), WHAT: 'ALL', type: 0,
+                params = {PORTFOLIO_ID: me.actualID(), WHAT: 'ALL', REQUEST_TYPE: 0,
                     MARKET_PRICE: SETTINGS.portfolio.marketPrice, BASE_PRICE: SETTINGS.portfolio.basePrice},
-                subParams = Object.assign({}, params, {type: 1,});
+                subParams = Object.assign({}, params, {REQUEST_TYPE: 1,});
             if (!me.dsPortfolios) {
                 me.portfolioContentProcessBinded = me.portfolioContentProcess.bind(me);
                 me.dsPortfoliosConfig = {
@@ -141,7 +141,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                         }
                     },
                     unsubscribe: 'PORTFOLIO_POSITIONS',
-                    unsubscribeParams: {type: 2, PORTFOLIO_ID: me.portfolio_id}
+                    unsubscribeParams: {REQUEST_TYPE: 2, PORTFOLIO_ID: me.portfolio_id}
                 };
                 me.dsPortfolios = Ext.create('top.service.DataSubscriber');
                 console.log('-->call me.dsPortfolios');

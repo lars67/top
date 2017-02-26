@@ -290,8 +290,8 @@ Ext.define('top.view.settings.PortfolioTab', {
                         items:[
                             { boxLabel:STRINGS.get('noGroup'), name:"pf_group", inputValue:'no'},
                             { boxLabel:STRINGS.get('contractCurrency'), name:"pf_group", inputValue:'currency'},
-                            { boxLabel:STRINGS.get('assetType'), name:"pf_group", inputValue:'asset'},
-                            { boxLabel:STRINGS.get('economySectors'), name:"pf_group", inputValue:'sector'},
+                            { boxLabel:STRINGS.get('assetType'), name:"pf_group", inputValue:'underlying'},
+                            { boxLabel:STRINGS.get('economySectors'), name:"pf_group", inputValue:'sectorName'},
                             { boxLabel:STRINGS.get('regions'), name:"pf_group", inputValue:'region'}
                         ],
                         listeners:{

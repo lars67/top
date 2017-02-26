@@ -340,5 +340,9 @@
     "pie" : "Pie",
     "chartType": "Chart Type",
     "confirmCloseBalance" : "This request will Buy/Sell <b>{0}</b>, thus eliminating your currency exposure<br>\nBecause of limits of thr trade precision, there may be a small rresidual balance in <b>{0}</b>",
+    "makeSharable" : "Make Sharable",
+    "stopShare" : "Stop Subscription",
+    "shareInvitation" : "Dear '{0}' share this portfolio",
+    "shareInvitationLabel" : "Invitation text:",
     "end" : "End"
 }

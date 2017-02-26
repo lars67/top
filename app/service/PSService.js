@@ -7,6 +7,7 @@ Ext.define('top.service.PSService', {
     contracts: null,
     waitedCalbbacks: [],
     delayedCommands: [],
+    messagesTypes1: [],
     /////////////
 
     currencies: null,
@@ -43,7 +44,7 @@ Ext.define('top.service.PSService', {
                                 me.requestData("currencies", callback);
                                 me.requestData("countries", callback);
                                 me.requestData("sectors", callback);
-
+                                me.subscribeMessages();
                                 while(me.delayedCommands.length > 0 ) {
                                     var c = me.delayedCommands.shift();
                                     me.communicator.sendCommand(c.command, c.params, c.callback);
@@ -88,6 +89,108 @@ Ext.define('top.service.PSService', {
 
             }
         });
+    },
+
+    processMessage: function(recordData, share) {
+        var me = this;
+        me.sendCommand('SHARE_PORTFOLIO_CONTENT',
+            {PORTFOLIO_ID: recordData.portfolio_id, SHARE_USER: recordData.from,  SHARE: share},function(rez) {
+                if (Array.isArray(rez)) {
+                    DB.getParam("portfolio_requests").then( function (doc) {
+                        if (doc && doc.value) {
+                            var r = doc.value.find(function (d) {
+                                return rez[0].portfolio_id == d.portfolio_id
+                            })
+                            if (r) {
+                                var ind = doc.value.indexOf(r);
+                                if (ind >= 0) {
+                                    doc.value.splice(ind, 1);
+                                    DB.setParam("portfolio_requests", doc.value);
+                                    me.messagesTypes1 = doc.value;
+                                }
+                            }
+                        }
+                        me.sendCommand('FRIENDS', {}, function (friends) {
+                            var fr = null;
+                            if (Array.isArray(friends)) {
+                                fr = friends.find(function (f) {
+                                    return f.name == recordData.from;
+                                });
+                            }
+                            if (!fr) {
+                                me.sendCommand('ADD_FRIEND', {NAME: recordData.from}, function () {
+                                });
+                            }
+                        });
+                        me.fireEvent('message_type_1', doc.value);
+                    });
+                } else {
+                    //me.errorMsg(rez);
+                }
+
+            });
+    },
+    subscribeMessages: function() {
+        var me = this;
+        me.communicator.sendCommand('MESSAGES',{REQUEST_TYPE: 1}, function (data) {
+            if (Array.isArray(data) ) {
+                var data1 = data.filter(function(d){ return d.type==1})
+                if (data1.length) {
+                    me.messagesTypes1 = data1.filter(function(d) {return !d.hasOwnProperty('content_acess')});
+                    me.fireEvent('message_type_1', data1);
+                    data1.forEach(function (rec) {
+                        //<row type="1" from="test" text="Portfolio content shared" portfolio_id="69" portfolio="Shared2" content_acess="1"
+                       if (!rec.content_acess) {//answer
+
+                           var win = CONTROLLER.showNotificationDlg('REQUEST SHARE',
+                               {
+
+                                   items: [
+                                       {
+                                           html: 'from: <b>' + rec.from + '</b><br>portfolio: <b>' + rec.portfolio + '</b><p>' + rec.text + '</p>'
+                                       }
+                                   ],
+                                   bbar: [
+                                       {
+                                           text: 'Accept',
+                                           iconCls: 'icon-accept',
+                                           tooltip: 'Accept share',
+                                           handler: function () {
+                                               me.processMessage(rec, 1);
+                                               win.close();
+                                           }
+                                       },
+                                       {
+                                           text: 'Decline',
+                                           iconCls: 'icon_delete',
+                                           tooltip: 'Decline share',
+                                           handler: function () {
+                                               me.processMessage(rec, 0);
+                                               win.close();
+                                           }
+                                       }
+                                   ]
+
+                               }
+                           );
+                       } else {
+                           CONTROLLER.showNotification('' ,'from: ' + rec.from + '. portfolio: ' + rec.portfolio, rec.text,  10000);
+                       }
+                    });
+                }
+
+                var dataNot1 = data.filter(function(d){ return d.type != 1})
+                if (dataNot1.length > 0) {
+                    dataNot1.forEach( function(d){
+                        CONTROLLER.showNotification('' ,'from: ' + d.from + '. portfolio: ' + d.portfolio, d.text,  10000);
+                    });
+                }
+            } else {
+                me.messagesTypes1 = [];
+                me.fireEvent('message_type_1', []);
+            }
+
+        })
     },
 
     sendCommand : function (command, params, callback) {
@@ -260,7 +363,7 @@ Ext.define('top.service.PSService', {
                             me.checkPortfolioChanges();
                         }
                         var id = findMessageId(req[2][0]);
-                        console.log('$PS< id='+id+' '+xmlData);
+                        console.log('$PS< id='+id+' '+req[2][0]);
                         if (id && handlers[id]) {
                             var fn, hndl = handlers[id];
                             if(typeof hndl !== 'function'){
@@ -272,7 +375,7 @@ Ext.define('top.service.PSService', {
 
                             var isCompact = false;/////flag & 0x01;
                             if(typeof fn === 'function'){
-                                console.log('$PS fn return ='+xmlData);
+                                //console.log('$PS fn return ='+xmlData);
                                 fn( req[0] || req[2][0].indexOf('<row') >= 0 ? parseXML(req[2][0]) : req[2][0], id, xmlData);
                             }
                             if (hndl.one) {

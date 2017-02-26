@@ -96,7 +96,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
          WINDOWSMNG.on('portfolioGridChanged', contr.portfolioGridChanged, contr);
          WINDOWSMNG.on('portfolioGridSubscriptionPricesChanged', contr.portfolioGridSubscriptionPricesChanged, contr);
          WINDOWSMNG.on('portfolios_row_change', contr.portfoliosRowChanged, contr);
-         contr.checkChanges.call(contr);
+      //   contr.checkChanges.call(contr);
 
     },
 
@@ -148,9 +148,9 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     prepareData: function () {
         var me = this,
             isNotFirst = false,
-            params = {PORTFOLIO_ID: me.portfolio_id, WHAT: 'ALL', type: 0,
+            params = {PORTFOLIO_ID: me.portfolio_id, WHAT: 'ALL', REQUEST_TYPE: 0,
                 MARKET_PRICE: SETTINGS.portfolio.marketPrice, BASE_PRICE: SETTINGS.portfolio.basePrice  },
-            subParams = Object.assign({}, params, {type: 1,TIMEOUT :0 });
+            subParams = Object.assign({}, params, {REQUEST_TYPE: 1,TIMEOUT :0 });
         if (!me.dsPortfolios) {
             me.portfolioContentProcessBinded = me.portfolioContentProcess.bind(me);
             me.dsPortfoliosConfig = {
@@ -175,7 +175,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                     }
                 },
                 unsubscribe: 'PORTFOLIO_POSITIONS',
-                unsubscribeParams: {type: 2, PORTFOLIO_ID: me.portfolio_id}
+                unsubscribeParams: {REQUEST_TYPE: 2, PORTFOLIO_ID: me.portfolio_id}
             };
             me.dsPortfolios = Ext.create('top.service.DataSubscriber');
             console.log('-->call me.dsPortfolios');
@@ -401,6 +401,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                 Ext.each(me.intFields, function (f) {
                     d[f] = parseInt(d[f])
                 });
+                me.calculateToday(d);
 
             } else {
                 Ext.iterate(d, function (fld, value) {
@@ -410,10 +411,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                         d[fld] = parseInt(d[fld]);
                     }
                 });
-            }
-            if (d.type == 1 && d.marketPrice && d.marketValue) {
-                d['resultToday'] = (d.marketPrice - d.close) * d.position;
-                d['resultTodayPercent'] = d.close > 0 ? 100*(d.marketPrice - d.close)/d.close : 0;
+
             }
 
         });
@@ -436,6 +434,8 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                 }
             }
         }
+
+
     },
 
     getActulaTypes : function(ar) {
@@ -480,19 +480,41 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             } else {
                 me.changes[d.position_id] = {oper: oper, data: d};
             }
-           // me.applyChanges();
+            me.applyChanges();
         }
     },
-
+    calculateToday: function(d, needBackOnly) {
+        var newVal = [];
+        if (d.marketPrice && d.marketValue && d.close) {
+            newVal[0] = (d.marketPrice - d.close) * d.position;
+            newVal[1] = d.close > 0 ? 100*(d.marketPrice - d.close)/d.close : 0;
+        } else {
+            newVal[0] = NaN;
+            newVal[1] = NaN;
+        }
+        if (needBackOnly) {
+            return newVal;
+        } else {
+            d['resultToday'] = newVal[0];
+            d['resultTodayPercent'] = newVal[1];
+        }
+    },
     applyChanges: function () {
 
+        function applyChange(fld, val, rec ) {
+            var delta = 'delta_' + fld,
+                newDelta = val - rec[fld];
+            if (newDelta != 0) {
+                rec[delta] = newDelta;
+                rec["_" + delta] = true;
+            } else {
+                rec[delta] = rec[delta] || 0;
+            }
+
+        }
         var me = this;
         Ext.iterate(me.changes, function (position_id, value) {
-          /*  if (value.oper == 1) {
-                //Add
-                me.gridData.push(value.data);
-            } else {*/
-                var rec = _.find(me.gridData, function (d) {
+               var rec = _.find(me.gridData, function (d) {
                     return d.position_id == position_id;
                 });
                 if (value.data.op==2) {
@@ -505,17 +527,19 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                         if (value.oper == 2) {
                             Ext.iterate(value.data, function (fld, val) {
                                 if (me.floatFields.indexOf(fld) >= 0) {
-                                    var delta = 'delta_' + fld,
-                                        newDelta = val - rec[fld];
-                                    if (newDelta != 0) {
-                                        rec[delta] = newDelta;
-                                        rec["_" + delta] = true;
-                                    } else {
-                                        rec[delta] = rec[delta] || 0;
-                                    }
+                                    applyChange(fld, val, rec);
                                 }
                             });
                             Ext.apply(rec, value.data);
+                            var newValues = me.calculateToday(rec, true);
+                            if (newValues[0] != rec.resultToday) {
+                                applyChange('resultToday', newValues[0], rec);
+                                rec.resultToday = newValues[0];
+                            }
+                            if (newValues[1] != rec.resultTodayPercent) {
+                                applyChange('resultTodayPercent', newValues[1], rec);
+                                rec.resultTodayPercent = newValues[1];
+                            }
                         } else if (value.oper == 3) {
                             var ind = me.gridData.indexOf(rec);
                             if (ind >= 0) {
@@ -632,8 +656,8 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             groups = _.groupBy(rez, function (r) {
                 if (group == "currency")
                     return  r.currency;
-                else if (group == "asset")
-                    return r.contract
+                else if (group == "underlying")
+                    return r.underlying
                 else if (group == "region")
                     return r.region;
                 else {
@@ -691,7 +715,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                         fillSumFields(currencyGroupNames, 'currency', sumFieldsCurrency, fval);
                     }
                     if (me.viewparams.layout.underlyingTotal) {
-                        fillSumFields(underlyingGroupNames, 'contract', sumFieldsUnderlying, fval);
+                        fillSumFields(underlyingGroupNames, 'underlying', sumFieldsUnderlying, fval);
                     }
                     if (me.viewparams.layout.industryTotal) {
                         fillSumFields(industryGroupNames, 'industryName', sumFieldsIndustry, fval);
@@ -713,7 +737,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                 addSumRows('total-row-currency', currencyGroupNames, sumFieldsCurrency, me.viewparams.display.currencyTotal, 'currency');
             }
             if (me.viewparams.layout.underlyingTotal) {
-                addSumRows('total-row-underlying', underlyingGroupNames, sumFieldsUnderlying, me.viewparams.display.underlyingTotal, 'contract');
+                addSumRows('total-row-underlying', underlyingGroupNames, sumFieldsUnderlying, me.viewparams.display.underlyingTotal, 'underlying');
             }
             if (me.viewparams.layout.industryTotal) {
                 addSumRows('total-row-industry', industryGroupNames, sumFieldsIndustry, me.viewparams.display.industryTotal);

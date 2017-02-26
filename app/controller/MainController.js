@@ -282,7 +282,31 @@ Ext.define('top.controller.MainController', {
             autoCloseDelay: delay || 3500,
             paddingY : 30,
             spacing: 30,
+	    windows: 200,	
             html: ctx,
+            listeners: {
+                'beforerender': function(){
+                    /*if (WINDOWSMNG.soundConfirmation) {
+                     var sound = document.getElementById('rlBeep');
+                     sound.currentTime = 0;
+                     sound.play();
+                     }*/
+                }
+            }
+        }).show();
+
+    },
+
+    showNotificationDlg:function(t, items){
+        return Ext.create('top.ux.window.Notification', {
+            title: t,
+            position: 'br',
+            iconCls: 'ux-notification-icon-information',
+            autoCloseDelay: 5000000,
+            paddingY : 30,
+            spacing: 30,
+            width: 230,
+            items: items,
             listeners: {
                 'beforerender': function(){
                     /*if (WINDOWSMNG.soundConfirmation) {

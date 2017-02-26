@@ -10,20 +10,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
     gridData : [],
     sharedPortfolios: [],
 
-    /*
-     CreateTime: "2016-02-02T07:18:51Z"
-     CreatedBy: "lars"
-     Currency: "DKK"
-     CurrencyId: "208"
-     MPB: "0"
-     MaxDelta: "0"
-     ModifyTime: "2016-02-02T08:01:53Z"
-     Name: "TEST3"
-     PKID: "1"
-     Type: "1"
-     User: "lars"
-     UserId: "1118"
-     */
+
 
     fields: ["name",  "currency", "type", "share", "portfolio_id", "user"],
     defaultColumns:["name", "type", "currency", "user"],
@@ -45,7 +32,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
     },
     getSnapshot:function () {
         var me = this,
-                view = this.getView(),
+                view = this.portfolioTab,
                 cols = this.grid.columns || this.grid.columnManager.getColumns(),
                 cols = top.tools.Util.prepareGridColumns(cols);
         return this.view.getSnapshot(
@@ -59,9 +46,13 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
             w = this.view.up('window');
 
         w.setIconCls('portfolio-position');
+        contr.portfolioTab = contr.getView().items.items[0],
+        contr.reqSubTab = contr.getView().items.items[1];
+        contr.subscribersTab = contr.getView().items.items[2];
+        contr.subscriptionsTab = contr.getView().items.items[3];
 
-        contr.grid = this.view.down('gridpanel');
-        contr.tree = this.view.down('treepanel');
+        contr.grid = contr.portfolioTab.items.items[0];//getView().down('gridpanel');
+       contr.tree = contr.portfolioTab.items.items[2];//.getView().down('treepanel');
         contr.psService = CONTROLLER.getPSService();
         contr.grid.setLoading(true);
         contr.psService.init( function() {
@@ -85,10 +76,14 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
 
 
     prepareGrid: function() {
-        var me = this,
-            grid = me.getView().items[0],
-           //$TV dataHolder = top.app.getController("Main").dataHolder,
-            tree = me.getView().items[1],
+        var me = this;
+        me.portfolioTab = me.getView().items[0],
+        me.reqSubTab = me.getView().items[1];
+        me.subscribersTab = me.getView().items[2];
+        me.subscriptionsTab = me.getView().items[3];
+
+        var grid = me.portfolioTab.items[0],
+            tree = me.portfolioTab.items[1],
             tempColumns = [];
         grid.columns = [];
         me.innerNodes = {};
@@ -147,7 +142,6 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                Ext.create('Ext.Action', {
                     iconCls:'icon-portfolio',
                     text:STRINGS.get('portfolioContent'),
-                    disabled:true,
                    handler:function (widget, event) {
                         WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioContent', {manager: me,  record:me.treeContextRecordData.data});
                     }
@@ -229,25 +223,28 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
         }
         if (oper) {
             if (oper == 1){
-                me.grid.store.add(data);
-                Ext.each(data, function(d){
-                    me.subComponents.push(me.subscribeComponent(d));
-                });
-                if (data[0].type == 2){
-                    me.appendSummationToTree(data);
-                }
-            } else {
-                var rec = me.grid.store.findRecord("portfolio_id", data[0].portfolio_id);
-                if (rec) {
-                    if (oper == 3){
-                       //$TV me.unsubscribeComponent(rec);
-                        me.grid.store.remove(rec);
-                        me.removePrortfolioInTree(data[0], rec.data.type == 2);//:me.removeSummationFromTree(data);
-                    } else if (oper == 2){
-                        me.grid.getView().refreshNode(rec);
-                        me.updatePrortfolioInTree(data[0]);
+                    me.grid.store.add(data);
+                    Ext.each(data, function(d){
+                        me.subComponents.push(me.subscribeComponent(d));
+                    });
+                    if (data[0].type == 2){
+                        me.appendSummationToTree(data);
                     }
-                }
+            } else {
+                data.forEach (function(data0) {
+                    var rec = me.grid.store.findRecord("portfolio_id", data0.portfolio_id);
+                    if (rec) {
+                        if (oper == 3) {
+                            //$TV me.unsubscribeComponent(rec);
+                            me.grid.store.remove(rec);
+                            me.removePrortfolioInTree(data0, rec.data.type == 2);//:me.removeSummationFromTree(data);
+                        } else if (oper == 2) {
+                            Ext.apply(rec.data, data0);
+                            me.grid.getView().refreshNode(rec);
+                            me.updatePrortfolioInTree(data0);
+                        }
+                    }
+                });
             }
         } else {
             me.grid.setLoading(false);
@@ -255,6 +252,12 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
             me.gridData = data;
             if (me.grid.store){
                 me.grid.store.loadData(data);
+                if (!me.psService.countries) {
+                    Ext.defer( function(){
+                        me.grid.store.loadData(me.gridData);
+                    }, 500)
+                }
+
             }
             me.buildTree();
         }
@@ -558,10 +561,27 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
 
     removePortfolio: function(view,record,item,index, e){
         e.stopEvent();
-        var me = view.ownerCt.ownerCt.controller;
+        var me = view.ownerCt.ownerCt.ownerCt.controller;
         me.contextRecordData = record.data;
         if (!me.gridContextMenu){
-            me.gridContextMenu = Ext.create('Ext.menu.Menu', {
+            me.shareAction = Ext.create('Ext.Action', {
+                iconCls:'portfolio-share',
+                text:STRINGS.get('makeSharable'),
+                hidden: me.contextRecordData.share != "0",
+                handler:function (widget, event) {
+                    me.updateCurrentPortfolio({share: 2});
+                }
+            });
+                me.stopShareAction =  Ext.create('Ext.Action', {
+                    iconCls:'portfolio-notshare',
+                    text:STRINGS.get('stopShare'),
+                    hidden: me.contextRecordData.share == "0",
+                    handler:function (widget, event) {
+                        me.updateCurrentPortfolio({share: 0});
+                    }
+                });
+
+                me.gridContextMenu = Ext.create('Ext.menu.Menu', {
                 items:[
                     Ext.create('Ext.Action', {
                         iconCls:'icon-remove-symbol',
@@ -600,6 +620,9 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                         }
                     }),
                     '-',
+                        me.shareAction,
+                        me.stopShareAction,
+                    '-',
                     Ext.create('Ext.Action', {
                         iconCls:'icon-portfolio',
                         text:STRINGS.get('currencyExposure'),
@@ -636,6 +659,10 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                 ],
 
             });
+        } else {
+            var isShared = me.contextRecordData.share > 0;
+                me.shareAction.setHidden(isShared);
+                me.stopShareAction.setHidden(!isShared);
         }
         me.gridContextMenu.showAt(e.getXY());
 
@@ -754,10 +781,14 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
       var me = this,
           useShared = me.lookupReference('useShared').pressed;
       if (useShared) {
+
           me.psService.sendCommand('SHARED_PORTFOLIOS', {}, function(data) {
               if (CONTROLLER.alert('SHARED_PORTFOLIOS', data)) {
-                  me.sharedPortfolios = data;
-                  me.portfoliosProcess(data, 1);
+                  if (me.lastUseShared && me.sharedPortfolios &&  Array.isArray(me.sharedPortfolios) && me.sharedPortfolios.length > 0) {
+                      me.portfoliosProcess(me.sharedPortfolios, 3);
+                  }
+                  me.sharedPortfolios = data.filter(function(d){ return d.content_access > 0});
+                  me.portfoliosProcess(me.sharedPortfolios, 1);
               }
           });
       } else {
@@ -765,6 +796,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
               me.portfoliosProcess(me.sharedPortfolios, 3);
           }
       }
+        me.lastUseShared = useShared;
     },
 
     removeNodeFromParent : function(parentId, portfolioId){
@@ -802,9 +834,264 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
             s.subscriber.remove(s.config);
         })
         me.subComponents = [];
-        me.gridData= [],
+        me.gridData= [];
             delete me.innerNodes;
+            if (me.view.getActiveTab() == me.reqSubTab) {
+                me.unprepareRequestsGrid();
+            }
         me.destroy();
+    },
+    updateCurrentPortfolio: function(changes) {
+        var me = this;
+        if (me.contextRecordData ) {
+            changes.portfolio_id = me.contextRecordData.portfolio_id;
+            me.psService.sendCommand('UPDATE_PORTFOLIO', changes, {
+                one: true, decode: true, handler: function (data, qid, res) {
+                    if (CONTROLLER.alert('Update portfolio '+me.contextRecordData.name, data)) {
+                        me.portfolioChanged(data, 2);
+                    }
+                }
+            });
+        }
+    },
+
+    onTabChange: function( tabPanel , newCard , oldCard , eOpts ) {
+        var me = this;
+        if (newCard == this.reqSubTab) {
+            this.prepareRequestsGrid();
+        } else if (newCard == this.subscriptionsTab) {
+            me.updateGridSubscribtion();
+        } else if (newCard == this.subscribersTab) {
+            me.updateGridSubscribers();
+        } else if (newCard == this.portfolioTab) {
+            me.sharedPortfoliosProcess();
+        }
+      /*  if (newCard != this.reqSubTab) {
+            this.unprepareRequestsGrid();
+        }*/
+    },
+//////////////////////////////////////////
+//    Tab 2
+//////////////////////////////////////////
+    prepareRequestsGrid: function() {
+       var me = this;
+       me.reqGrid = me.reqSubTab.items.items[0];
+       DB.getParam("portfolio_requests").then( function (doc) {
+            if (doc){
+                var ar = doc.value;
+                me.psService.messagesTypes1.forEach(function(m) {
+                    var temp = ar.find( function(a) { return a.portfolio_id ==  m.portfolio_id});
+                    if (temp) {
+                        temp = m;
+                    } else {
+                        ar.push(m);
+                    }
+                })
+                me.reqGrid.store.loadData(ar);
+                if (me.psService.messagesTypes1.length) {
+                    DB.setParam("portfolio_requests", ar);
+                }
+            } else {
+                ar = me.psService.messagesTypes1;
+                me.reqGrid.store.loadData(ar);
+
+            }
+           if (me.psService.messagesTypes1.length) {
+               DB.setParam("portfolio_requests", ar);
+           }
+        });
+       if (!me.message_type_1Set) {
+           me.psService.on('message_type_1', me.onMessage1, me);
+           me.message_type_1Set = true;
+       }
+    },
+    unprepareRequestsGrid: function() {
+        var me = this;
+        me.psService.un('message_type_1', me.onMessage1, me);
+        me.message_type_1Set = false;
+    },
+    updateGridSubscribers: function() {
+        var me = this,
+            gs = me.lookupReference('gridSubscribers');
+        if (gs) {
+            me.psService.sendCommand('PORTFOLIO_CONTENT_SHARES', {}, function(data) {
+                if (Array.isArray(data)) {
+                    me.ownSharedPortfolios = data;
+                    data.forEach(function(d) {
+                        me.clearPortfolioRequestsDB(d);
+                    });
+                } else {
+                    me.ownSharedPortfolios = [];
+                }
+                gs.store.loadData(me.ownSharedPortfolios);
+            });
+        }
+    },
+    updateGridSubscribtion: function() {
+        var me = this;
+        me.psService.sendCommand('SHARED_PORTFOLIOS', {}, function(data) {
+            if (Array.isArray(data)) {
+                me.sharedPortfolios = data;
+            } else {
+                me.sharedPortfolios = [];
+            }
+            var gs = me.lookupReference('gridSubscribtion');
+            if (gs) {
+                var d = me.sharedPortfolios.filter(function(g){
+                    return g.content_access > 0;
+                });
+                gs.store.loadData(d);
+            }
+            var pl = me.lookupReference('sharedPortfoliosList');
+            if (pl) {
+                var d = me.sharedPortfolios.filter(function(g){
+                    return g.content_access == 0;
+                });
+                pl.store.loadData(d);
+            }
+        });
+    },
+
+    unprepareRequestsGrid: function() {
+        var me = this;
+        me.psService.un('message_type_1', me.onMessage1, me)
+    },
+
+    onMessage1: function(data) {
+        if(Array.isArray(data) && data.length > 0 && data[0].hasOwnProperty('content_acess')) {
+            this.updateGridSubscribtion();
+        } else {
+            this.prepareRequestsGrid();
+        }
+    },
+
+    requestShareHandler : function(combo, record, eOpts) {
+        var me = this;
+        Ext.MessageBox.prompt(' Request Portfolio: '+ record.data.name , STRINGS.get('shareInvitationLabel'),
+            function (btn, text) {
+            if (btn == 'ok') {
+                me.psService.sendCommand('SHARE_PORTFOLIO_REQUEST', {portfolio_id:record.data.portfolio_id,
+                    TEXT: text}, function(rez) {
+                    if (Array.isArray(rez)) {
+                        //Ext.MessageBox.show({msg:rez[0].text});
+                        CONTROLLER.showNotification('' ,'SHARE_PORTFOLIO_REQUEST', rez[0].text,  5000);
+                    } else {
+                        me.errorMsg(rez);
+                    }
+                    combo.clearValue();
+                });
+            } else {
+                combo.clearValue();
+            }
+        }, me, true, Ext.String.format(STRINGS.get('shareInvitation'),record.data.user, window.user_login))
+    },
+
+    declineRequest: function(view, r, c, obj, e, record) {
+        var me = this;
+        me.shareAnswer(record, 0);
+    },
+
+    acceptRequest: function(view, r, c, obj, e, record) {
+        var me = this;
+        me.shareAnswer(record, 1);
+    },
+
+    shareAnswer: function(record, share) {
+        var me = this;
+        me.psService.sendCommand('SHARE_PORTFOLIO_CONTENT',
+            {PORTFOLIO_ID: record.data.portfolio_id, SHARE_USER: record.data.from,  SHARE: share},function(rez) {
+                if (Array.isArray(rez)) {
+                    var ind = me.reqGrid.store.indexOf(record);
+                    if (ind >= 0) {
+                        me.reqGrid.store.removeAt(ind);
+                        DB.setParam("portfolio_requests", me.reqGrid.store.getData().items);
+                    }
+                    me.psService.sendCommand('FRIENDS',  {} , function(friends) {
+                        var fr = null;
+                        if (Array.isArray(friends)) {
+                            fr = friends.find(function (f) {
+                                return f.name == record.data.from;
+                            });
+                        }
+                        if(!fr) {
+                            me.psService.sendCommand('ADD_FRIEND', {NAME: record.data.from} , function() {});
+                        }
+                    });
+                } else {
+                    me.errorMsg(rez);
+                }
+
+            });
+    },
+
+    clearPortfolioRequestsDB: function(rec) {
+        var me = this;
+        DB.getParam("portfolio_requests").then( function (doc) {
+            if (doc && doc.value) {
+                var recs = doc.value.filter(function (d) {
+                    return rec[0].portfolio_id == d.portfolio_id
+                })
+                if (recs && recs.length > 0) {
+                    recs.forEach( function(r) {
+                        var ind = doc.value.indexOf(r);
+                        if (ind >= 0) {
+                            doc.value.splice(ind, 1);
+                        }
+                        DB.setParam("portfolio_requests", doc.value);
+
+                    });
+                }
+            }
+            me.psService.messagesTypes1 = doc.value;
+        });
+    },
+
+    stopShare: function(view, r, c, obj, e, record) {
+        var me = this;
+       // me.psService.sendCommand('
+        //Ext.MessageBox.show({title:'NOT IMPLEMENTED', msg:'for sending SHARE_PORTFOLIO_CONTENT need know user. We know share number from PORTFOLIOS'});
+        me.psService.sendCommand('SHARE_PORTFOLIO_CONTENT',
+            {PORTFOLIO_ID: record.data.portfolio_id, SHARE_USER: record.data.user,  SHARE: 0},function(rez) {
+                if (Array.isArray(rez)) {
+                    me.updateGridSubscribers();
+                    me.clearPortfolioRequestsDB(rez);
+                } else {
+                    me.errorMsg (rez);
+                }
+
+            });
+    },
+
+    stopSubscription: function(view, r, c, obj, e, record) {
+        var me = this;
+        me.psService.sendCommand('SHARE_PORTFOLIO_CONTENT',
+            {PORTFOLIO_ID: record.data.portfolio_id, SHARE_USER: record.data.user,  SHARE: 0},function(rez) {
+                if (Array.isArray(rez)) {
+                    var ind = me.reqGrid.store.indexOf(record);
+                    if (ind >= 0) {
+                        me.reqGrid.store.removeAt(ind);
+                        DB.setParam("portfolio_requests", me.reqGrid.store.getData().items);
+                    }
+                } else {
+                    me.errorMsg (rez);
+                }
+
+            });
+    },
+    errorMsg : function(msg, title) {
+        var xml = $.parseXML(msg);
+        if (xml.documentElement.attributes.msg) {
+            msg = xml.documentElement.attributes.msg.value;
+        } else  if (xml.documentElement.attributes.text) {
+            msg = xml.documentElement.attributes.text.value;
+        }
+
+            Ext.MessageBox.show({
+            title: title || 'ERROR',
+            msg: msg,
+            buttons: Ext.MessageBox.OK,
+            icon: Ext.MessageBox.ERROR
+        });
     }
 
 

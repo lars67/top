@@ -31,15 +31,23 @@ Ext.define('top.view.portfolio.plugin.DragDrop', {
 })
 
 Ext.define("top.view.portfolio.portfolioManager", {
-    extend:'Ext.panel.Panel',
-    layout:'border',
+    extend:'Ext.tab.Panel',
+    layout:'fit',
     requires:['top.view.portfolio.portfolioManagerController'],
     controller: 'portfoliomanager',
     bodyPadding: 5,
     mixins: {
         basewindow : 'top.mixins.BaseWindow'
     },
+    listeners: {
+        tabchange: 'onTabChange'
+    },
     items: [
+        {
+            xtype:'panel',
+            title: 'Portfolios',
+            layout:'border',
+        items: [
         {
             xtype: 'gridpanel',
             region: 'center',
@@ -194,6 +202,196 @@ Ext.define("top.view.portfolio.portfolioManager", {
             ]
 
         }
+    ]},
+        {
+            xtype: 'panel',
+            title: 'Requests',
+            layout: 'border',
+
+            items: [
+                {//from="ed" text="Portfolio content shared" portfolio_id="72" portfolio="EdShare" time="2017-02-23T10:11:29.070"/>
+                    region: 'center',
+                    xtype: 'gridpanel',
+                    tbar: {
+                        items: [
+                            '<h3 class="settings-header-title">Requests to my portfolios</h3>',
+                        ],
+                        style: {
+                            backgroundColor: '#DDDDDD'
+                        }
+                    },
+                    columns: [{
+                        header: 'From',
+                        dataIndex: 'from',
+                        renderer: function(val, meta, rec) {
+                            meta.tdCls = 'portfolio-share'
+                            return Ext.String.format('<span style="padding-left:18px">{0}</span>', val);
+                        },
+                        width: 100,
+                    }, {
+                        header: 'Portfolio',
+                        dataIndex: 'portfolio',
+                        width: 120,
+                    }, {
+                        header: 'Text',
+                        dataIndex: 'text',
+                        flex: 1,
+                    }, {
+                        xtype: 'actioncolumn',
+                        width: 30,
+                        sortable: false,
+                        menuDisabled: true,
+                        items: [{
+                            iconCls: 'icon_delete',
+                            tooltip: 'Decline share',
+                            handler: 'declineRequest'
+                        }]
+                    }, {
+                        xtype: 'actioncolumn',
+                        width: 30,
+                        sortable: false,
+                        menuDisabled: true,
+                        items: [{
+                            iconCls: 'icon-accept',
+                            tooltip: 'Accept share',
+                            handler: 'acceptRequest'
+                        }]
+                    }],
+                    store: {
+                        data: [],
+                        fields: ['from', 'portfolio', 'text', 'portfolio_id', 'time']
+                    },
+                    listeners: {},
+                }]
+        }, {
+            xtype: 'panel',
+            title: 'Subscribers',
+            layout: 'border',
+            items: [
+                {//portfolio_id="66" name="five" type="1" account_balance="0.0000" accumulate_result="0.0000" share="2"
+                    region: 'center',
+                    xtype: 'gridpanel',
+                    reference: 'gridSubscribers',
+                    tbar: {
+                        items: [
+                            '<h3 class="settings-header-title">Subscribers to my portfolios</h3>',
+                        ],
+                        style: {
+                            backgroundColor: '#DDDDDD'
+                        }
+                    },
+                    columns: [
+                        {
+                            header: 'Id',
+                            dataIndex: 'portfolio_id',
+                            width: 70,
+                        }, {
+                            header: 'Portfolio',
+                            dataIndex: 'name',
+                            flex: 1,
+                        }, {
+                            header: 'User',
+                            dataIndex: 'user',
+                            width: 150,
+                        }, {
+                            xtype: 'actioncolumn',
+                            width: 30,
+                            sortable: false,
+                            menuDisabled: true,
+                            items: [{
+                                iconCls: 'icon_delete',
+                                tooltip: 'Stop share',
+                                handler: 'stopShare'
+                            }]
+                        }
+                    ],
+                    store: {
+                        data: [],
+                        fields: ['portfolio', 'share']
+                    },
+                    listeners: {},
+                }]
+        }, {
+            xtype: 'panel',
+            title: 'Subscriptions',
+            layout: 'border',
+            items: [
+                {//portfolio_id="74" name="Shared3" type="1" currency="USD" user="ed" beta_base="^GDAXI" content_access=
+                    region: 'center',
+                    xtype: 'gridpanel',
+                    reference: 'gridSubscribtion',
+                    tbar: {
+                        items: [
+                            '<h3 class="settings-header-title">My subscriptions</h3>',
+                            {
+                                xtype:'tbfill'
+                            },
+
+                            {
+                                xtype:'combobox',
+                                fieldLabel: 'Portfolios:',
+                                labelWidth:70,
+                                reference: 'sharedPortfoliosList',
+                                valueField: 'portfolio_id',
+                                displayField: 'user',
+                                listConfig:{
+                                    getInnerTpl: function() {
+                                        return '<b>{user}</b><div style="float:right">{name} {currency}</div>';
+                                    }
+                                },
+                                store: {
+                                    fields: ['user', 'name', 'currency', 'portfolio_id'],
+                                    data:[]
+                                },
+                                listeners: {
+                                    select: 'requestShareHandler'
+                                },
+                                typeAhead: true,
+                                queryMode: 'local',
+                                emptyText: 'Select shared portfolio...'
+                            }
+
+
+                        ],
+                        style: {
+                            backgroundColor: '#DDDDDD'
+                        }
+                    },
+                    columns: [
+                        {
+                            header: 'Id',
+                            dataIndex: 'portfolio_id',
+                            width:70,
+                        }, {
+                            header: 'Portfolio',
+                            dataIndex: 'name',
+                            flex: 1,
+                        }, {
+                            header: 'User',
+                            dataIndex: 'user',
+                            width: 150,
+                        }, {
+                            xtype: 'actioncolumn',
+                            width: 30,
+                            sortable: false,
+                            menuDisabled: true,
+                            items: [{
+                                iconCls: 'icon_delete',
+                                tooltip: 'Unsubscribe',
+                                handler: 'stopSubscription'
+                            }]
+                        }
+                    ],
+                    store: {
+                        data: [],
+                        fields: ['portfolio', 'share']
+                    },
+                    listeners: {},
+                }
+
+            ]
+        }
+
     ],
     initComponent:function() {
         var me = this;
