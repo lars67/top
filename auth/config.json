@@ -12,5 +12,11 @@
       "host": "asmtp.unoeuro.com",
       "port": 2525
     }
+  },
+  "not-useMSSQL": {
+    "userName": "sa",
+    "password": "Ding45Dong",
+    "server": "OWNEROR-E6455PE",
+    "database": "PS"
   }
 }

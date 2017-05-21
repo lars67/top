@@ -107,7 +107,7 @@ Ext.define("top.view.login.SignIn",{
         fieldLabel: 'Country',
         reference: 'countries',
         name: 'country',
-        valueField: 'countryName',
+        valueField: 'countryCode',
         displayField: 'countryName',
         allowBlank: false,
         listConfig:{

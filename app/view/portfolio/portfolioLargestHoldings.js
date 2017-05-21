@@ -32,7 +32,7 @@ Ext.define('top.view.portfolio.portfolioLargestHoldings', {
         me.chartParams = {
             tooltip: {
                 formatter: function () {
-                    return '<b>' + this.point.name + '</b> : ' +  this.point.value + ' (' + this.point.y.toFixed(2) +'%)';
+                    return '<b>' + this.point.name+' ' +this.point.contract + '</b> : ' +  this.point.value + ' (' + this.point.y.toFixed(2) +'%)';
                 }
             }
         };
@@ -52,7 +52,7 @@ Ext.define('top.view.portfolio.portfolioLargestHoldings', {
             var sum =0;
             for(var j=0; j<ar.length;j++ )sum+=Math.abs(parseFloat(ar[j].invested));
             sumAll+=sum;
-            chartData.push({name:cur, y:sum, value: sum});
+            chartData.push({name:ar[0].contract, y:sum, value: sum, contract:cur});
         }
         var chartDataSorted =  _.sortBy(chartData, function(o){return - Math.abs(o.y)});
         if (chartDataSorted.length>10)

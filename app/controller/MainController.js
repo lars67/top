@@ -55,27 +55,34 @@ Ext.define('top.controller.MainController', {
 
     openDB: function () {
         var me = this;
-        window.DB = Ext.create('top.service.DB', {
+         window.DB = Ext.create('top.service.DB', {
             callback: function (needReBuild) {
-                if (needReBuild || (SETTINGS.clearDB && localStorage['clearTOPDBbuild'] != SETTINGS.build)) {
+                if (needReBuild  || (SETTINGS.clearDB && localStorage['clearTOPDBbuild'] != SETTINGS.build)) {
                     localStorage['clearTOPDBbuild'] = SETTINGS.build;
+                    console.log('clearTOP DB for '+SETTINGS.build);
                     DB.deleteDB().then(function(){
-                        loadSettings();
-                    });
-                }
-                me.serverFiles = Ext.create('top.service.ServerFiles');
-                console.log('me.serverFiles.fillDB');
-                me.serverFiles.fillDB();
+                            me.openDB();
+                    })
+                } else {
 
-                me.serverFiles.on('filled', function(){
-                    console.log('me.serverFiles.fillDB filled me.loginStarted='+me.loginStarted);
-                    if (!me.loginStarted && !!window.user_login){
-                        me.onLogin("OK");
-                        me.loginStarted = true;
-                    }
-                });
-                top.service.SymbolSector.load();
-                me.cache =  Ext.create('top.service.Cache');
+                    me.serverFiles = Ext.create('top.service.ServerFiles');
+                    console.log('me.serverFiles.fillDB');
+                    me.serverFiles.fillDB();
+
+                    me.serverFiles.on('filled', function(){
+                        console.log('me.serverFiles.fillDB filled me.loginStarted='+me.loginStarted);
+                        if (!me.loginStarted && !!window.user_login){
+                            me.onLogin("OK");
+                            me.loginStarted = true;
+
+                        }
+
+                    });
+                    top.service.SymbolSector.load();
+                    me.cache =  Ext.create('top.service.Cache');
+
+                }
+
             }
         });
     },
@@ -111,34 +118,8 @@ Ext.define('top.controller.MainController', {
        // window.console.log = function(){};
         loadSettings();
 
-
-
         function loadSettings() {
             SETTINGS.init(function () {
-
-            /*   DB = Ext.create('top.service.DB', {
-                    callback: function (needReBuild) {
-                        if (needReBuild || (SETTINGS.clearDB && localStorage['clearTOPDBbuild'] != SETTINGS.build)) {
-                            localStorage['clearTOPDBbuild'] = SETTINGS.build;
-                            DB.deleteDB().then(function(){
-                                loadSettings();
-                            });
-                        }
-                        me.serverFiles = Ext.create('top.service.ServerFiles');
-                        console.log('me.serverFiles.fillDB');
-                        me.serverFiles.fillDB();
-
-                        me.serverFiles.on('filled', function(){
-                            console.log('me.serverFiles.fillDB filled me.loginStarted='+me.loginStarted);
-                            if (!me.loginStarted && !!window.user_login){
-                                me.onLogin("OK");
-                                me.loginStarted = true;
-                            }
-                        });
-                        top.service.SymbolSector.load();
-                        me.cache =  Ext.create('top.service.Cache');
-                    }
-                });*/
                 STRINGS = me.strings = Ext.create('top.service.Strings', {
                     wsname: me.wsname, callback: function () {
                         if (isNotApp) {
@@ -149,7 +130,6 @@ Ext.define('top.controller.MainController', {
                             if (!token){
                                 me.showView('top.view.login.Login');
                             } else {
-
                                 me.loginService.logined(token).then(
                                     function (result) {
                                         console.log("logined as -> " + result.user);
@@ -157,13 +137,6 @@ Ext.define('top.controller.MainController', {
                                         window.user_pwd =  result.pwd  ;
                                         window.user_country = result.country;
                                         me.openDB();
-                                        if (me.serverFiles && me.serverFiles.filled){
-                                            me.loginStarted = true;
-                                            localStorage.setItem('user-token', result.token);
-                                            me.onLogin("OK");
-                                        } else{
-
-                                        }
                                     },
                                     function (error) {
                                         // Do something on failure.
@@ -204,22 +177,14 @@ Ext.define('top.controller.MainController', {
             return;
         }
 
-        console.log("startAPP!!!");
-        me.wsname = 'top_' + user_login;
+
         SETTINGS.loadUserSettings(function() {
 
             me.fix = Ext.create('top.service.fix.Controller');
             me.fix.init();
             WINDOWSMNG = me.windowsMng = Ext.create('top.tools.WindowsMng', {wsname: me.wsname});
             me.showView('top.view.main.Main');
-            /*var urlLocaleExt = Ext.util.Format.format("/locales/ext-locale-{0}.js", localStorage['rl_' + window.user_login + '_language'] || 'en');
-             Ext.Loader.loadScript({
-             url: urlLocaleExt,
-             //onLoad: this.onSuccess,
-             //onError: this.onFailure,
-             scope: this
-             }
-             );*/
+
         });
     },
        /* function loadGroup() {
@@ -282,7 +247,7 @@ Ext.define('top.controller.MainController', {
             autoCloseDelay: delay || 3500,
             paddingY : 30,
             spacing: 30,
-	    windows: 200,	
+	        width: 200,
             html: ctx,
             listeners: {
                 'beforerender': function(){

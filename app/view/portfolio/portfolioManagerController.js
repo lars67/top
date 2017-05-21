@@ -59,6 +59,10 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
             contr.loadPrortfolios.call(contr);
 
         });
+        if (!contr.message_type_1Set) {
+            contr.psService.on('message_type_1', contr.onMessage1, contr);
+            contr.message_type_1Set = true;
+        }
     },
 
     loadPrortfolios: function() {
@@ -71,6 +75,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
             } else {
                 me.gridData = data;
                  me.portfoliosProcess(data);
+
             }
     },
 
@@ -143,7 +148,10 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                     iconCls:'icon-portfolio',
                     text:STRINGS.get('portfolioContent'),
                    handler:function (widget, event) {
-                        WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioContent', {manager: me,  record:me.treeContextRecordData.data});
+                        var rec = me.gridData.find(function(r){
+                            return r.portfolio_id = me.treeContextRecordData.data.portfolio_id;
+                        })
+                        WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioContent', {manager: me,  record:rec});
                     }
 
                 }),
@@ -227,7 +235,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                     Ext.each(data, function(d){
                         me.subComponents.push(me.subscribeComponent(d));
                     });
-                    if (data[0].type == 2){
+                    if (data && data.length > 0 && data[0].type == 2){
                         me.appendSummationToTree(data);
                     }
             } else {
@@ -255,7 +263,10 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                 if (!me.psService.countries) {
                     Ext.defer( function(){
                         me.grid.store.loadData(me.gridData);
+                        me.sharedPortfoliosProcess();
                     }, 500)
+                } else {
+                    me.sharedPortfoliosProcess();
                 }
 
             }
@@ -779,7 +790,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
 
     sharedPortfoliosProcess: function() {
       var me = this,
-          useShared = me.lookupReference('useShared').pressed;
+          useShared = me.lookupReference('useShared').getValue();
       if (useShared) {
 
           me.psService.sendCommand('SHARED_PORTFOLIOS', {}, function(data) {
@@ -900,10 +911,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                DB.setParam("portfolio_requests", ar);
            }
         });
-       if (!me.message_type_1Set) {
-           me.psService.on('message_type_1', me.onMessage1, me);
-           me.message_type_1Set = true;
-       }
+
     },
     unprepareRequestsGrid: function() {
         var me = this;
@@ -928,7 +936,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
         }
     },
     updateGridSubscribtion: function() {
-        var me = this;
+        var me = this, shared;
         me.psService.sendCommand('SHARED_PORTFOLIOS', {}, function(data) {
             if (Array.isArray(data)) {
                 me.sharedPortfolios = data;
@@ -937,10 +945,10 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
             }
             var gs = me.lookupReference('gridSubscribtion');
             if (gs) {
-                var d = me.sharedPortfolios.filter(function(g){
+                shared = me.sharedPortfolios.filter(function(g){
                     return g.content_access > 0;
                 });
-                gs.store.loadData(d);
+                gs.store.loadData(shared);
             }
             var pl = me.lookupReference('sharedPortfoliosList');
             if (pl) {
@@ -952,14 +960,14 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
         });
     },
 
-    unprepareRequestsGrid: function() {
-        var me = this;
-        me.psService.un('message_type_1', me.onMessage1, me)
-    },
+
 
     onMessage1: function(data) {
         if(Array.isArray(data) && data.length > 0 && data[0].hasOwnProperty('content_acess')) {
             this.updateGridSubscribtion();
+            if (this.view.activeTab.config.title == this.portfolioTab.config.title && this.lookupReference('useShared').getValue()) {
+                this.sharedPortfoliosProcess();
+            }
         } else {
             this.prepareRequestsGrid();
         }
@@ -1063,9 +1071,9 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
     },
 
     stopSubscription: function(view, r, c, obj, e, record) {
-        var me = this;
+       /* var me = this;
         me.psService.sendCommand('SHARE_PORTFOLIO_CONTENT',
-            {PORTFOLIO_ID: record.data.portfolio_id, SHARE_USER: record.data.user,  SHARE: 0},function(rez) {
+            {PORTFOLIO_ID: record.data.portfolio_id, SHARE_USER: window.user_login,  SHARE: 0},function(rez) {
                 if (Array.isArray(rez)) {
                     var ind = me.reqGrid.store.indexOf(record);
                     if (ind >= 0) {
@@ -1076,7 +1084,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                     me.errorMsg (rez);
                 }
 
-            });
+            });*/
     },
     errorMsg : function(msg, title) {
         var xml = $.parseXML(msg);

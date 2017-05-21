@@ -58,13 +58,13 @@ Ext.define('top.view.login.LoginController', {
 						window.user_name = window.user_login;//$(ui[0]).attr("UserDescription")
                         window.user_pwd = pwd;
 						window.user_country = rez.country;
-						CONTROLLER.openDB();
 						Ext.util.Cookies.set("user_login", login);
 						 localStorage.setItem('user-token', rez.token);
 						me.hideForm();
-						Ext.defer(function() {
-							me.fireEvent('login', login);
-						}, 500);
+                        CONTROLLER.openDB();
+                        //Ext.defer(function() {
+						//	me.fireEvent('login', login);
+						//}, 500);
 					} else {
 						me.shakeForm( cmd.attr('msg'));
 					}

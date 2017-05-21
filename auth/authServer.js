@@ -10,9 +10,11 @@ const nodemailer = require('nodemailer');
 const uid = require('uid');
 const low = require('lowdb');
 const config = require('./config.json');
+const mssql = require('./mssql.js').mssql;
 const emailConfig = config.email;
 const db = low('db.json');
 db.defaults({ signin: [], users:[] }).value();
+
 
 const port = config.port;
 const portSSL = config.portSSL;
@@ -60,63 +62,113 @@ app.use(function (req, res, next) {
 
 
 app.post('/logined' , (req, res) => {
-  const q = jwt.decode(req.body.token, secret);
+    const q = jwt.decode(req.body.token, secret);
+var trg;
 if (q && q.user && q.password) {
-  const users = db.get('users').value();
-  const userObj = users.find( (u) =>  u.login === q.user && u.password === q.password)
-  if (userObj) {
     const token = jwt.sign({user: q.user, password: q.password}, secret, {expiresIn: '3d'});
-    res.json({
-      result: 'ok',
-      country: userObj.country,
-      user: q.user,
-      pwd : q.password,
-      token: token
+    trg = {
+        result: 'ok',
+        user: q.user,
+        pwd : q.password,
+        token: token
+    }
+
+    if (config.useMSSQL) {
+        const con = new mssql(config.useMSSQL, () => {
+                con.checkUser(q.user, q.password, (rez, country) => {
+                if (rez) {
+                    trg.country = country;
+                    res.json(trg);
+                }  else {
+                    res.status(401).send('User or password not valid');
+    }
+    })
     });
-  } else {
-    res.status(401).send('User or password not valid');
-  }
+    } else {
+        const users = db.get('users').value();
+        const userObj = users.find( (u) =>  u.login === q.user && u.password === q.password);
+        if (userObj) {
+            trg.country = userObj.country;
+            res.json(trg);
+        }  else {
+            res.status(401).send('User or password not valid');
+        }
+    }
 } else {
-  res.status(401).send('User or password not valid');
+    res.status(401).send('User or password not valid');
 }
 });
 
 app.post('/authenticate', (req, res) => {
-  const username = req.body.u;
-const password = req.body.p;
-console.log(username+' '+password);
-const users = db.get('users').value();
-const userObj = users.find( (u) =>  u.login === username && u.password ===  password)
-if (userObj){
-  const token = jwt.sign({user:username, password:password}, secret, {expiresIn: '3d'});
-  res.json({
-    result: 'ok',
-    country: userObj.country,
-    user: userObj.user,
-    token: token
-  });
-} else {
-  res.status(401).send('User or password not valid');
-}
-});
+    const username = req.body.u;
+    const password = req.body.p;
+    const token = jwt.sign({user:username, password:password}, secret, {expiresIn: '3d'});
+    console.log(username+' '+password+' '+config.useMSSQL);
+    var trg = {
+        result: 'ok',
+        user: username,
+        token: token
+    };
+    if (config.useMSSQL) {
+        const con = new mssql(config.useMSSQL, () => {
+            con.checkUser(username, password, (rez, country) => {
+            if (rez) {
+                trg.country = country;
+                res.json(trg);
+            }  else {
+                res.status(401).send('User or password not valid');
+            }
+            })
+        });
+    } else {
+        const users = db.get('users').value();
+    console.log('users %j',users);
+        const userObj = users.find( (u) =>  u.login === username && u.password ===  password)
+    console.log('userObj '+userObj);
+        if (userObj){
+            trg.country =userObj.country,
+            res.json(trg);
+        } else {
+            res.status(401).send('User or password not valid');
+        }
+    }
+    });
 
 app.post('/signin', (req, res) => {
-  const obj = req.body;
-try {
+  var obj = req.body;
+
+  function doSign() {
+      db.get('signin').push(obj).value();
+      console.log('/signin %j', obj);
+      sendEmail(res, obj, function(rez) {
+          res.json(rez);
+      });
+  }
+
+  try {
   obj.uid = uid(20);
   obj.date = Date.now();
   const userObj = db.get('users')
       .find({ login: obj.login})
       .value();
   if (userObj) {
-    res.json({error:`User with login '${obj.login}' already exists`});
-} else {
-  db.get('signin').push(obj).value();
-  console.log('/signin %j', obj);
-  sendEmail(res, obj, function(rez) {
-    res.json(rez);
-  });
-}
+      res.json({error: `User with login '${obj.login}' already exists`});
+    } else {
+      if (config.useMSSQL) {
+          const con = new mssql(config.useMSSQL, () => {
+                  con.findUser(obj.login, (rez, data) => {
+                      if (rez) {
+                          res.json({error: `User with login '${obj.login}' already exists`});
+                      } else {
+                        doSign();
+                      }
+                  })
+          })
+
+      } else {
+	     doSign();
+	}
+    }
 } catch(err) {
   res.json({err:err});
 }
@@ -132,11 +184,24 @@ if (signObj) {
   console.log('signObj=%j', signObj);
   db.get('signin').remove(signObj).value();
   delete signObj.uid;
-  db.get('users').push(signObj).value();
-  res.render('confirmation', {
-    title: 'Registration successful!',
-    description: 'Thanks for signing up with TOP!'
-  })
+  if (config.useMSSQL) {
+     const con = new mssql(config.useMSSQL, () => {
+           con.addUser(signObj.login, signObj.password, signObj.firstName, signObj.lastName, signObj.country, (rez) => {
+              if (rez) {
+                  res.render('confirmation', {
+                      title: 'Registration successful!',
+                      description: 'Thanks for signing up with TOP!'
+                  });
+              }
+          })
+      })
+  } else {
+      db.get('users').push(signObj).value();
+      res.render('confirmation', {
+          title: 'Registration successful!',
+          description: 'Thanks for signing up with TOP!'
+      })
+  }
 } else {
   res.render('confirmation', {
     title: 'Registration not successful!',
@@ -197,3 +262,6 @@ function sendEmail(res, user, callback) {
 
 
 }
+/*
+ https://github.com/tediousjs/tedious/issues/117
+ */

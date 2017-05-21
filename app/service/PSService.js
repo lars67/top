@@ -151,6 +151,8 @@ Ext.define('top.service.PSService', {
                                        }
                                    ],
                                    bbar: [
+                                       {xtype:'tbfill'},
+
                                        {
                                            text: 'Accept',
                                            iconCls: 'icon-accept',
@@ -168,7 +170,9 @@ Ext.define('top.service.PSService', {
                                                me.processMessage(rec, 0);
                                                win.close();
                                            }
-                                       }
+                                       },
+                                       {xtype:'tbfill'}
+
                                    ]
 
                                }

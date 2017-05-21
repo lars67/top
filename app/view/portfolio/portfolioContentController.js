@@ -6,11 +6,11 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     closing: false,
     gridData: [],
     changes: {},
-    fields: 'position_id type contract currency underlying sector country position contracts invested invested_pc theo_price delta gamma vega speed charm color rho theta marketPrice marketValue marketValue_pc result result_pc basePrice sectorName industryName close adjDelta adjGamma resultToday resultTodayPercent'.split(" "),
-    floatFields: "invested fee invested_pc fee_pc marketPrice marketValue marketValue_pc result result_pc theo_price delta gamma vega speed charm theta basePrice close adjDelta adjGamma color rho resultToday resultTodayPercent".split(" "),
+    fields: 'position_id type contract currency underlying sector country position contracts invested invested_pc theo_price delta gamma vega speed charm color rho theta marketPrice marketValue marketValue_pc result result_pc basePrice sectorName industryName close adjDelta adjGamma todayResult todayResult_pc'.split(" "),
+    floatFields: "invested fee invested_pc fee_pc marketPrice marketValue marketValue_pc result result_pc theo_price delta gamma vega speed charm theta basePrice close adjDelta adjGamma color rho todayResult todayResult_pc".split(" "),
     notSumarizedFields: "fee fee_pc marketPrice basePrice close".split(" "),
     intFields: "position_id type sector country position contracts sectorId industryId".split(" "),
-    defaultColumns: 'contract currency position invested invested_pc resultToday close marketPrice marketValue marketValue_pc basePrice'.split(' '),
+    defaultColumns: 'contract currency position invested invested_pc todayResult close marketPrice marketValue marketValue_pc basePrice'.split(' '),
     defaultColumnsProp: {
         region: {type: 'String'},
         subRegion: {type: 'String'},
@@ -303,7 +303,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             }
         }
         grid.columns = me.columnsList = top.tools.Util.setGridColumnsOrder(me.view.columns, tempColumns);
-        me.todaySumIndexes = [me.sumarizedFields.indexOf('resultToday'), me.sumarizedFields.indexOf('resultTodayPercent')];
+        me.todaySumIndexes = [me.sumarizedFields.indexOf('todayResult'), me.sumarizedFields.indexOf('todayResult_pc')];
 
 
         console.log('prepareGrid...');
@@ -401,7 +401,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                 Ext.each(me.intFields, function (f) {
                     d[f] = parseInt(d[f])
                 });
-                me.calculateToday(d);
+               // me.calculateToday(d);
 
             } else {
                 Ext.iterate(d, function (fld, value) {
@@ -483,7 +483,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             me.applyChanges();
         }
     },
-    calculateToday: function(d, needBackOnly) {
+   /* calculateToday: function(d, needBackOnly) {
         var newVal = [];
         if (d.marketPrice && d.marketValue && d.close) {
             newVal[0] = (d.marketPrice - d.close) * d.position;
@@ -498,7 +498,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             d['resultToday'] = newVal[0];
             d['resultTodayPercent'] = newVal[1];
         }
-    },
+    },*/
     applyChanges: function () {
 
         function applyChange(fld, val, rec ) {
@@ -531,7 +531,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                                 }
                             });
                             Ext.apply(rec, value.data);
-                            var newValues = me.calculateToday(rec, true);
+                            /*var newValues = me.calculateToday(rec, true);
                             if (newValues[0] != rec.resultToday) {
                                 applyChange('resultToday', newValues[0], rec);
                                 rec.resultToday = newValues[0];
@@ -539,7 +539,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                             if (newValues[1] != rec.resultTodayPercent) {
                                 applyChange('resultTodayPercent', newValues[1], rec);
                                 rec.resultTodayPercent = newValues[1];
-                            }
+                            }*/
                         } else if (value.oper == 3) {
                             var ind = me.gridData.indexOf(rec);
                             if (ind >= 0) {
@@ -680,7 +680,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                 balanses[me.curbal[j]['currency']] =  me.curbal[j];
             }
             for(var j=0; j < me.curbal.length;j++) {
-                balanses[me.curbal[j]['currency']].weight =  Math.abs(sumb) > 0  ? Math.round(10000 * me.curbal[j].invested/sumb)/100 : '';
+                balanses[me.curbal[j]['currency']].weight =  Math.abs(sumb) > 0  ? Math.abs(Math.round(10000 * me.curbal[j].invested/sumb)/100) : '';
             }
         }
 
@@ -972,7 +972,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
       perc = Math.round(perc*100)/100;
       var s = Ext.String.format('<div>'+
           '<div style="color:{0}" >Daily:  <div style="color:{0};font-weight:bold;font-size:16px;float:right">{1}</div></div>'+
-          '<div style="color:{0};font-size:9px;">Since prior Close <div style="font-size:14px;float:right">{2}%</div></div></div>',
+          '<div style="color:{0};display:none;font-size:9px;">Since prior Close <div style="font-size:14px;float:right">{2}%</div></div></div>',
             val < 0 ? '#800000' : '#008000',  val, perc);
       this.lookupReference('barInfo').setHtml(s);
     },

@@ -281,8 +281,8 @@
         op :"Op",
         adjDelta: "AdjDelta",
         adjGamma : "AdjGamma",
-        resultToday : "Result Today",
-        resultTodayPercent: "Result Today %"
+        todayResult : "Today Result",
+        todayResult_pc: "Today Result %"
     },
     "portfolioNew" : "New Portfolio",
     "portfolioRemove" : "Portfolio Remove",
@@ -344,5 +344,6 @@
     "stopShare" : "Stop Subscription",
     "shareInvitation" : "Dear '{0}' share this portfolio",
     "shareInvitationLabel" : "Invitation text:",
+    "shared" : "Shared",
     "end" : "End"
 }

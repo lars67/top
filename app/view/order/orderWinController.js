@@ -229,7 +229,7 @@ Ext.define('top.view.order.orderWinController', {
                     PORTFOLIO_ID: portfolio.value,
                     TYPE: me.lookupReference('orderType').getValue(),
                     SYMBOL: me.record.Symbol,
-                    CURRENCY: portfolio.currency,
+                    CURRENCY: me.record.Currency,// || portfolio.currency,
                     SIDE: buyOrSell,
                     PRICE: $("#ow_price-inputEl").val(),
                     VOLUME: $("#ow_vol-inputEl").val(),

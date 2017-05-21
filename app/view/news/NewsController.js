@@ -291,6 +291,10 @@ Ext.define('top.view.news.NewsController', {
     applyProviders: function(added, removed){
         var  me = this, storeNews = me.view.gridNews.store;
         me.view.gridNews.suspendEvents();
+        if (!me.ticker &&  me.view.showTicker && added.length > 0) {
+            me.ticker = new me.Ticker(me.view.modif);
+            me.startTicker(me);
+        }
         for(var j =0; j < added.length; j++) {
             me.newsService.getProviderNewsFromDB(added[j], function (data, provider) {
                 me.addProviderNews(data, provider);
@@ -334,9 +338,7 @@ Ext.define('top.view.news.NewsController', {
 
     onShowWin: function() {
         var me = this;
-
-        var Ticker = function (mod) {
-
+        var Ticker = me.Ticker = function (mod) {
             var initialized = false;
             var running = false;
             var bwidth;// = startWidth;

@@ -59,9 +59,9 @@ Ext.define('top.view.portfolio.portfolioCurrencyExposure', {
         }
         for(var j=0; j < chartData.length; j++){
             var v = chartData[j].y;
-            if (this.chartType == 'pie'){
+            //if (this.chartType == 'pie'){
                 v = Math.abs(v);
-            }
+            //}
             chartData[j].y = v*100/sumAll;
         }
         return {data:chartData, categories:categories}

@@ -942,9 +942,14 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         }
 
     },
-    chooseGroup: function(){
-        var w = Ext.create('top.view.marketgrid.GroupSelector', {marketgridController: this});
-        w.show();
+    chooseGroup: function(btn){
+        if  (!btn.groupselector || (btn.groupselector && btn.groupselector.destroyed)){
+            var w = Ext.create('top.view.marketgrid.GroupSelector', {marketgridController: this});
+            btn.groupselector = w;
+            w.show();
+        } else if (btn.groupselector){
+            WINDOWSMNG.setActiveWindow(btn.groupselector);
+        }
     },
     onShowWin: function() {
         if (this.hidden && this.ds) {

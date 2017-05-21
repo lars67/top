@@ -124,19 +124,20 @@ Ext.define("top.view.portfolio.portfolioManager", {
                 {
                     xtype: 'container',
                     border:0,
-                    padding: '0 10',
+                    padding: '0',
                     layout:{
-                        type:'vbox',
-                        pack:'center'
+                        type:'hbox',
+                        pack:'start',
+                        align:'bottom'
 
                     },
                     flex:1,
                     items:[
                         {
                             xtype:'button',
-                            text: 'Add',
-                            margin:5,
-                            width:80,
+                           // text: 'Add',
+                           // margin:5,
+                           // width:80,
                             cls: 'x-toolbar-item',
                             iconCls : 'portfolio-summation',
                             handler:'addPortfolio',
@@ -144,17 +145,17 @@ Ext.define("top.view.portfolio.portfolioManager", {
                             ui: 'default-toolbar'
                         },
                         {
-                            xtype:'button',
-                            text: 'Share',
+                            xtype:'checkbox',
+                            fieldLabel : '',
+                            labelWidth:0,
+                            boxLabel: 'Shared',
+                            margin: '0 0 0 10',
+                            checked: true,
                             width:80,
-                            margin:5,
-                            enableToggle: true,
                             reference: 'useShared',
-                            cls: 'x-toolbar-item',
-                            iconCls : 'portfolio-shared',
+                            //cls: 'x-toolbar-item',
                             handler:'sharedPortfoliosProcess',
                             tooltip:'Show shared Portfolios',
-                            ui: 'default-toolbar'
                         },
                         /*{
                             xtype:'checkboxfield',
@@ -215,6 +216,15 @@ Ext.define("top.view.portfolio.portfolioManager", {
                     tbar: {
                         items: [
                             '<h3 class="settings-header-title">Requests to my portfolios</h3>',
+                            {xtype:'tbfill'},
+                            {
+
+                                xtype:'image',
+                                src:'resources/images/share-button.png',
+                                padding: '5',
+                                height:70,
+                                width:70
+                            }
                         ],
                         style: {
                             backgroundColor: '#DDDDDD'
@@ -275,7 +285,17 @@ Ext.define("top.view.portfolio.portfolioManager", {
                     tbar: {
                         items: [
                             '<h3 class="settings-header-title">Subscribers to my portfolios</h3>',
+                {xtype:'tbfill'},
+                {
+
+                    xtype:'image',
+                    src:'resources/images/people-icon.png',
+                    padding: '5',
+                    height:70,
+                    width:70
+                }
                         ],
+
                         style: {
                             backgroundColor: '#DDDDDD'
                         }

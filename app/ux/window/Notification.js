@@ -360,7 +360,7 @@ Ext.define('top.ux.window.Notification', {
 		me.el.animate({
 			to: {
 				x: me.xPos,
-				y: me.yPos,
+				y: me.yPos-20,//$$$$$$toolbar
 				opacity: 1
 			},
 			easing: me.slideInAnimation,
@@ -393,7 +393,7 @@ Ext.define('top.ux.window.Notification', {
 			me.el.animate({
 				to: {
 					x: me.xPos,
-					y: me.yPos
+					y: me.yPos - 20
 				},
 				easing: me.slideBackAnimation,
 				duration: me.slideBackDuration,
