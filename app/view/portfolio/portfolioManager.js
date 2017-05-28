@@ -53,6 +53,7 @@ Ext.define("top.view.portfolio.portfolioManager", {
             region: 'center',
             listeners: {
                 itemcontextmenu: 'removePortfolio',
+              //  itemmouseenter: 'removePortfolio',
                 select: 'selectGridRow',
                 celldblclick:  'editPortfolio'
             },

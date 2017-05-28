@@ -56,6 +56,7 @@ Ext.define("top.plugins.columnsPanelWindow",{
                                 columnToHide.hide();
                             }
                         }
+                       // WINDOWSMNG.saveInLocalStorageColumns(me.gridView.$className, me.rows)
                     }
                 }
             }

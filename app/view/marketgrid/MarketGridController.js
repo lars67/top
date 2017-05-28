@@ -479,7 +479,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         // if(me.getViewModel().getStore('Symbols')) {
         //    me.getViewModel().getStore('Symbols').load();
         // }
-        return top.tools.Util.setGridColumnsOrder(me.view.columns, columns);
+        return top.tools.Util.setGridColumnsOrder(me.view.columns, columns, WINDOWSMNG.getColumnsByClass(this.view.$className));
     },
 
 
@@ -865,6 +865,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         var me = this,
             view = this.getView().down('grid'),
             cols = top.tools.Util.prepareGridColumns(view.columns);
+        WINDOWSMNG.saveInLocalStorageColumns(this.view.$className, cols)
 
         return this.view.getSnapshot(
             {

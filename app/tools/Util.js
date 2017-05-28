@@ -142,9 +142,12 @@ Ext.define('top.tools.Util', {
             return cols;
         },
 
-        setGridColumnsOrder: function(columns, tempColumns){
+        setGridColumnsOrder: function(columns, tempColumns, classNameColumns){
             var trg = [], otherColumns = [] ;
             if (columns){
+                if (columns.length == 0 && classNameColumns) {
+                    columns = classNameColumns
+                }
                 Ext.each(columns, function(c){
                     var col =  _.find(tempColumns, function(tc){
                         return tc.dataIndex == c.dataIndex;
@@ -164,7 +167,11 @@ Ext.define('top.tools.Util', {
                 })
 
             } else {
-                trg = [].concat(tempColumns);
+                if (classNameColumns && classNameColumns.length > 0) {
+                    trg = [].concat(classNameColumns);
+                } else {
+                    trg = [].concat(tempColumns);
+                }
             }
             return trg;
         },

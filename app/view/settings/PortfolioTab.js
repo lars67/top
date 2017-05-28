@@ -137,7 +137,8 @@ Ext.define('top.view.settings.PortfolioTab', {
 
                 }
             });
-        CONTROLLER.getPSService().init(function() {
+        me.psService = CONTROLLER.getPSService();
+        me.psService.init(function() {
                 cbPortfolios.store.loadData(CONTROLLER.getPSService().portfolios);
         });
         me.items = [
@@ -340,7 +341,47 @@ Ext.define('top.view.settings.PortfolioTab', {
 
                     }
                 ]
+            },
+            {
+                title: 'Subscribers',
+                id:'pf_Subscribers',
+                items: [
+                    {//portfolio_id="66" name="five" type="1" account_balance="0.0000" accumulate_result="0.0000" share="2"
+                        xtype: 'gridpanel',
+
+                        columns: [
+                            {
+                                header: 'Id',
+                                dataIndex: 'portfolio_id',
+                                width: 70,
+                            }, {
+                                header: 'Portfolio',
+                                dataIndex: 'name',
+                                flex: 1,
+                            }, {
+                                header: 'User',
+                                dataIndex: 'user',
+                                width: 150,
+                            }, {
+                                xtype: 'actioncolumn',
+                                width: 30,
+                                sortable: false,
+                                menuDisabled: true,
+                                items: [{
+                                    iconCls: 'icon_delete',
+                                    tooltip: 'Stop share',
+                                    handler: me.stopShare.bind(me)
+                                }]
+                            }
+                        ],
+                        store: {
+                            data: [],
+                            fields: ['portfolio', 'share']
+                        },
+                        listeners: {},
+                    }]
             }
+
         ];
 
 
@@ -398,8 +439,12 @@ Ext.define('top.view.settings.PortfolioTab', {
 
 
         me.on('tabchange', function (tabPanel, newCard, oldCard, eOpts) {
-         if (newCard.id == 'pf_Group' && !me.groupsActivated) {
+         if (newCard.id === 'pf_Group' && !me.groupsActivated) {
              activateGroups();
+         } else if (newCard.id === 'pf_Subscribers' ) {
+             me.psService.init(function() {
+                 me.updateGridSubscribers();
+             });
          }
         }, me);
 
@@ -420,10 +465,77 @@ Ext.define('top.view.settings.PortfolioTab', {
             DB.setParam("portfolio", me.params);
             WINDOWSMNG.fireEvent('portfolioGridChanged');
         }
+    },
+// /*
+    stopShare: function(view, r, c, obj, e, record) {
+        var me = this;
+        me.psService.sendCommand('SHARE_PORTFOLIO_CONTENT',
+            {PORTFOLIO_ID: record.data.portfolio_id, SHARE_USER: record.data.user,  SHARE: 0},function(rez) {
+                if (Array.isArray(rez)) {
+                    me.updateGridSubscribers();
+                    me.clearPortfolioRequestsDB(rez);
+                } else {
+                    me.errorMsg (rez);
+                }
+
+            });
+    },
+
+    updateGridSubscribers: function() {
+        var me = this,
+            gs = me.items.items[3].items.items[0];
+        if (gs) {
+            me.psService.sendCommand('PORTFOLIO_CONTENT_SHARES', {}, function(data) {
+                if (Array.isArray(data)) {
+                    me.ownSharedPortfolios = data;
+                    data.forEach(function(d) {
+                        me.clearPortfolioRequestsDB(d);
+                    });
+                } else {
+                    me.ownSharedPortfolios = [];
+                }
+                gs.store.loadData(me.ownSharedPortfolios);
+            });
+        }
+    },
+    clearPortfolioRequestsDB: function(rec) {
+        var me = this;
+        DB.getParam("portfolio_requests").then( function (doc) {
+            if (doc && doc.value) {
+                var recs = doc.value.filter(function (d) {
+                    return rec[0].portfolio_id == d.portfolio_id
+                })
+                if (recs && recs.length > 0) {
+                    recs.forEach( function(r) {
+                        var ind = doc.value.indexOf(r);
+                        if (ind >= 0) {
+                            doc.value.splice(ind, 1);
+                        }
+                        DB.setParam("portfolio_requests", doc.value);
+
+                    });
+                }
+            }
+            me.psService.messagesTypes1 = doc.value;
+        });
+    },
+
+    errorMsg : function(msg, title) {
+        var xml = $.parseXML(msg);
+        if (xml.documentElement.attributes.msg) {
+            msg = xml.documentElement.attributes.msg.value;
+        } else  if (xml.documentElement.attributes.text) {
+            msg = xml.documentElement.attributes.text.value;
+        }
+
+        Ext.MessageBox.show({
+            title: title || 'ERROR',
+            msg: msg,
+            buttons: Ext.MessageBox.OK,
+            icon: Ext.MessageBox.ERROR
+        });
     }
-
-
-
+//  */
 });
 /*
  <row position_id="48" type="1"sector="50101020" country="208" position="10" contracts="10"

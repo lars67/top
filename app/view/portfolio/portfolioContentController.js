@@ -36,11 +36,11 @@ Ext.define('top.view.portfolio.portfolioContentController', {
 
 
     getSnapshot: function () {
-        var columns = this.columns || this.view.columnManager.getColumns();
-
+        var columns = top.tools.Util.prepareGridColumns(this.columns || this.view.columnManager.getColumns());
+        WINDOWSMNG.saveInLocalStorageColumns(this.view.$className, columns);
         return this.view.getSnapshot(
             {
-                columns: top.tools.Util.prepareGridColumns(columns),
+                columns: columns,
                 isDynamic: this.view.isDynamic,
                 //PKID:this.view.PKID,
                 record: this.view.record
@@ -302,7 +302,8 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                 }
             }
         }
-        grid.columns = me.columnsList = top.tools.Util.setGridColumnsOrder(me.view.columns, tempColumns);
+        grid.columns = me.columnsList = top.tools.Util.setGridColumnsOrder(me.view.columns, tempColumns, WINDOWSMNG.getColumnsByClass(this.view.$className));
+
         me.todaySumIndexes = [me.sumarizedFields.indexOf('todayResult'), me.sumarizedFields.indexOf('todayResult_pc')];
 
 

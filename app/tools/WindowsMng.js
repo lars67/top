@@ -877,6 +877,36 @@ Ext.define('top.tools.WindowsMng', {
         if (snapshot) {
             this.currentWS = snapshot;
             localStorage[ name || this.workspaceName] = snapshot;
+           /* var hasChanges = false,
+                lsc = localStorage[ this.wsname +'_columns'];
+            lsc = lsc ? JSON.parse(lsc) : {};
+            JSON.parse(snapshot).windows.forEach(function(w, ind){
+                if(w.columns) {
+                    lsc[s.name.split('.').pop()] = s.columns;
+                    hasChanges = true;
+                }
+            });
+            if (hasChanges) {
+                localStorage[ me.wsname + 'columns'] = JSON.stringify(lsc);
+            }*/
+        }
+    },
+
+    saveInLocalStorageColumns:function (name, columns) {
+            var hasChanges = false,
+                lsc = localStorage[ this.wsname +'_columns'];
+            lsc = lsc ? JSON.parse(lsc) : {};
+            lsc[name.split('.').pop()] = columns;
+            localStorage[ this.wsname + '_columns'] = JSON.stringify(lsc);
+    },
+
+    getColumnsByClass: function(className) {
+        var lsc = localStorage[this.wsname +'_columns'],
+            nm = className.split('.').pop();
+        if (lsc){
+            return JSON.parse(lsc)[nm] || []
+        } else {
+            return [];
         }
     },
 /*

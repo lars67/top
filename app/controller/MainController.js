@@ -93,7 +93,7 @@ Ext.define('top.controller.MainController', {
 
             var me = this, session = this.session = new Ext.data.Session();
            // var user_name = decodeURI(Ext.util.Cookies.get("user_name"));
-            var user_login = decodeURI(Ext.util.Cookies.get("user_login"));
+           var user_login = decodeURI(Ext.util.Cookies.get("user_login"));
            // var user_pwd = decodeURI(Ext.util.Cookies.get("user_pwd"));
             var token = localStorage.getItem('user-token');
 
@@ -103,8 +103,9 @@ Ext.define('top.controller.MainController', {
 
 
         me.resourcePath = me.resourcePath || defPath;
-            me.wsname = 'top_' + user_login || 'noname';
-            SETTINGS = Ext.create('top.service.Settings', {wsname: me.wsname, dataPath: me.dataPath});
+        me.wsname = 'top_' + user_login || 'noname';
+        SETTINGS = Ext.create('top.service.Settings', {wsname: me.wsname, dataPath: me.dataPath});
+
         Ext.StoreManager.add('top.store.YahooLookupStore', Ext.create('top.store.YahooLookupStore'));
         window.YAHOO = {util:{ScriptNodeDataSource:{}}};
         //YAHOO.util.ScriptNodeDataSource.callbacks
@@ -127,7 +128,7 @@ Ext.define('top.controller.MainController', {
 
                         } else {
                             me.loginService = Ext.create('top.service.Login', {url: SETTINGS.loginUrl});
-                            if (!token){
+                            if (!token ){
                                 me.showView('top.view.login.Login');
                             } else {
                                 me.loginService.logined(token).then(
@@ -136,7 +137,7 @@ Ext.define('top.controller.MainController', {
                                         window.user_name = window.user_login = result.user;
                                         window.user_pwd =  result.pwd  ;
                                         window.user_country = result.country;
-                                        me.openDB();
+                                        me.wsname = 'top_' + result.user;                                        me.openDB();
                                     },
                                     function (error) {
                                         // Do something on failure.

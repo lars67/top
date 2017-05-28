@@ -347,7 +347,7 @@ Ext.define('top.service.PSService', {
                 //console.log('$PS: onMessage '+sbuffer);
                 var iofs = 0;
                 sbuffer= sbuffer.trim();
-                sbuffer= sbuffer.replace(/""/g, '"');
+             //?   sbuffer= sbuffer.replace(/""/g, '"');
                 var ipr =0;
                 while (sbuffer.length > 0 ) {
                     ipr++;

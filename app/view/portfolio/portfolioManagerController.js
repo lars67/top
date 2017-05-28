@@ -1,4 +1,5 @@
 Ext.define('top.view.portfolio.portfolioManagerController', {
+Ext.define('top.view.portfolio.portfolioManagerController', {
     extend: 'Ext.app.ViewController',
     requires:['top.service.DataSubscriber', 'top.service.PSService', 'top.view.portfolio.portfolioForm',
         'top.view.portfolio.portfolioContent','top.view.portfolio.portfolioCurrencyExposure',
@@ -93,6 +94,22 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
         grid.columns = [];
         me.innerNodes = {};
 
+        function gs(v) {
+            return parseInt(v) >= 0 ? '' : 'style=\'color:#800\'';
+        }
+        function setMeta(meta, rec) {
+            var tooltip = Ext.String.format('<table style=\' border-collapse: collapse; min-width:200px\'> \
+                <tr style=\'border-bottom:1px solid gray;\'><td ><b>{0}</b></td><td></td></tr> \
+                <tr><td>Balanse</td><td {5}>{1}</td></tr> \
+                <tr><td>Result</td><td {6}>{2}</td></tr> \
+                <tr><td>Int Rate</td><td {7}>{3}</td></tr> \
+                <tr><td>Beta base</td><td>{4}</td></tr> \
+                </table>',
+                rec.data.name, rec.data.account_balance, rec.data.accumulate_result, rec.data.IR, rec.data.beta_base,
+                gs(rec.data.account_balance), gs(rec.data.accumulate_result), gs(rec.data.IR));
+            //tooltip= Ext.String.format('<table> <tr><td>{0}</td></tr></table>',rec.data.name);
+            meta.tdAttr = 'data-qtip="' + tooltip + '"';
+        }
         for (var j = 0; j < me.fields.length; j++) {
             // var t = me.defaultColumnsProp.hasOwnProperty(me.fields[j]) ? me.defaultColumnsProp[me.fields[j]] : 'string';
             var t = 'string';
@@ -110,23 +127,27 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                 };
             } else if(me.fields[j] == "user"){
                 col.renderer = function typeRenderer(val, meta, rec) {
+                    setMeta(meta, rec)
                     return val || me.psService.ps.login;
                 };
             } else if(me.fields[j] == "type"){
                 col.renderer = function typeRenderer(val, meta, rec) {
+                    setMeta(meta, rec)
                     var ind = parseInt(val)-1;
                     return ind >= 0 ? me.typePortfolios[ind] : '';
                 };
             } else if(me.fields[j] == "currency"){
                 col.text = 'Forex';
                 col.renderer = function currencyRenderer(val, meta, rec) {
-                   return Ext.String.format('<span style="background:url(Images/Flags/16x16/{1}.png) left center no-repeat;padding-left: 18px;color:black">{0}</span>', val,
+                    setMeta(meta, rec)
+                    return Ext.String.format('<span style="background:url(Images/Flags/16x16/{1}.png) left center no-repeat;padding-left: 18px;color:black">{0}</span>', val,
                         me.psService.getCountryByCurrency(rec.data.currency).replace(" ", "-"));
                 }
 
             } else if(me.fields[j] == "name"){
                 //col.flex = 1;
                 col.renderer = function nameRenderer(val, meta, rec) {
+                    setMeta(meta, rec)
                     if (rec.data.type == 1) {
                         meta.css =  'portfolio-position portfolio-row-icon';
                     } else {
@@ -134,6 +155,12 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                     }
                     return val;//Ext.String.format('<span style="background:url(Images/Flags/16x16/{1}.png) left center no-repeat;padding-left: 18px;color:black">{0}</span>', val, rec.data.CountryName.replace(" ", "-"));
                 };
+            } else  {
+                col.renderer = function nameRenderer(val, meta, rec) {
+                    setMeta(meta, rec)
+                    return val;
+                }
+
             }
         }
         grid.columns = top.tools.Util.setGridColumnsOrder(me.view.config.columns, tempColumns);
@@ -569,7 +596,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
         var w = WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioForm', {manager: this});
     },
 
-
+//( this, record, item, index, e, eOpts )
     removePortfolio: function(view,record,item,index, e){
         e.stopEvent();
         var me = view.ownerCt.ownerCt.ownerCt.controller;
