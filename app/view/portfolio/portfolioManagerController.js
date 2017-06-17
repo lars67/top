@@ -1,5 +1,4 @@
 Ext.define('top.view.portfolio.portfolioManagerController', {
-Ext.define('top.view.portfolio.portfolioManagerController', {
     extend: 'Ext.app.ViewController',
     requires:['top.service.DataSubscriber', 'top.service.PSService', 'top.view.portfolio.portfolioForm',
         'top.view.portfolio.portfolioContent','top.view.portfolio.portfolioCurrencyExposure',

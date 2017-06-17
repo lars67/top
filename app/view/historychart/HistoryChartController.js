@@ -472,6 +472,12 @@ Ext.define('top.view.historychart.HistoryChartController', {
         }
     },
 
+    directInputSymbolHandler:function (e) {
+        if (e.getKey() === e.ENTER) {
+            this.setChart(e.currentTarget.value);
+        }
+    },
+
     marketgridRowChange : function(rowObj, id){
         var me = this;
         if (!me.view.up('window') || !me.view.up('window').isVisible()){

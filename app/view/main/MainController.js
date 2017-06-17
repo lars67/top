@@ -63,6 +63,8 @@ Ext.define('top.view.main.MainController', {
         WINDOWSMNG.createWindow('top.view.tools.FixLog', {});
     },
     init: function() {
+
+
         var me = this,
             tabs = me.lookupReference('screenTabs'),
             selScreenTab,
