@@ -9,5 +9,6 @@
         "wsUriLogin" : "ws://5.9.55.75:2102/",
         "login" : "lars",
         "password" : "test45"
-    }
+    },
+    "apiKeyAlphavantage" : "1XYW"
 }

@@ -169,6 +169,14 @@ Ext.define('top.tools.Util', {
             } else {
                 if (classNameColumns && classNameColumns.length > 0) {
                     trg = [].concat(classNameColumns);
+                    trg.forEach(function(c){
+                        var ctrg = tempColumns.filter(function(tc){
+                           return tc.dataIndex == c.dataIndex;
+                        });
+                        if(ctrg.length>0) {
+                            Ext.applyIf(c, ctrg[0]);
+                        }
+                    })
                 } else {
                     trg = [].concat(tempColumns);
                 }

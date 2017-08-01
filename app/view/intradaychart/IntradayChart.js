@@ -127,7 +127,11 @@ Ext.define('top.view.intradaychart.IntradayChart', {
                             listeners:{
                                 select:'lookupSymbolHandler',
                                 collapse: 'collapseLookupSymbolHandler',
-                                beforequery:'beforequeryLookupSymbol'
+                                beforequery:'beforequeryLookupSymbol',
+                                keyup: {
+                                    fn: 'directInputSymbolHandler',
+                                    element: 'inputEl'
+                                }
                             }
                         },
                         {

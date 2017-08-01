@@ -621,6 +621,12 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         }
     },
 
+    directInputSymbolHandler:function (e) {
+        if (e.getKey() === e.ENTER) {
+            this.setChart(e.currentTarget.value);
+        }
+    },
+
     beforequeryLookupSymbol:function(plan){
         plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
         console.log('plan.query '+plan.query);
