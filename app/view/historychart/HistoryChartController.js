@@ -5,7 +5,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
             tabhelper : 'top.mixins.TabHelper'
     },
     requires: [
-        Ext.require('top.service.Historical')
+        'top.service.Historical'
     ],
     tabsName:'charttabs',
     renameTabToSymbol: true,
@@ -17,10 +17,15 @@ Ext.define('top.view.historychart.HistoryChartController', {
         me.historicalService = Ext.create('top.service.Historical');
         me.mixins.tabhelper.init(me);
         me.newsSymbolLoader = null;
+        me.loadingSymbol = '';
 
 
         me.tryAddChart();
+
         Ext.defer(function(){
+            CONTROLLER.lookupSymbols.getSymbols().then (function(data){
+                me.lookupReference('lookupSymbol').store.loadData(data);
+            });
             me.lookupReference('lookupSymbol').focus();
             me.view.up('window').on('activate', me.onWindowActivate, me);
         }, 1000);
@@ -48,7 +53,6 @@ Ext.define('top.view.historychart.HistoryChartController', {
                 Ext.defer(addChart, 500);
             }
         }
-
         addChart();
     },
 
@@ -167,11 +171,14 @@ Ext.define('top.view.historychart.HistoryChartController', {
             }
 
         }
-        if (symbol) {
+        if (symbol && me.loadingSymbol !== symbol) {
+            me.view.setLoading(true);
+            me.loadingSymbol = symbol;
             me.historicalService.getHistorical(symbol,null, function(data) {
                 tryAddData(data)
             });
         } else {
+            me.loadingSymbol = symbol;
             tryAddData([]);
         }
     },
@@ -493,7 +500,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
        // combo.reset();
     },
     beforequeryLookupSymbol:function(plan){
-        plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
+        //plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
         console.log('plan.query '+plan.query);
 
     },

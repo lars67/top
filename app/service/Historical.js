@@ -8,38 +8,65 @@ Ext.define('top.service.Historical', {
             attempt =  0,
             oldestData = oldestData || (new Date(2014,6,1));
             fields = ['Date','Open','High','Low','Close','Volume','Adj Close'];
-            fieldsAlphavantag = ['_._open','_._high','_._low','_._close','_._volume', '_._adjusted_close'];
+            fieldsAlphavantag = ['1. open','2. high','3. low','4. close','6. volume', '5. adjusted close'];
 
 
         function loadDataAlphavantag(oldestDate) {
             var par = {
                 function:'TIME_SERIES_DAILY_ADJUSTED',
                 symbol:symbol,
-                apikey: SETTINGS.apiKeyAlphavantage,
+                apikey: SETTINGS.apiKeyAlphavantage
             }
+/*
 
-            var r = Ext.create('top.tools.YQLRequest');
-            attempt++;
-            r.get("select * from json where url='http://www.alphavantage.co/query?" +
-                top.tools.Util.toQueryParams(par)+"'",
-                function(data) {
-                    if (data && data.query && data.query.results && data.query.results.json && data.query.results.json.Time_Series__Daily_) {
-                        var rows = [],
-                            obj = data.query.results.json.Time_Series__Daily_;
+ {
+ "Meta Data": {
+ "1. Information": "Daily Time Series with Splits and Dividend Events",
+ "2. Symbol": "AA",
+ "3. Last Refreshed": "2017-07-31",
+ "4. Output Size": "Compact",
+ "5. Time Zone": "US/Eastern"
+ },
+ "Time Series (Daily)": {
+ "2017-07-31": {
+ "1. open": "35.9700",
+ "2. high": "36.4400",
+ "3. low": "35.6650",
+ "4. close": "36.4000",
+ "5. adjusted close": "36.4000",
+ "6. volume": "2137320",
+ "7. dividend amount": "0.0000",
+ "8. split coefficient": "1.0000"
+ },
+ */
+            top.tools.Util.request('http://www.alphavantage.co/query?' +top.tools.Util.toQueryParams(par))
+                . then ( function(request) {
+                    var json = JSON.parse(request.currentTarget.response), obj;
+                    try {
+                        obj = json["Time Series (Daily)"];
+                    } catch (err) {
+                        callback([]);
+                    }
+
+
+                    if (obj) {
+                        var rows = [];
                         Object.keys(obj).map( function(key){
                             var p = obj[key];
-                             var row = [top.tools.Util.getYMDDate('2'+key.substring(1))];
-                             row.push.apply(row, fieldsAlphavantag.map( function(nm) { return parseInt(p[nm])}));
+                             var row = [top.tools.Util.getYMDDate(key)];
+                             row.push.apply(row, fieldsAlphavantag.map( function(nm) { return parseFloat(p[nm])}));
                              rows.push(row);
                         });
                         rows = rows.reverse();
-                        //DB.db.historical.put({symbol: symbol, data: rows});
+                        DB.db.historical.put({symbol: symbol, data: rows});
                         callback(rows);
                     } else {
                         console.log("not ok");
                         callback([]);
                     }
-                },'?format=json&');
+                }, function(err) {
+                    callback([]);
+                });
         }
 
 
@@ -92,17 +119,22 @@ Ext.define('top.service.Historical', {
                 }, '?format=json&');
         }
 
-        /*DB.db.historical.get(symbol).then( function(data){
-            historicData = data.data;
-            hasHistoricData = !!historicData[0].col1;
+        DB.db.historical.get(symbol).then( function(data){
+            if (data && data.data) {
+                historicData = data.data;
+                hasHistoricData = !!historicData[0].col1;
+            } else {
+                loadDataAlphavantag();
+            }
         })['finally']( function(i){
             if (!hasHistoricData) {
-                loadData(oldestData);
+                //loadData(oldestData);
+                loadDataAlphavantag();
             } else {
                 callback(historicData );
             }
-        });*/
-        loadDataAlphavantag();
+        });
+
 
 
     }

@@ -80,6 +80,11 @@ Ext.define('top.controller.MainController', {
                     });
                     top.service.SymbolSector.load();
                     me.cache =  Ext.create('top.service.Cache');
+                    me.lookupSymbols = Ext.create('top.service.IEXSymbolLookup');
+                    Ext.defer(function() {
+                        me.lookupSymbols.load();
+                    }, 1000);
+
 
                 }
 

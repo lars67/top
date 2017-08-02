@@ -6,6 +6,7 @@ Ext.define('top.view.historychart.HistoryChart', {
     requires: [
         'Ext.layout.container.Fit',
         'top.view.historychart.HistoryChartController',
+        'top.store.IEXLookupStore',
         'top.view.historychart.HistoryChartModel'
     ],
     viewModel: {
@@ -80,17 +81,19 @@ Ext.define('top.view.historychart.HistoryChart', {
                             me.controller.clearChart();
                         },
 
-                        store: 'top.store.YahooLookupStore',// {type:'yahoolookup'},
+                        store: {type:'iexlookup'},// {type:'yahoolookup'},
                         viewModel: 'marketgrid',
                         xtype     : 'combobox',
                         emptyText : 'Symbol',
                         typeAhead : true,
                         reference: 'lookupSymbol',
-                        minChars  : 2,
-                        triggerAction : 'query',
+                        minChars  : 1,
+                        queryMode: 'local',
+                        forceSelection: true,
+                        triggerAction: 'all',
+                        selectOnFocus:true,
                         hideTrigger   : true,
                         displayField  : 'name',
-                        queryParam:'q',
                         valueField  : 'name',
                         width:100,
                         matchFieldWidth: false,
@@ -104,7 +107,7 @@ Ext.define('top.view.historychart.HistoryChart', {
                         },
                         listeners:{
                             select:'lookupSymbolHandler',
-                            collapse: 'collapseLookupSymbolHandler',
+                         //   collapse: 'collapseLookupSymbolHandler',
                             beforequery:'beforequeryLookupSymbol',
                             keyup: {
                                 fn: 'directInputSymbolHandler',
@@ -186,7 +189,7 @@ Ext.define('top.view.historychart.HistoryChart', {
 
         });
 
-        this.callParent(arguments);
+       this.callParent(arguments);
 
 
         Ext.defer(function() {
