@@ -2,63 +2,35 @@ Ext.define('top.service.Historical', {
     requires: [
         'top.tools.YQLRequest'
     ],
-    getHistorical: function(symbol, oldestDate, callback) {
+    getHistorical: function(symbol, range, callback) {
         var historicData=[], hasHistoricData = false,
             today = new Date(),
             attempt =  0,
-            oldestData = oldestData || (new Date(2014,6,1));
+            range = range || '1y';
             fields = ['Date','Open','High','Low','Close','Volume','Adj Close'];
-            fieldsAlphavantag = ['1. open','2. high','3. low','4. close','6. volume', '5. adjusted close'];
+            fieldsIEX = ['open','high','low','close','volume', 'unadjustedClose'];
 
 
-        function loadDataAlphavantag(oldestDate) {
-            var par = {
-                function:'TIME_SERIES_DAILY_ADJUSTED',
-                symbol:symbol,
-                apikey: SETTINGS.apiKeyAlphavantage
-            }
-/*
-
- {
- "Meta Data": {
- "1. Information": "Daily Time Series with Splits and Dividend Events",
- "2. Symbol": "AA",
- "3. Last Refreshed": "2017-07-31",
- "4. Output Size": "Compact",
- "5. Time Zone": "US/Eastern"
- },
- "Time Series (Daily)": {
- "2017-07-31": {
- "1. open": "35.9700",
- "2. high": "36.4400",
- "3. low": "35.6650",
- "4. close": "36.4000",
- "5. adjusted close": "36.4000",
- "6. volume": "2137320",
- "7. dividend amount": "0.0000",
- "8. split coefficient": "1.0000"
- },
- */
-            top.tools.Util.request('http://www.alphavantage.co/query?' +top.tools.Util.toQueryParams(par))
+        function loadDataIEX() {
+            top.tools.Util.request('https://api.iextrading.com/1.0/stock/'+encodeURI(symbol)+'/chart/'+range)
                 . then ( function(request) {
-                    var json = JSON.parse(request.currentTarget.response), obj;
+                    var json;
                     try {
-                        obj = json["Time Series (Daily)"];
+                        json = JSON.parse(request.currentTarget.response);
                     } catch (err) {
                         callback([]);
                     }
 
 
-                    if (obj) {
+                    if (json) {
                         var rows = [];
-                        Object.keys(obj).map( function(key){
-                            var p = obj[key];
-                             var row = [top.tools.Util.getYMDDate(key)];
-                             row.push.apply(row, fieldsAlphavantag.map( function(nm) { return parseFloat(p[nm])}));
+                        json.forEach(function(obj){
+                             var row = [top.tools.Util.getYMDDate(obj.date)];
+                             row.push.apply(row, fieldsIEX.map( function(nm) { return parseFloat(obj[nm])}));
                              rows.push(row);
                         });
-                        rows = rows.reverse();
-                        DB.db.historical.put({symbol: symbol, data: rows});
+                        //rows = rows.reverse();
+                        DB.db.historical.put({symbol: symbol+'__'+ range, data: rows});
                         callback(rows);
                     } else {
                         console.log("not ok");
@@ -69,7 +41,7 @@ Ext.define('top.service.Historical', {
                 });
         }
 
-
+/*
         function loadData(oldestDate) {
             var par = {
                 s:symbol,
@@ -118,18 +90,15 @@ Ext.define('top.service.Historical', {
                     }
                 }, '?format=json&');
         }
-
-        DB.db.historical.get(symbol).then( function(data){
+*/
+        DB.db.historical.get(symbol+'__'+range).then( function(data){
             if (data && data.data) {
                 historicData = data.data;
-                hasHistoricData = !!historicData[0].col1;
-            } else {
-                loadDataAlphavantag();
+                hasHistoricData = historicData.length > 0 && historicData[0][0] && historicData[0][1];
             }
         })['finally']( function(i){
             if (!hasHistoricData) {
-                //loadData(oldestData);
-                loadDataAlphavantag();
+                loadDataIEX();
             } else {
                 callback(historicData );
             }

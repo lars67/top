@@ -29,11 +29,14 @@ Ext.define('top.service.IEXSymbolLookup', {
 
         function sendRequest() {
             console.log('$$$iex_symbols lookup: sendRequest ');
-            me.request('https://api.iextrading.com/1.0/ref-data/symbols', 15000).then(function (data) {
+            me.request('https://api.iextrading.com/1.0/ref-data/symbols', 25000).then(function (data) {
                 if (data.currentTarget && data.currentTarget.response) {
                     me.loaded = true;
                     me.symbols = JSON.parse(data.currentTarget.response);
                     DB.setParam('iex_symbols', {symbols:me.symbols, date:now});
+                    me.symbols.forEach(function(s){
+                       s.country =  'United-States';
+                    });
                     processPending();
                 }
 
@@ -54,7 +57,7 @@ console.log('$$$iex_symbols lookup: getParam '+ (Date.now()-t1));
                     me.symbols = doc.value.symbols;
 
                 }
-                if (( now - doc.value.date) / 24 / 60 / 60000 > 7) {
+                if (( now - doc.value.date) / 24 / 60 / 60000 > (SETTINGS.iex.frequencyDownload || 7)) {
                     sendRequest();
                 } else {
                     me.loaded = true;

@@ -116,6 +116,31 @@ Ext.define('top.view.historychart.HistoryChart', {
 
                         }
                     },
+                {
+                    xtype: 'combobox',
+                    queryMode: 'local',
+                    displayField: 'label',
+                    valueField: 'value',
+                    reference: 'range',
+                    scope: this.controller,
+                    labelWidth: 0,
+                    width: 120,
+                    store: Ext.create('Ext.data.ArrayStore', {
+                        fields: ['value', 'label'],
+                        data: [
+                            ['5y', 'Five years'],
+                            ['2y', 'Two years'],
+                            ['1y', 'One year'],
+                            ['ytd', 'Year-to-date'],
+                            ['6m', 'Six months'],
+                            ['3m', 'Three months'],
+                            ['1m', 'One month']
+                        ]
+                    }),
+                    listeners: {
+                        select: 'setRange'
+                    }
+                },
                     {
                         text: STRINGS.get('chart'),
                         iconCls: 'icon-chart_area',

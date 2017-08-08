@@ -76,6 +76,10 @@
   outMoneyBkg: "#EEEEDD",
   delay: 1500,
  },
+ iex: {
+  frequencyPrice: 15,
+  frequencyDownload: 7
+ },
  portfolio: {
   layout:{
    currencyTotal:true,

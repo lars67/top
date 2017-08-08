@@ -61,35 +61,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
 
        // }*/
 
-       /* var dj = Ext.create('top.service.DowJones'),
-            //    exchDisp= 'NYSE', symbol = 'SAN';
-           exchDisp= 'PCX', symbol = 'QID';
-        var datas = [{exchDisp:'PCX', symbol:'QID'},
-            {exchDisp:'NMS', symbol:'AAON'},
-            {exchDisp:'PCX', symbol:'HACK'},
-            {exchDisp:'NMS', symbol:'LOGI'},
-            {exchDisp:'PNK', symbol:'QASP'},
-            {exchDisp:'ASX', symbol:'QAN.AX'},
-        ];
-        Ext.each(datas, function(d){
-        dj.lookup(d.symbol).then(
-          function(rez){
-              console.log("dj=%j",rez)
-             var cObj =  _.find(rez, function(r){
-                 return r.ticker==symbol && (r.exchange == d.exchDisp || r.exchange.split(":").pop().replace(/^\s+|\s+$/g, "").indexOf(d.exchDisp) >= 0);
-              });
-              if (!cObj && rez.length>0) {
-                  console.log('set [0]');
-                  cObj = rez[0];
-              }
-              console.log(d.symbol+'->'+cObj.country);
 
-          },
-            function(err){
-            console.log(err);
-            }
-        );
-        });*/
 
         me.hasSecurity = function(rec){
             var canOpen = !!rec.data.security;
@@ -191,7 +163,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     text:STRINGS.get('removeSymbol'),
                     handler:function (widget, event) {
                         me.getView().down('grid').store.remove(me.contextViewRecord);
-                        //me.removePrice(me.contextViewRecord.data);
+                        me.rebuildSymbols([me.contextViewRecord]);
                     }
 
                 })
@@ -201,7 +173,50 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         });
         if ( me.lookupReference('lookupSymbol')) {
             me.lookupReference('lookupSymbol').getStore().useGroups = true;
+
+
+
+            me.lookupReference('lookupSymbol').getStore().on ('filterchange', function(store, filters, eOpts) {
+              /*  if (filters.length > 0 ) {
+                        var groups = [],
+                            query = arguments[1][0].getValue();
+                        if (query.length > 1) {
+                            Ext.each(CONTROLLER.serverFiles.groups, function (g) {
+                                if (g.Note.toLowerCase().indexOf(query) == 0)//|| g.FullName.toLowerCase().indexOf(query) >= 0)
+                                    groups.push({
+                                        exch: 'Group',
+                                        country: g.CountryName.replace(" ", "-"),
+                                        symbol: g.Name,
+                                        name: g.Note,
+                                        group: g.groupId
+                                    });
+                            });
+                            if (groups.length > 0) {
+                                me.groupsLookup = groups.length;
+                                store.insert(0, groups);
+                                console.log('$$$ insert '+me.groupsLookup);
+                            }
+                        }
+                } else if (me.groupsLookup>0){
+                        store.splice(0,me.groupsLookup)
+                    me.groupsLookup =0;
+                    console.log('$$$ /insert ');
+                }*/
+                console.log('filterchange');
+            });
             Ext.defer(function(){
+                CONTROLLER.lookupSymbols.getSymbols().then (function(data){
+                    var grs = CONTROLLER.serverFiles.groups.map(function(g) {
+                        g.symbol = g.Name;
+                        g.name = g.Note;
+                        g.country = g.CountryName.replace(" ", "-");
+                        g.group = g.groupId;
+                        g.groupHide = "dispaly:none;";
+                        g.exch = 'Group';
+                        return g;
+                    });
+                    me.lookupReference('lookupSymbol').store.loadData(grs.concat(data));
+                });
                 me.lookupReference('lookupSymbol').focus();
                 if (me.view && me.view.up('window')){
                     me.view.up('window').on('activate', me.onWindowActivate, me);
@@ -304,7 +319,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         if (me.ds){
             if (me.view.symbols || me.view.fixSymbols.length > 0) {
                 if (me.view.symbols) {
-                    me.ds.setUrl("select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s=" + encodeURI(me.view.symbols) + "&f="+me.yahooDataReq+"&e=.csv'");
+                    me.ds.setUrl(me.view.symbols);
                 }
                 me.ds.resume(me.view.symbols, me.view.fixSymbols);
             } else {
@@ -365,7 +380,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     ar.push(obj);
                 }
             });
-            me.getView().down('grid').store.loadData(ar);
+      //$TV?      me.getView().down('grid').store.loadData(ar);
         }
         me.lookupReference('btnDynamic').setPressed(!!me.currentTab.dynamic);
 
@@ -542,8 +557,8 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         }
     },
     beforequeryLookupSymbol:function(plan){
-        plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
-      console.log('plan.query '+plan.query);
+     //   plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
+     // console.log('plan.query '+plan.query);
 
     },
     collapseLookupSymbolHandler: function(combo){
@@ -574,7 +589,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             sectorSymbolservice,
             serverFilesService = CONTROLLER.serverFiles,
             gridColumns = view.query('gridcolumn:not([hidden])');
-            if (!serverFilesService) {
+            if (!serverFilesService || !store) {
                 Ext.defer(function(){
                     me.startUpdates();
                 }, 100);
@@ -630,11 +645,11 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         }
 
         function appendSector(data){
-            if (!(data instanceof Array)) {
+           /* if (!(data instanceof Array)) {
                 data = [data];
             }
             appendSectorRequests = appendSectorRequests.concat(data);
-            doAppendSector();
+            doAppendSector();*/
         }
 
         var par={};
@@ -644,49 +659,21 @@ Ext.define('top.view.marketgrid.MarketGridController', {
 
 
         if (me.ds) {
-            par ={url: "select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s=" + encodeURI(me.view.symbols) + "&f=snxt1d1l1c1p2vhgbaoprj1jkdec4&e=.csv'",
-            };
             me.ds.resume(me.view.symbols, me.view.fixSymbols,true);
             console.log( "q="+me.view.symbols);
         } else {
             me.ds = Ext.create('top.tools.DataSource', {
                 keyIndex: 'Symbol',
-                //infinity: false,
                 fixSymbols : me.view.fixSymbols,
                 symbols: me.view.symbols.length,
-                delay: 2000, //env=store://datatables.org/alltableswithkeys
-                staticUrlPart: "?format=json",//&env=http://datatables.org/alltables.env",//&env=store%3A%2F%2Fdatatables.org%2Falltableswithkeys&",
-                url: "select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s=" + encodeURI(me.view.symbols) + "&f=snxt1d1l1c1p2vhgbaoprj1jkdec4&e=.csv'",
+                delay: 15000, //env=store://datatables.org/alltableswithkeys
+                url: me.view.symbols,
                 prepareValue: function(value, key) {
                         if (me.floatFields.indexOf(key) >= 0) {
                             return value ? parseFloat(value) : '';
                         } else {
                             return value;
                         }
-
-
-                },
-                dataExtractor: function (data) {
-
-                    var ar = [];
-                    Ext.each(data.row, function (val, ind) {
-                        var row = {}, colind = 0;
-                        Ext.each(me.fields, function (fld, coln) {
-
-                            if (!fld.external){
-                                var v = val['col' + colind];
-                                row[fld.name] = (v == "N/A" ? "" : v);
-                                colind++;
-                            } else {
-                               // row[fld.name] = "";
-                            }
-                        });
-
-
-                        ar.push(row);
-                    });
-
-                    return ar;
                 }
             })
         me.ds.start(par, function(changes, isChanges, isAdd) {
@@ -714,7 +701,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                            }
                        })
                    } else {
-                       //Yahoo
+                       //no Yahoo ->IEX
                        var indRec = gridStore.findBy(function(r){
                            return r.data.server  ?  false :
                             r.data.Symbol == row.Symbol;
@@ -799,9 +786,11 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             }
              return true;
         },
+
         function appendCallback(data){
             appendSector(data);
-            data.country = serverFilesService.getCountry(data.Symbol)
+            me.view.setLoading(false);
+            data.country = data.country ||  serverFilesService.getCountry(data.Symbol)
             var datas = store.add(data);
             return _.find(datas,function(d) {
                 return d.Symbol == data.Symbol;
@@ -914,21 +903,25 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         this.needReSetViewSymbols = true;
     },
 
+    rebuildSymbols: function(records) {
+        var ar = this.view.symbols.split('+');
+        Ext.iterate(records, function(rec,i){
+            var ind = ar.indexOf(rec.data.Symbol);
+            if (ind >= 0){
+                ar.splice(ind, 1)
+            }
+        });
+        this.view.symbols = ar.join('+');
+        this.setUrl();
+    },
+
     onDragOut:function(records, view){
         var tv = this.view.down('tableview');
         if (tv === view && records.length > 0) {
+            this.rebuildSymbols(records);
+
             var store = this.view.down('grid').getStore();
             store.remove(records);
-            var ar = this.view.symbols.split('+');
-            Ext.iterate(records, function(rec,i){
-                var ind = ar.indexOf(rec.data.Symbol);
-                if (ind >= 0){
-                    ar.splice(ind, 1)
-                }
-            });
-            this.view.symbols = ar.join('+');
-            this.setUrl();
-
         }
 
     },

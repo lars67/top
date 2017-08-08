@@ -36,6 +36,32 @@ Ext.define('top.tools.DataSource', {
         106: 'Issuer',
         107: 'Name'},
 
+
+    mapIEX: {
+        "symbol": "Symbol",
+        "companyName": "Name",
+        "primaryExchange": "StockExchange",
+        //"calculationPrice": "tops",
+        //"iexRealtimePrice": 144.16,
+        //"iexRealtimeSize": 100,
+        //"iexLastUpdated": 1498748839398,
+        //"delayedPrice": 144.41,
+        //"delayedPriceTime": 1498748005359,
+        "previousClose": "Close",
+        //"change": -1.67,
+        //"changePercent": -0.01158,
+        //"iexMarketPercent": 0.00948,
+        "iexVolume": "Volume",
+       // "avgTotalVolume": 29623234,
+        "iexBidPrice": "Bid",
+        "iexBidSize": "BidSize",
+        "iexAskPrice": "Ask",
+        "iexAskSize": "AskSize",
+      //  "marketCap": 751627174400,
+       // "peRatio": 16.86,
+       // "week52High": 156.65,
+        //"week52Low": 93.63
+    },
     constructor: function(config){
         this.initConfig(config);
     },
@@ -43,15 +69,14 @@ Ext.define('top.tools.DataSource', {
     lastSymbols :'',
     lastFixSymbolsLength:0,
     resume: function(symbols, fixSymbols, isNew){
-        console.log('RESUME '+symbols+'| ', fixSymbols.length+'=>'+this.stopped+' '+this.processing);
+        console.log('DS.RESUME '+symbols+'| ', fixSymbols.length+'=>'+this.stopped+' '+this.processing);
+        this.setUrl(symbols);
         var symbolsChanged = this.lastSymbols != symbols;
         var fixSymbolsChanged = this.lastFixSymbolsLength != fixSymbols.length;
         this.setHasSymbols(symbols.length > 0);
         this.setFixSymbols(fixSymbols);
         this.lastSymbols = symbols;
         this.lastFixSymbolsLength = fixSymbols.length;
-        //if(this.stopped ) {
-
             if (symbolsChanged) {
                 this.keyMap = {};
                 this.data = [];
@@ -69,10 +94,8 @@ Ext.define('top.tools.DataSource', {
             if (fixSymbolsChanged) {
                 this.processFix();
             }
-//        }
-
     },
-
+/*
     spliceUrl:function(key, newUrl) {
         var ind,
             me = this,
@@ -112,7 +135,7 @@ Ext.define('top.tools.DataSource', {
             me.skipRequestData = true;
         }
     },
-
+*/
     processFix: function() {
         var me = this, fixRecs = [], fixSymbols = me.getFixSymbols();
         me.stopped = false;
@@ -139,119 +162,91 @@ Ext.define('top.tools.DataSource', {
 
     processNext:function() {
         var me = this, lastRequest = Date.now();
+
+        function mapFromIEX(data) {
+            var row = {Currency:'USD', country:'United States', iex:true};
+            Ext.iterate(data, function (key, value) {
+
+                if ((f = me.mapIEX[key])){
+                    row[f] = value;
+                } else {
+
+                }
+            })
+            return row;
+        }
+
         function process(){
+            console.log('$$$DS process() '+me.processing);
+
             if(me.processing) {
                 return;
             }
-            var r = Ext.create('top.tools.YQLRequest'),
-                req = me.getUrl(),
-                xpath = me.getPath();
-            if (xpath) {
-                req+=' and xpath="' + xpath + '"';
-            }
-
             lastRequest = Date.now();
             me.processing = true;
-            //console.log('DS.process '+ top.tools.Util.timeNow())
-            r.get(req, function (result) {
-                if (!result || result.error) {
-                    console.log('!!!!!!!!!!!!!!!!Result');
+            var s = me.getUrl();
+            var symbols = s.length > 1 ? s.substr(1).split('+') : '';
+            var processed = 0;
+            var keyIndex = me.getKeyIndex();
+            var reqs = symbols.map( function(s) {
+                console.log('$$$DS send request ' +s);
+                return top.tools.Util.request('https://api.iextrading.com/1.0/stock/'+s+'/quote'). then (
+                    function(request) {
+                        processed++;
+                        var json = mapFromIEX(JSON.parse(request.currentTarget.response));
+                        if (me.lastSymbols && me.lastSymbols.indexOf('+'+json.Symbol)>=0) {
+                            console.log('$$$DS /request' +json.symbol);
+                            var ind = me.keyMap[json[keyIndex]],
+                                rowChanges = [];
+                            if (ind >= 0) {
+                                Ext.iterate(me.data[ind], function (key, value) {//search in fields
+                                    if(key.indexOf('delta_')!=0) {
+                                        var v = json[key];
+                                        if (v != value && !(isNaN(v) && isNaN(value))) {
+                                            rowChanges.push([key, v, me.data[ind][key]]);
+                                            me.data[ind][key] = v;
+                                        }
+                                    }
+                                });
+                            } else {//key absent, add new key
+                                me.data.push(json);
+                                me.keyMap[json[keyIndex]] = me.data.length - 1;
+                                me.processCallback([json], false);
+                            }
+                            if (rowChanges.length > 0 && me.processCallback && !me.stopped) {
+                                me.processCallback([{row: json[keyIndex], data: rowChanges}], true);
+                            }
+                        }
+                    }, function() {
+                        console.log('$$$DS /request reject' +s);
+                        processed++;
+                    })
+
+            });
+            Ext.Promise.all(reqs).then (
+                function() {
+                    console.log('$$$DS Ext.Deferred.all processed='+processed);
                     me.processing = false;
                     next();
-                    return;
+                    /* if (me.needResume) {
+                     me.needResume = false;
+                     console.log('need restore done processNext');
+                     me.processNext();
+                     } else {
+                     next();
+                     }*/
                 }
-                var ar = result.results || result.query.results;
-                if (ar && ar.row ) {
-                        if (ar.row[0] && ar.row[0].col0.indexOf('<') >=0) {
-                            console.log('wrong answer');
-                            me.processing = false;
-                            next(3000);
-                            return;
-                        }
-                        var keyIndex = me.getKeyIndex(),
-                        newData = !!me._dataExtractor && ar ? me.getDataExtractor()(ar) : ar,
-                        prepareValueFun = me.getPrepareValue();
-
-
-
-                    if (!newData) {
-                        next();
-                    } else if (!me.stopped) {
-                        if (!me.needResumeYahoo) {
-                            var changes = [];
-                            Ext.each(newData, function (r, index) {
-                                var ind = me.keyMap[r[keyIndex]], //get row
-                                    rowChanges = [];
-                                if (ind >= 0) {
-                                    Ext.iterate(me.data[ind], function (key, value) {//search in fields
-                                        if(key.indexOf('delta_')!=0) {
-                                            var v = prepareValueFun ? prepareValueFun(r[key], key) : r[key];
-                                            if (v != value && !(isNaN(v) && isNaN(value))) {
-                                                rowChanges.push([key, v, me.data[ind][key]]);
-                                                me.data[ind][key] = v;
-                                            }
-                                        }
-                                    });
-                                } else {
-                                    //key absent, add new key
-                                    me.data.push(r);
-                                    me.keyMap[r[keyIndex]] = me.data.length - 1;
-                                    if (me.processAppendCallback) {
-                                        me.processAppendCallback(r);
-
-                                    }
-                                }
-                                if (rowChanges.length > 0) {
-                                    changes.push({row: r[keyIndex], data: rowChanges})
-                                }
-                            });
-                            if (me.processCallback && !me.stopped) {
-                                if (me.processCallback(changes, true)) {
-                                    next()
-                                }
-                            }
-
-                        } else {
-                            me.needResumeYahoo = false;
-                             console.log('me.needResumeYahoo = false');
-                            if (!me.skipRequestData){
-                                Ext.each(newData, function (r, index) {
-                                    me.keyMap[r[keyIndex]] = index;
-                                    me.data.push(r);//contain store objects really
-                                });
-                                if (me.processCallback && !me.stopped) {
-                                    if (me.processCallback(me.data, false, true)) {
-                                        next();
-                                    }
-                                }
-                            } else {
-                                me.skipRequestData = false;
-                            }
-
-                        }
-
-                    }
-                    me.processing = false;
-                    if (me.needResume) {
-                        me.needResume = false;
-                        console.log('need restore done processNext');
-                        me.processNext();
-                    } else {
-                        next();
-                    }
-
-
-                }
-            }, me.getStaticUrlPart());
-
-            //       callback(marketgrid.tools.StockSymbols.stockSymbols[id]);
+            )
         }
         function next(delay){
+            var d = Date.now() - lastRequest, del= SETTINGS.iex.frequencyPrice || delay;
+            console.log('$$$DS next me.timer='+me.timer +' delay='+d+' del='+del);
             if (me.stopped || me.timer > 0) return;
-            var d = Date.now() - lastRequest, del= delay || me.getDelay();
             if (d < del) {
+                console.log('$$$DS start Timer');
                 me.timer = Ext.Function.defer(function () {
                     me.timer = 0;
+                    console.log('$$$DS stop Timer');
                     if (!me.stopped) {
                         process.call(me);
                     }

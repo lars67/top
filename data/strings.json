@@ -210,6 +210,7 @@
     "settings.options.text" : "Modifying this setting allow to change options parameters",
     "settings.transactions.text" : "Modifying this setting allow to change transactions view parameters",
     "settings.charts.text" : "Modifying this setting allow to change chart parameters",
+    "settings.iex.text" : "Modifying this setting allow to change IEX parameters",
     "optimal" : "Optimal",
     "ownPrice" : "Own Price",
     "importFromCSV" : "Import Underlying from csv",
@@ -345,5 +346,8 @@
     "shareInvitation" : "Dear '{0}' share this portfolio",
     "shareInvitationLabel" : "Invitation text:",
     "shared" : "Shared",
+    "iex": "IEX",
+    "iexFrequencyPrice" : "Frequency of prices (sec)",
+    "iexFrequencyDownload" : "Frequence of download of instrument list(days)",
     "end" : "End"
 }

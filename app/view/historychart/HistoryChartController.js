@@ -19,7 +19,6 @@ Ext.define('top.view.historychart.HistoryChartController', {
         me.newsSymbolLoader = null;
         me.loadingSymbol = '';
 
-
         me.tryAddChart();
 
         Ext.defer(function(){
@@ -79,6 +78,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
         me.clear();
         me.currentTab = me.tabs[tab];
         me.lookupReference('btnDynamic').setPressed(!!me.currentTab.dynamic);
+        me.lookupReference('range').setValue(me.currentTab.range || '1y');
         me.view.symbol = me.currentTab.symbol;
         if (me.view.symbol) {
             if (me.chart) {
@@ -97,8 +97,18 @@ Ext.define('top.view.historychart.HistoryChartController', {
             me.currentTab.symbol =  me.view.symbol;
             if (me.lookupReference('btnDynamic')) {
                 me.currentTab.dynamic =  me.lookupReference('btnDynamic').pressed;
+                me.currentTab.range =  me.lookupReference('range').getValue();
+
             }
         }
+    },
+
+    setRange:function(combo, rec) {
+        var me = this;
+        me.currentTab.range = rec.getData().value;
+        me.lookupReference('range').setValue(me.currentTab.range);
+        me.loadingSymbol = '';
+        me.getChartData(me.view.symbol);
     },
 
     setDynamic:function(value, symbol){
@@ -150,7 +160,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
                     data =[];
                 }
 
-                me.chart.series[0].setData(data);
+                me.chart.series[0].setData( data);
                 me.chart.get('chartTop').update({name:symbol});
                 //if (!ls.getValue()) {
                 //    ls.setValue(symbol);
@@ -174,7 +184,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
         if (symbol && me.loadingSymbol !== symbol) {
             me.view.setLoading(true);
             me.loadingSymbol = symbol;
-            me.historicalService.getHistorical(symbol,null, function(data) {
+            me.historicalService.getHistorical(symbol,me.currentTab.range, function(data) {
                 tryAddData(data)
             });
         } else {
@@ -190,16 +200,16 @@ Ext.define('top.view.historychart.HistoryChartController', {
             type: this.view.chartType
         }, chartTop = this.chart ?  this.chart.get('chartTop') : null;
         if (chartTop) {
-            //if (getTypeGroup(this.lastChartType) != getTypeGroup(this.chartType)) {
-            //    newChartOpt.data = this.getChartData();
-            //}
+            if (getTypeGroup(this.lastChartType) != getTypeGroup(this.chartType)) {
+                newChartOpt.data = this.getChartData();
+            }
             chartTop.update(newChartOpt);
             this.lastChartType = this.view.chartType;
         }
 
 
         function getTypeGroup(t) {
-            var tl = t.toLowerCase();
+            var tl = t ? t.toLowerCase() : '';
             if (tl == 'line' || tl == 'area')
                 return 1;
             else

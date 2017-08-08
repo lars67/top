@@ -189,20 +189,23 @@ Ext.define('top.view.main.Main', {
                                 me.fixWS.login();
                             }
 */
-                            var r = Ext.create('top.tools.YQLRequest'),
-                                tpath = '(//table[@class="yfnc_datamodoutline1"])[1]//table//tr[3]/td[2]/a/text()';
-                           // r.get('select * from html where url="http://finance.yahoo.com/q/pr?s='+encodeURI(row.Symbol)+'" and ' +
-                           //     "xpath='" + tpath + "'", function (result) {
-                            r.get(' select * from html where url ="https://s.yimg.com/aq/autoc?query=aq&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"',
-                                function(result){
-                                    var s = result.results[0],
-                                        i1 = s.indexOf('{"ResultSet');
-                                    s = s.substring(i1, s.indexOf(');</body>'));
+                            function onSubscribe(data,isChanges) {
+                                console.log(data);
+                            }
+                            var par = {
+                                url: 'https://api.iextrading.com/1.0/stock/msft/quote',
+                                subscribe: onSubscribe
+                            }
+                            Ext.create('top.service.IEXUrlSubscriber', par);
+                            par = {
+                                url: 'https://api.iextrading.com/1.0/stock/msft/quote',
+                                subscribe: onSubscribe
+                            }
+                            setTimeout( function() {
+                            var par2 = Object.assign({}, par, {url: 'https://api.iextrading.com/1.0/stock/aa/quote'});
+                            Ext.create('top.service.IEXUrlSubscriber', par2 );
 
-                                    console.log(s);
-                                    var ar = JSON.parse(s).Result
-                                    console.log(ar);
-                                })
+                            }, 180000);
 
 
                         }

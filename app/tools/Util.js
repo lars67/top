@@ -1,4 +1,5 @@
 /**
+/**
  * Created by Victor on 12.06.2015.
  */
 Ext.define('top.tools.Util', {
@@ -48,7 +49,7 @@ Ext.define('top.tools.Util', {
             if (!s) {
                 return '';
             }
-            var ar = s.split('-'),
+            var ar = s.split(' ').shift().split('-'),
                 d = new Date(ar[0], ar[1] - 1, ar[2]);
             return d.getTime();
         },
@@ -268,14 +269,14 @@ Ext.define('top.tools.Util', {
                 //xhr.withCredentials = true;
                 xhr.timeout = timeout || 5000;
                 xhr.ontimeout = function () {
-                    reject(data.symbols);
+                    reject();
                 }
                 xhr.open('GET', url, true);
                 xhr.onload = function (req) {
                     resolve(req);
                 }
                 xhr.onerror = function () {
-                    reject(data.symbols);
+                    reject();
                 }
 
                 xhr.send();

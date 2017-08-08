@@ -26,6 +26,7 @@ Ext.define('top.view.settings.Settings', {
                 Ext.create('top.view.settings.OptionTab', {title: STRINGS.get('optionWindow')}),
                 Ext.create('top.view.settings.PortfolioTab', {title: STRINGS.get('portfolio')}),
                 Ext.create('top.view.settings.ChartTab', {title: STRINGS.get('chart')}),
+                Ext.create('top.view.settings.IEXTab', {title: STRINGS.get('iex')}),
             ];
 
             this.mixins.basewindow.setWinConfig({
@@ -53,6 +54,9 @@ Ext.define('top.view.settings.Settings', {
                         break;
                     case 'portfolio':
                         num = 5;
+                        break;
+                    case 'iex':
+                        num = 6;
                         break;
                 }
             }

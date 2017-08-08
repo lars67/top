@@ -9,19 +9,7 @@ Ext.define('top.service.ServerFiles', {
     mapSymboltoCountry : {},
     addedCountries: {},
     filled: false,
-    /*getRowSymbolCountry: function(row) {
-        var country,
-            deferred = new Ext.Deferred();
-        DB.db.symbolCountries.get(row.Symbol).then(
-            function(c){
-                country = c.CountryName || '' ;
-                deferred.resolve(country)
-            },
-            function(err){
-                deferred.reject(err);
-            });
-        return deferred.promise;
-    },*/
+
     getCountry:function(symbol, exchDisp){
       var o, me = this, c =  this.mapSymboltoCountry[symbol];
       if (!c) {
@@ -51,24 +39,7 @@ Ext.define('top.service.ServerFiles', {
                       function(){
                       //no result
                       })
-                 /* var dj = Ext.create('top.service.DowJones'),
-                  dj.lookup(symbol).then(
-                          function(rez){
-                              console.log("dj=%j",rez)
-                              var cObj =  _.find(rez, function(r){
-                                  return r.ticker==symbol && (r.exchange == exchDisp || r.exchange.split(":").pop().replace(/^\s+|\s+$/g, "").indexOf(exchDisp) >= 0);
-                              });
-                              if (!cObj && rez.length>0) {
-                                  console.log('set [0]');
-                                  cObj = rez[0];
-                              }
-                              console.log(symbol+'->'+cObj.country);
 
-                          },
-                          function(err){
-                              console.log(err);
-                          }
-                      );*/
               }
               //try to find exchDisp
               c= '';
@@ -209,7 +180,12 @@ setDatas: function(datas) {
     fillCountry:function(data){
         var me = this;
         data.forEach(function(d){
-            d.country =  me.getCountry(d.Symbol) || '';
+            if (d.iex) {
+                d.country = 'United States';
+            } else {
+                d.country =  me.getCountry(d.Symbol) || '';
+            }
+
         });
     },
     findCountryByCurrency:function(cur) {
