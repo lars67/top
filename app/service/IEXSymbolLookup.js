@@ -54,7 +54,10 @@ var t1=Date.now();
             if (doc && doc.value && doc.value.date) {
 console.log('$$$iex_symbols lookup: getParam '+ (Date.now()-t1));
                 if (doc.value.symbols) {
-                    me.symbols = doc.value.symbols;
+                    me.symbols = doc.value.symbols.map(function(s){
+                        s.country = 'United-States';
+                        return s;
+                    });
 
                 }
                 if (( now - doc.value.date) / 24 / 60 / 60000 > (SETTINGS.iex.frequencyDownload || 7)) {

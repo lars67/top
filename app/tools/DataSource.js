@@ -42,14 +42,14 @@ Ext.define('top.tools.DataSource', {
         "companyName": "Name",
         "primaryExchange": "StockExchange",
         //"calculationPrice": "tops",
-        //"iexRealtimePrice": 144.16,
-        //"iexRealtimeSize": 100,
+        "iexRealtimePrice": "LastTradePrice",
+        "iexRealtimeSize": "LastTradeVolume",
         //"iexLastUpdated": 1498748839398,
         //"delayedPrice": 144.41,
         //"delayedPriceTime": 1498748005359,
         "previousClose": "Close",
-        //"change": -1.67,
-        //"changePercent": -0.01158,
+        "change": "Change",
+        "changePercent": "ChangePercent",
         //"iexMarketPercent": 0.00948,
         "iexVolume": "Volume",
        // "avgTotalVolume": 29623234,
@@ -238,8 +238,8 @@ Ext.define('top.tools.DataSource', {
                 }
             )
         }
-        function next(delay){
-            var d = Date.now() - lastRequest, del= SETTINGS.iex.frequencyPrice || delay;
+        function next(){
+            var d = Date.now() - lastRequest, del= SETTINGS.iex.frequencyPrice *1000;
             console.log('$$$DS next me.timer='+me.timer +' delay='+d+' del='+del);
             if (me.stopped || me.timer > 0) return;
             if (d < del) {

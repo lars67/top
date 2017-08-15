@@ -26,21 +26,17 @@ Ext.define('top.view.settings.IEXTab', {
       {
         xtype:'propertygrid',
         sortableColumns: false,
-        nameColumnWidth: 150,
+        nameColumnWidth: 250,
         source: {
           frequencyPrice: SETTINGS.iex.frequencyPrice,
           frequencyDownload: SETTINGS.iex.frequencyDownload
         },
         sourceConfig: {
             frequencyPrice: {
-                defaultVolume: {
-                    displayName: 'iexFrequencyPrice'
-                }
+                    displayName: STRINGS.get('iexFrequencyPrice')
             },
             frequencyDownload: {
-              defaultVolume: {
-                    displayName: 'iexFrequencyDownload'
-              }
+                    displayName: STRINGS.get('iexFrequencyDownload')
             }
         },
           layout: 'fit',

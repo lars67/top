@@ -8,7 +8,7 @@ Ext.define('top.store.IEXLookupStore', {
     sortOnLoad: false,
     listeners: {},
     data:[],
-    autoSort: false
+    autoSort: false,
 
 
 });

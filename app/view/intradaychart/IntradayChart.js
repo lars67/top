@@ -12,7 +12,8 @@ Ext.define('top.view.intradaychart.IntradayChart', {
         'top.view.intradaychart.IntradayChartController',
         'top.view.intradaychart.IntradayChartModel',
         'top.view.intradaychart.lineOrder',
-        'top.view.intradaychart.Util'
+        'top.view.intradaychart.Util',
+        'top.components.SymbolLookupCombobox'
     ],
 
 
@@ -102,17 +103,19 @@ Ext.define('top.view.intradaychart.IntradayChart', {
                                 me.controller.clearChart();
                             },
 
-                            store: 'top.store.YahooLookupStore',// {type:'yahoolookup'},
+                            store: {type:'iexlookup'},// {type:'yahoolookup'},
                             viewModel: 'marketgrid',
-                            xtype     : 'combobox',
+                            xtype     : 'symbollookup',
                             emptyText : 'Symbol',
                             typeAhead : true,
                             reference: 'lookupSymbol',
                             minChars  : 2,
-                            triggerAction : 'query',
+                            queryMode: 'local',
+                            forceSelection: true,
+                            triggerAction: 'all',
+                            selectOnFocus:true,
                             hideTrigger   : true,
                             displayField  : 'name',
-                            queryParam:'q',
                             valueField  : 'name',
                             width:100,
                             matchFieldWidth: false,
@@ -126,7 +129,7 @@ Ext.define('top.view.intradaychart.IntradayChart', {
                             },
                             listeners:{
                                 select:'lookupSymbolHandler',
-                                collapse: 'collapseLookupSymbolHandler',
+                               // collapse: 'collapseLookupSymbolHandler',
                                 beforequery:'beforequeryLookupSymbol',
                                 keyup: {
                                     fn: 'directInputSymbolHandler',

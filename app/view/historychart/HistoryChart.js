@@ -83,7 +83,7 @@ Ext.define('top.view.historychart.HistoryChart', {
 
                         store: {type:'iexlookup'},// {type:'yahoolookup'},
                         viewModel: 'marketgrid',
-                        xtype     : 'combobox',
+                        xtype     : 'symbollookup',
                         emptyText : 'Symbol',
                         typeAhead : true,
                         reference: 'lookupSymbol',

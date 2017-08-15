@@ -18,8 +18,9 @@ Ext.define('top.view.marketgrid.MarketGrid', {
 
         'top.view.marketgrid.MarketGridController',
         'top.view.marketgrid.MarketGridModel',
-         'top.view.order.orderWin',
-        'top.store.YahooLookupStore'
+        'top.view.order.orderWin',
+        'top.store.YahooLookupStore',
+        'top.components.SymbolLookupCombobox'
     ],
 
 
@@ -142,7 +143,7 @@ Ext.define('top.view.marketgrid.MarketGrid', {
                     hidden: !me.canAddTabs,
                     store: {type:'iexlookup'},
                     viewModel: 'marketgrid',
-                    xtype: 'combobox',
+                    xtype: 'symbollookup',
                     emptyText: 'Lookup',
                     typeAhead: true,
                     reference: 'lookupSymbol',
