@@ -13,7 +13,9 @@
   "author": "TOP",
   "license": "ISC",
   "dependencies": {
+    "bluebird": "^3.5.0",
     "body-parser": "^1.15.2",
+    "csvtojson": "^1.1.7",
     "ejs": "^2.5.5",
     "express": "^4.14.0",
     "express-jwt": "^5.1.0",
@@ -21,6 +23,8 @@
     "https": "^1.0.0",
     "jsonwebtoken": "^7.1.9",
     "nodemailer": "^2.7.0",
+    "request": "^2.81.0",
+    "request-promise": "^4.2.1",
     "tedious": "^2.0.0",
     "uid": "0.0.2"
   },

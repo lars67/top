@@ -11,6 +11,10 @@ const uid = require('uid');
 const low = require('lowdb');
 const config = require('./config.json');
 const mssql = require('./mssql.js').mssql;
+const google = require('./googleHelper.js').googleHelper;
+const googleHelper = new google();
+const yahoo = require('./yahooHelper.js').yahooHelper;
+const yahooHelper = new yahoo();
 const emailConfig = config.email;
 const db = low('db.json');
 db.defaults({ signin: [], users:[] }).value();
@@ -210,6 +214,85 @@ if (signObj) {
 }
 });
 
+app.get('/google/lookup', (req, res) => {
+    googleHelper.symbolLookup(req.query.q)
+        .then((data) => {
+            res.json({result: true, data});
+        })
+        .catch((err) => {
+            res.json({result: false});
+        });
+});
+
+app.get('/google/historical', (req, res) => {
+    googleHelper.historical(req.query.q, req.query.start)// q=exs:symbol, start=Jan+1+2017
+        .then((data) => {
+            console.log('html='+data);
+           res.json({result: true, data});
+        })
+        .catch((err) => {
+            res.json({result: false});
+        });
+});
+
+
+app.get('/yahoo/lookup', (req, res) => {
+    yahooHelper.symbolLookup(req.query.q)
+        .then((data) => {
+            res.json({result: true, data});
+        })
+        .catch((err) => {
+            res.json({result: false});
+        });
+});
+
+app.get('/yahoo/historical', (req, res) => {
+    yahooHelper.historical(req.query.q, req.query.start)// q=exs:symbol, start=Jan+1+2017
+        .then((data) => {
+            console.log('html='+data);
+            res.json({result: true, data});
+        })
+        .catch((err) => {
+            res.json({result: false});
+        });
+});
+app.get('/yahoo/intraday', (req, res) => {
+    yahooHelper.intraday(req.query.q, req.query.start)
+        .then((data) => {
+            res.json({result: true, data});
+        })
+        .catch((err) => {
+            res.json({result: false});
+        });
+});
+app.get('/yahoo/test', (req, res) => {
+    yahooHelper.test()
+        .then((data) => {
+            res.end(data);
+        })
+        .catch((err) => {
+            res.json({result: false});
+        });
+});
+
+app.get('/yahoo/quotes', (req, res) => {
+    yahooHelper.quotes(req.query.q)
+        .then((data) => {
+            res.json({result: true, data});
+        })
+        .catch((err) => {
+            res.json({result: false});
+        });
+});
+app.get('/yahoo/options', (req, res) => {
+    yahooHelper.options(req.query.q)
+        .then((data) => {
+            res.json({result: true, data});
+        })
+        .catch((err) => {
+            res.json({result: false});
+        });
+});
 
 app.listen(port, function() {
   console.log('Express server listening on port '+ port);
