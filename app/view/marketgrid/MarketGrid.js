@@ -141,35 +141,21 @@ Ext.define('top.view.marketgrid.MarketGrid', {
                 {
                     fieldLabel: '',
                     hidden: !me.canAddTabs,
-                    store: {type:'iexlookup'},
+                    store: 'top.store.YahooLookupStore',// {type:'yahoolookup'},
                     viewModel: 'marketgrid',
-                    xtype: 'symbollookup',
+                    xtype: 'combobox',
                     emptyText: 'Lookup',
                     typeAhead: true,
                     reference: 'lookupSymbol',
                     minChars: 2,
-                    queryMode: 'local',
-                    forceSelection: true,
-                    triggerAction: 'all',
-                    selectOnFocus:true,
+                    triggerAction: 'query',
                     hideTrigger: true,
                     displayField: 'name',
+                    queryParam: 'q',//query',
                     valueField: 'name',
                     labelWidth: 10,
                     width: 100,
                     matchFieldWidth: false,
-                  /*  primaryFilter: {
-                        filterFn: function(candidateRecord) {
-                            var value = this.getValue();
-                            $re = '/'+value+'/i';
-                            return match('/'+value+'/i'$re, $str, $matches, PREG_OFFSET_CAPTURE, 0);
-
-// Print the entire match result
-                            var_dump($matches);
-                            return candidateRecord.get('stateName', value, true) ||
-                                Ext.String.startsWith(candidateRecord.get('abbreviation', value, true);
-                        }
-                    }*/
                     listConfig: {
                         loadingText: 'Searching...',
                         emptyText: 'No matching posts found.',
@@ -180,8 +166,11 @@ Ext.define('top.view.marketgrid.MarketGrid', {
                                 '<div style="background:url('+CONTROLLER.resourcePath+'/Images/Flags/16x16/{country}.png) left center no-repeat;padding-left:18px;text-overflow: ellipsis;overflow:hidden;white-space:nowrap;dispaly:table-cell; width:80px">{symbol}</div>' +
                                 '<div style="text-overflow: ellipsis;overflow:hidden;display:table-cell;text-align:left;white-space: nowrap;width: 200px;min-width:200px;max-width:200px">{name}</div>' +
                                 '<div style="display:table-cell;overflow:hidden;width:80px;color:{clr};text-align:right">' +
-                                    //'<img src="resources/images/yahoo.jpg" style="display:{fix}"/>{server}</div>' +
-                                '<svg viewBox="0 0 5 5" style="{groupHide};width: 1.5625rem; height: 1.5625rem; margin-right: 0.625rem; vertical-align: middle; background-color: rgb(255, 210, 110);"><path d="M0,0v5h5V0H0z M4,4H2V3H1V1h3V4z" fill="#ffa200"></path></svg>{server}</div>' +
+                                "<tpl if='src == \"iex\"'>" +
+                                    '<svg viewBox="0 0 5 5" style="{groupHide};width: 16px; height: 16px; margin-right: 5px; vertical-align: middle; background-color: rgb(255, 210, 110);"><path d="M0,0v5h5V0H0z M4,4H2V3H1V1h3V4z" fill="#ffa200"></path></svg>{server}</div>' +
+                                "<tpl elseif='src == \"\"'>" +
+                                    '<img src="resources/images/yahoo.jpg" style="display:{fix}"/>{server}</div>' +
+                                '</tpl>' +
                                 '<div style="display:table-cell;overflow:hidden;width:80px;color:{clr};text-align:right">{exch}</div></div>';
 
                        //     return '<div style="overflow:hidden"><div style="background:url('+CONTROLLER.resourcePath+'/Images/Flags/16x16/{country}.png) left center no-repeat;padding-left:18px;float:left;overflow:hidden;white-space:nowrap; width:100px">{symbol}</div><div style="text-overflow: ellipsis;overflow:hidden;white-space:nowrap;padding;float:left;width:200px">{name}</div><div style="overflow:hidden;float:right;width:80px;color:#BBB;text-align:right">{exch}</span></div></div>';

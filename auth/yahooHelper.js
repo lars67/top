@@ -1,6 +1,6 @@
 'use strict';
 const request = require('request');
-require('request-debug')(request);
+//require('request-debug')(request);
 const rp = require('request-promise');
 const csv = require('csvtojson')
 function yahooHelper() {
@@ -71,7 +71,7 @@ function yahooHelper() {
     this.symbolLookup = (req) => {
         return rp(`${lookupUrl}${req}`).then(
             (html) => {
-                return JSON.parse(html).items;
+                return JSON.parse(html).items.filter( i => 'SEF'.indexOf(r.type) >= 0);
             }
         )
     }
@@ -105,13 +105,15 @@ function yahooHelper() {
 //https://query1.finance.yahoo.com/v7/finance/download/AAPL?period1=1500156858&period2=1502835258&interval=1d&events=history&crumb=opCiJ75Oszz
     //Date,Open,High,Low,Close,Adj Close,Volume\n2017-07-17,957.000000,960.739990,949.241028,953.41
     //https://query2.finance.yahoo.com/v8/finance/chart/IBM?formatted=true&lang=en-US&region=US&period1=1487372400&period2=1495058400&interval=1d&events=div%7Csplit&corsDomain=finance.yahoo.com
-    this.historical = (req, start) => {
-
-        start = Math.round(new Date(start || '2017-01-01').getTime()/1000);
+    this.historical = (req) => {
+        var query = req.query;
+        var start = Math.round( new Date(query.start ?  query.start.replace(/\+/g, '-') : '2017-01-01').getTime()/1000);
+        var end = Math.round((query.end ?  new Date( query.end.replace(/\+/g, '-')).getTime() : Date.now())/1000);
+        var interval = query.interval || '1d';
         console.log('historical start='+start);
         return new Promise((resolve, reject) => {
             var ar = [];
-            var url = `${historicalUrl}${req}?period1=${start}&period2=1502835258&interval=1d&events=history&crumb=${crumb}`;
+            var url = `${historicalUrl}${query.q}?period1=${start}&period2=${end}&interval=${interval}&events=history&crumb=${crumb}`;
             console.log(url);
              csv()
                 .fromStream(

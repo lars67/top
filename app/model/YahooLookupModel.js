@@ -8,7 +8,8 @@ Ext.define('top.model.YahooLookupModel', {
         {name: 'exchDisp', type: 'string'},
         {name: 'typeDisp', type: 'string'},
         {name: 'group', type: 'string'},
-        {name: 'country', type: 'string'}
+        {name: 'country', type: 'string'},
+        {name: 'src', type: 'string'}//iex ''-yahoo
 
     ]
 });

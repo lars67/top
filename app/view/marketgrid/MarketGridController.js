@@ -176,36 +176,10 @@ Ext.define('top.view.marketgrid.MarketGridController', {
 
 
 
-            me.lookupReference('lookupSymbol').getStore().on ('filterchange', function(store, filters, eOpts) {
-              /*  if (filters.length > 0 ) {
-                        var groups = [],
-                            query = arguments[1][0].getValue();
-                        if (query.length > 1) {
-                            Ext.each(CONTROLLER.serverFiles.groups, function (g) {
-                                if (g.Note.toLowerCase().indexOf(query) == 0)//|| g.FullName.toLowerCase().indexOf(query) >= 0)
-                                    groups.push({
-                                        exch: 'Group',
-                                        country: g.CountryName.replace(" ", "-"),
-                                        symbol: g.Name,
-                                        name: g.Note,
-                                        group: g.groupId
-                                    });
-                            });
-                            if (groups.length > 0) {
-                                me.groupsLookup = groups.length;
-                                store.insert(0, groups);
-                                console.log('$$$ insert '+me.groupsLookup);
-                            }
-                        }
-                } else if (me.groupsLookup>0){
-                        store.splice(0,me.groupsLookup)
-                    me.groupsLookup =0;
-                    console.log('$$$ /insert ');
-                }*/
-                console.log('filterchange');
-            });
+ 
             Ext.defer(function(){
-                CONTROLLER.lookupSymbols.getSymbols().then (function(data){
+                me.lookupReference('lookupSymbol').getStore().getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/');
+              /*  CONTROLLER.lookupSymbols.getSymbols().then (function(data){
                     var grs = CONTROLLER.serverFiles.groups.map(function(g) {
                         g.symbol = g.Name;
                         g.name = g.Note;
@@ -216,7 +190,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                         return g;
                     });
                     me.lookupReference('lookupSymbol').store.loadData(grs.concat(data));
-                });
+                });*/
                 me.lookupReference('lookupSymbol').focus();
                 if (me.view && me.view.up('window')){
                     me.view.up('window').on('activate', me.onWindowActivate, me);

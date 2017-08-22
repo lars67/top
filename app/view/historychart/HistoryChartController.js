@@ -21,10 +21,10 @@ Ext.define('top.view.historychart.HistoryChartController', {
 
         me.tryAddChart();
 
+
         Ext.defer(function(){
-            CONTROLLER.lookupSymbols.getSymbols().then (function(data){
-                me.lookupReference('lookupSymbol').store.loadData(data);
-            });
+            var store = me.lookupReference('lookupSymbol').getStore();
+            store.getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/');
             me.lookupReference('lookupSymbol').focus();
             me.view.up('window').on('activate', me.onWindowActivate, me);
         }, 1000);
@@ -80,6 +80,8 @@ Ext.define('top.view.historychart.HistoryChartController', {
         me.lookupReference('btnDynamic').setPressed(!!me.currentTab.dynamic);
         me.lookupReference('range').setValue(me.currentTab.range || '1y');
         me.view.symbol = me.currentTab.symbol;
+        me.symbolSource = me.currentTab.symbolSource;
+        me.lastChartType = me.currentTab.chartType;
         if (me.view.symbol) {
             if (me.chart) {
                 me.getChartData(me.view.symbol);
@@ -95,6 +97,9 @@ Ext.define('top.view.historychart.HistoryChartController', {
         var me = this;
         if (me.currentTab) {
             me.currentTab.symbol =  me.view.symbol;
+            me.currentTab.symbolSource =  me.symbolSource;
+            me.currentTab.chartType = me.lastChartType;
+
             if (me.lookupReference('btnDynamic')) {
                 me.currentTab.dynamic =  me.lookupReference('btnDynamic').pressed;
                 me.currentTab.range =  me.lookupReference('range').getValue();
@@ -150,6 +155,31 @@ Ext.define('top.view.historychart.HistoryChartController', {
     getChartData: function(symbol){
      var me = this,chartTop,
          ls = me.lookupReference('lookupSymbol');
+
+       function prepareChartTypeData(data) {
+               var rez = [];
+               for (var j=0; j<data.length;j++)
+               {
+                   var ar =[];
+                   ar[0] = data[j][0];
+                   me.lastChartType =    me.lastChartType || 'area';
+                   switch (me.lastChartType.toLowerCase()){
+                       case 'line':
+                       case 'area':
+                       default:
+                           ar[1] = data[j][2];
+                           break;
+                       case 'candlestick':
+                       case 'ohlc':
+                           ar=ar.concat([data[j][1],data[j][2],data[j][3],data[j][4]])
+                           break;
+                   }
+                   rez.push(ar);
+               }
+               return rez;
+
+
+       }
         function tryAddData(data) {
             if (me.chart && me.chart.series[0]){
                 me.view.setLoading(false);
@@ -160,7 +190,8 @@ Ext.define('top.view.historychart.HistoryChartController', {
                     data =[];
                 }
 
-                me.chart.series[0].setData( data);
+
+                me.chart.series[0].setData(data.slice());
                 me.chart.get('chartTop').update({name:symbol});
                 //if (!ls.getValue()) {
                 //    ls.setValue(symbol);
@@ -184,8 +215,9 @@ Ext.define('top.view.historychart.HistoryChartController', {
         if (symbol && me.loadingSymbol !== symbol) {
             me.view.setLoading(true);
             me.loadingSymbol = symbol;
-            me.historicalService.getHistorical(symbol,me.currentTab.range, function(data) {
-                tryAddData(data)
+            me.historicalService.getHistorical(symbol,me.currentTab.range, me.symbolSource, function(data) {
+                me.symbolData = data;
+                tryAddData(data);
             });
         } else {
             me.loadingSymbol = symbol;
@@ -200,9 +232,9 @@ Ext.define('top.view.historychart.HistoryChartController', {
             type: this.view.chartType
         }, chartTop = this.chart ?  this.chart.get('chartTop') : null;
         if (chartTop) {
-            if (getTypeGroup(this.lastChartType) != getTypeGroup(this.chartType)) {
-                newChartOpt.data = this.getChartData();
-            }
+          if (getTypeGroup(this.lastChartType) != getTypeGroup(this.view.chartType)) {
+                newChartOpt.data = this.symbolData.slice();
+           }
             chartTop.update(newChartOpt);
             this.lastChartType = this.view.chartType;
         }
@@ -242,12 +274,12 @@ Ext.define('top.view.historychart.HistoryChartController', {
             }
 
         ];
-
+        this.lastChartType = 'area';
         var chartSeries = [
             {
                 name:me.view.symbol,
                 //data:me.getChartData(),
-                type : 'area',
+                type : this.lastChartType,
                 threshold : null,
                 tooltip : {
                     valueDecimals : 2
@@ -456,15 +488,21 @@ Ext.define('top.view.historychart.HistoryChartController', {
         }
     },
 
-    setChart:function(symbol){
+    setChart:function(symbol, record){
         var me = this;
         me.view.symbol = symbol;
+        if ( record) {
+            me.currentRecord = record;
+            me.symbolSource = record.src;
+        }
+
         var tab = _.find(me.tabs, {name: me.currentTab.name});
         if (!me.currentBtnTab){
             me.currentBtnTab =  me.findTab(tab.name)
         }
         tab.name = me.checkNewName(me.view.symbol);
         tab.symbol = me.view.symbol;
+
         me.currentBtnTab.setText(tab.name);
 
         if (me.chart) {
@@ -484,15 +522,15 @@ Ext.define('top.view.historychart.HistoryChartController', {
 
     lookupSymbolHandler:function (combo, record, eOpts) {
         if (record.data){
-            this.setChart(record.data.symbol);
+            this.setChart(record.data.symbol, record);
             combo.reset();
         }
     },
 
     directInputSymbolHandler:function (e) {
-        if (e.getKey() === e.ENTER) {
+      /*  if (e.getKey() === e.ENTER) {
             this.setChart(e.currentTarget.value);
-        }
+        }*/
     },
 
     marketgridRowChange : function(rowObj, id){
@@ -501,7 +539,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
             return;
         }
         if (me.currentTab.dynamic)
-            me.setChart(rowObj.record.Symbol);
+            me.setChart(rowObj.record.Symbol, rowObj.record);
         else
             me.masterSymbol = rowObj.record.Symbol;
     },

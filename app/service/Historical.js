@@ -2,18 +2,18 @@ Ext.define('top.service.Historical', {
     requires: [
         'top.tools.YQLRequest'
     ],
-    getHistorical: function(symbol, range, callback) {
-        var historicData=[], hasHistoricData = false,
+    getHistorical: function (symbol, range, symbolSource, callback) {
+        var historicData = [], hasHistoricData = false,
             today = new Date(),
-            attempt =  0,
+            attempt = 0,
             range = range || '1y';
-            fields = ['Date','Open','High','Low','Close','Volume','Adj Close'];
-            fieldsIEX = ['open','high','low','close','volume', 'unadjustedClose'];
+        fields = ['Date', 'Open', 'High', 'Low', 'Close', 'Volume', 'Adj Close'];
+        fieldsIEX = ['open', 'high', 'low', 'close', 'volume'];//, 'unadjustedClose'];
 
 
         function loadDataIEX() {
-            top.tools.Util.request('https://api.iextrading.com/1.0/stock/'+encodeURI(symbol)+'/chart/'+range)
-                . then ( function(request) {
+            top.tools.Util.request('https://api.iextrading.com/1.0/stock/' + encodeURI(symbol) + '/chart/' + range)
+                .then(function (request) {
                     var json;
                     try {
                         json = JSON.parse(request.currentTarget.response);
@@ -24,86 +24,118 @@ Ext.define('top.service.Historical', {
 
                     if (json) {
                         var rows = [];
-                        json.forEach(function(obj){
-                             var row = [top.tools.Util.getYMDDate(obj.date)];
-                             row.push.apply(row, fieldsIEX.map( function(nm) { return parseFloat(obj[nm])}));
-                             rows.push(row);
+                        json.forEach(function (obj) {
+                            var row = [top.tools.Util.getYMDDate(obj.date)];
+                            row.push.apply(row, fieldsIEX.map(function (nm) {
+                                return parseFloat(obj[nm])
+                            }));
+                            rows.push(row);
                         });
                         //rows = rows.reverse();
-                        DB.db.historical.put({symbol: symbol+'__'+ range, data: rows});
+                        DB.db.historical.put({symbol: symbol + '__' + range, data: rows});
                         callback(rows);
                     } else {
                         console.log("not ok");
                         callback([]);
                     }
-                }, function(err) {
+                }, function (err) {
                     callback([]);
                 });
         }
 
-/*
-        function loadData(oldestDate) {
-            var par = {
-                s:symbol,
-                a: oldestDate.getMonth(),
-                b: oldestDate.getDate(),
-                c: oldestDate.getFullYear(),
-                d: today.getMonth(),
-                e: today.getDate(),
-                f: today.getFullYear(),
-                g:'d',
-            }
-            var r = Ext.create('top.tools.YQLRequest');
-            attempt++;
-            r.get("select * from csv where url='http://ichart.finance.yahoo.com/table.csv?" +
-                top.tools.Util.toQueryParams(par)+"'",
-                function(rows) {
-                    var ar;
-                    if (rows  && rows.query.results) {
-                        rows = rows.query.results.row;
-                        if (rows.length > 0 && !rows[0].col1) {
-                            //404 Not Found
-                            if(attempt < 2) {
-                                Ext.defer(function() {
-                                    loadData(oldestDate)
-                                }, 1000);
-                            } else {
-                                callback([])
-                            }
-                        } else {
-                            console.log("historical ok");
-                            var headers = rows.shift();
-                            Ext.each(rows, function (row, rowN,trows) {
-                                ar = [];
-                                Ext.iterate(row, function (key, value) {
-                                    ar.push(ar.length==0 ? top.tools.Util.getYMDDate(value) : parseFloat(value));
-                                });
-                                trows[rowN] = [].concat(ar);
-                            });
-                            rows = rows.reverse();
-                            DB.db.historical.put({symbol: symbol, data: rows});
-                            callback(rows);
-                        }
+        function loadDataYahoo() {
+            var q = encodeURI(symbol);
+            top.tools.Util.request(SETTINGS.loginUrl + '/top/historical/?q='+encodeURI(symbol)+'&range='+range)
+                .then(function (request) {
+                    var rows;
+                    try {
+                        rows = JSON.parse(request.currentTarget.response);
+                    } catch (err) {
+                        callback([]);
+                    }
+                    if (rows && rows.result && rows.data) {
+                        rows = rows.data;
+                        rows.forEach(function (row) {
+                            row[0] = top.tools.Util.getYMDDate(row[0]);
+                        });
+                        DB.db.historical.put({symbol: symbol + '__' + range, data: rows});
+                        callback(rows);
                     } else {
                         console.log("not ok");
                         callback([]);
                     }
-                }, '?format=json&');
+                }, function (err) {
+                    callback([]);
+                });
         }
-*/
-        DB.db.historical.get(symbol+'__'+range).then( function(data){
+
+        /*
+         function loadData(oldestDate) {
+         var par = {
+         s:symbol,
+         a: oldestDate.getMonth(),
+         b: oldestDate.getDate(),
+         c: oldestDate.getFullYear(),
+         d: today.getMonth(),
+         e: today.getDate(),
+         f: today.getFullYear(),
+         g:'d',
+         }
+         var r = Ext.create('top.tools.YQLRequest');
+         attempt++;
+         r.get("select * from csv where url='http://ichart.finance.yahoo.com/table.csv?" +
+         top.tools.Util.toQueryParams(par)+"'",
+         function(rows) {
+         var ar;
+         if (rows  && rows.query.results) {
+         rows = rows.query.results.row;
+         if (rows.length > 0 && !rows[0].col1) {
+         //404 Not Found
+         if(attempt < 2) {
+         Ext.defer(function() {
+         loadData(oldestDate)
+         }, 1000);
+         } else {
+         callback([])
+         }
+         } else {
+         console.log("historical ok");
+         var headers = rows.shift();
+         Ext.each(rows, function (row, rowN,trows) {
+         ar = [];
+         Ext.iterate(row, function (key, value) {
+         ar.push(ar.length==0 ? top.tools.Util.getYMDDate(value) : parseFloat(value));
+         });
+         trows[rowN] = [].concat(ar);
+         });
+         rows = rows.reverse();
+         DB.db.historical.put({symbol: symbol, data: rows});
+         callback(rows);
+         }
+         } else {
+         console.log("not ok");
+         callback([]);
+         }
+         }, '?format=json&');
+         }
+         */
+        DB.db.historical.get(symbol + '__' + range).then(function (data) {
             if (data && data.data) {
                 historicData = data.data;
                 hasHistoricData = historicData.length > 0 && historicData[0][0] && historicData[0][1];
             }
-        })['finally']( function(i){
+        })['finally'](function (i) {
             if (!hasHistoricData) {
-                loadDataIEX();
+                if (symbolSource === 'iex') {
+                    loadDataIEX();
+                } else {
+                    loadDataYahoo();
+                }
+
             } else {
-                callback(historicData );
+                callback(historicData);
             }
         });
-
 
 
     }
