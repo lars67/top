@@ -13,8 +13,8 @@ const config = require('./config.json');
 const mssql = require('./mssql.js').mssql;
 const top = require('./topHelper.js').topHelper;
 const topHelper = new top();
-const google = require('./googleHelper.js').googleHelper;
-const googleHelper = new google();
+//const google = require('./googleHelper.js').googleHelper;
+//const googleHelper = new google();
 const yahoo = require('./yahooHelper.js').yahooHelper;
 const yahooHelper = new yahoo();
 const emailConfig = config.email;
@@ -39,29 +39,35 @@ const actualSign = db.get('signin')
     });
 db.set('signin', actualSign).value();
 
-app.get('/', function (req, res) {
-    res.send('TOP Auth Server');
-});
-
-app.use(function (req, res, next) {
-    console.log('=%j', req);
-    next();
-});
 
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({extended: true}));
 app.use(function (req, res, next) {
     if (req.headers && req.headers.origin && req.headers.origin) {
-        console.log('->' + req.headers.origin);
+       // console.log('->' + req.headers.origin);
         appUrls.forEach(function (url) {
             if (req.headers.origin.indexOf(url) > -1) {
-                console.log(url + ' ' + req.headers.origin);
+               // console.log(url + ' ' + req.headers.origin);
                 res.header('Access-Control-Allow-Origin', req.headers.origin);
                 res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE");
                 res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
             }
         });
     }
+    next();
+});
+
+app.use(function (err, req, res, next) {
+    console.error(err.stack)
+    res.status(500).send('Something broken!')
+})
+
+app.get('/', function (req, res) {
+    res.send('TOP Auth Server');
+});
+
+app.get('/top/*', function (req, res, next) {
+    console.log('Request URL:', req.originalUrl);
     next();
 });
 
@@ -228,7 +234,7 @@ app.get('/google/lookup', (req, res) => {
 app.get('/google/historical', (req, res) => {
     googleHelper.historical(req.query.q, req.query.start)// q=exs:symbol, start=Jan+1+2017
         .then((data) => {
-            console.log('html=' + data);
+           // console.log('html=' + data);
             res.json({result: true, data});
         })
         .catch((err) => {
@@ -250,7 +256,7 @@ app.get('/yahoo/lookup', (req, res) => {
 app.get('/yahoo/historical', (req, res) => {
     yahooHelper.historical(req)// q=exs:symbol, start=Jan+1+2017
         .then((data) => {
-            console.log('html=' + data);
+           // console.log('html=' + data);
             res.json({result: true, data});
         })
         .catch((err) => {
@@ -270,6 +276,15 @@ app.get('/yahoo/test', (req, res) => {
     yahooHelper.test()
         .then((data) => {
             res.end(data);
+        })
+        .catch((err) => {
+            res.json({result: false});
+        });
+});
+app.get('/yahoo/iii', (req, res) => {
+    yahooHelper.iii(req.query.q, req.query.start)
+        .then((data) => {
+            res.json({result: true, data});
         })
         .catch((err) => {
             res.json({result: false});
@@ -295,13 +310,32 @@ app.get('/yahoo/options', (req, res) => {
         });
 });
 
+app.get('/yahoo/longPolling', (req, res) => {
+    yahooHelper.longPolling(req.query.q)
+        .then((data) => {
+            res.json({result: true, data});
+        })
+        .catch((err) => {
+            res.json({result: false});
+        });
+});
+
+app.get('/echo', (req, res) => {
+    res.end('ok');
+});
 
 app.get('/top/lookup', (req, res) => {
-    const y = yahooHelper.symbolLookup(req.query.q);
+    console.log('/top/lookup '+req.query.q);
+    const y = yahooHelper.symbolLookup(req.query.q).catch( ()=> {
+           console.log('catch promice');
+        }
+    );
     const i = topHelper.symbolLookup(req.query.q);
     Promise.all([i, y]).then(values => {
-        res.json({result: true, data: topHelper.mixLookup(values)});
+        console.log('2 promices');
+        res.json({result: true, data: topHelper.mixLookup(values, yahooHelper)});
     }, err => {
+        console.log('err promices');
         res.json({result: false});
     })
 });
@@ -363,6 +397,8 @@ app.get('/top/historical', (req, res) => {
     }
 )
 
+
+///////////////////////////////////
 app.listen(port, function () {
     console.log('Express server listening on port ' + port);
 });
