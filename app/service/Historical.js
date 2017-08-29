@@ -12,7 +12,7 @@ Ext.define('top.service.Historical', {
 
 
         function loadDataIEX() {
-            top.tools.Util.request('https://api.iextrading.com/1.0/stock/' + encodeURI(symbol) + '/chart/' + range)
+            top.tools.Util.request('https://api.iextrading.com/1.0/stock/' + encodeURI(symbol) + '/chart/' + range, 15000)
                 .then(function (request) {
                     var json;
                     try {
@@ -45,7 +45,7 @@ Ext.define('top.service.Historical', {
 
         function loadDataYahoo() {
             var q = encodeURI(symbol);
-            top.tools.Util.request(SETTINGS.loginUrl + '/top/historical/?q='+encodeURI(symbol)+'&range='+range)
+            top.tools.Util.request(SETTINGS.loginUrl + '/top/historical/?q='+encodeURI(symbol)+'&range='+range, 15000)
                 .then(function (request) {
                     var rows;
                     try {

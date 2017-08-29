@@ -8,6 +8,7 @@ Ext.define('top.tools.DataSource', {
 
     config: {
         url: '',
+        urlYahoo: '',
         path: '',
         query: '',
         delay: 10000,
@@ -16,16 +17,18 @@ Ext.define('top.tools.DataSource', {
         dataExtractor:null,
         prepareValue:null,
         hasSymbols: false,
+        hasSymbolsYahoo: false,
         keyIndex: 5,
         fixSymbols: []
     },
 
     stopped:false,
     data: [],
+    dataYahoo: [],
     fixData:[],
     keyMap : {},
+    keyMapYahoo : {},
     keyMapFix : {},
-    needResumeYahoo: true,
     onWSubscribers: [], //array of fix session on which subscribed
     outgoingSeqNum: 0,
     mapSecFromYahoo : {
@@ -67,75 +70,53 @@ Ext.define('top.tools.DataSource', {
     },
 
     lastSymbols :'',
+    lastSymbolsYahoo :'',
     lastFixSymbolsLength:0,
-    resume: function(symbols, fixSymbols, isNew){
-        console.log('DS.RESUME '+symbols+'| ', fixSymbols.length+'=>'+this.stopped+' '+this.processing);
+    resume: function(symbols, symbolsYahoo, fixSymbols, isNew){
+        console.log('DS.RESUME '+symbols+'| '+symbolsYahoo+ '| '+ fixSymbols.length+'=>'+this.stopped+' '+this.processing);
         this.setUrl(symbols);
+        this.setUrlYahoo(symbolsYahoo);
         var symbolsChanged = this.lastSymbols != symbols;
+        var symbolsYahooChanged = this.lastSymbolsYahoo != symbolsYahoo;
         var fixSymbolsChanged = this.lastFixSymbolsLength != fixSymbols.length;
         this.setHasSymbols(symbols.length > 0);
+        this.setHasSymbolsYahoo(symbolsYahoo.length > 0);
         this.setFixSymbols(fixSymbols);
         this.lastSymbols = symbols;
+        this.lastSymbolsYahoo = symbolsYahoo;
         this.lastFixSymbolsLength = fixSymbols.length;
             if (symbolsChanged) {
                 this.keyMap = {};
                 this.data = [];
-                if(this.timer>0){
+                if (this.timer > 0) {
                     clearTimeout(this.timer);
                     this.timer = 0;
                 }
-                this.needResumeYahoo = true;
-                if (!this.processing){
+                if (!this.processing) {
                     this.processNext()
-                } else{
+                } else {
                     this.needResume = true;
+                }
+            }
+            if (symbolsYahooChanged) {
+
+                this.keyMapYahoo = {};
+                this.dataYahoo = [];
+                if(this.timerYahoo>0){
+                    clearTimeout(this.timerYahoo);
+                    this.timerYahoo = 0;
+                }
+                if (!this.processingYahoo){
+                    this.processNextYahoo()
+                } else{
+                    this.needResumeYahoo = true;
                 }
             }
             if (fixSymbolsChanged) {
                 this.processFix();
             }
     },
-/*
-    spliceUrl:function(key, newUrl) {
-        var ind,
-            me = this,
-            ar = me.getUrl().split('+');
-        if(me.timer>0){
-            clearTimeout(me.timer);
-            me.timer = 0;
-        }
-        var ind = me.keyMap[key];
-        me.data.splice(ind, 1);
-        delete me.keyMap[key];
-        Ext.iterate(me.keyMap, function(k) {
-            if (me.keyMap[k] > ind) {
-                me.keyMap[k] = me.keyMap[k] - 1;
-            }
-        })
-        me.setUrl(newUrl);
-        if (!me.processing){
-            me.processNext()
-        } else{
-            me.skipRequestData = true;
-        }
-    },
-    appendUrl:function(key, newUrl) {
-        var ind,
-            me = this;
-        if(me.timer>0){
-            clearTimeout(me.timer);
-            me.timer = 0;
-        }
-     //   me.data.push({Symbol:key});
-       // me.keyMap[key] = me.data.length - 1;
-            me.setUrl(newUrl);
-        if (!me.processing){
-            me.processNext()
-        } else{
-            me.skipRequestData = true;
-        }
-    },
-*/
+
     processFix: function() {
         var me = this, fixRecs = [], fixSymbols = me.getFixSymbols();
         me.stopped = false;
@@ -195,7 +176,7 @@ Ext.define('top.tools.DataSource', {
                         processed++;
                         var json = mapFromIEX(JSON.parse(request.currentTarget.response));
                         if (me.lastSymbols && me.lastSymbols.indexOf('+'+json.Symbol)>=0) {
-                            console.log('$$$DS /request' +json.symbol);
+                            console.log('$$$DS /request' +s);
                             var ind = me.keyMap[json[keyIndex]],
                                 rowChanges = [];
                             if (ind >= 0) {
@@ -265,6 +246,103 @@ Ext.define('top.tools.DataSource', {
 
     },
 
+    processField: function(v, fieldObj) {
+        if (v === "N/A") {
+            v = '';
+        } else  {
+            if (fieldObj.type === 'float' && v !== '') {
+                v = parseFloat(v);
+            }
+        }
+        return v;
+    },
+
+    processNextYahoo:function() {
+        var me = this, lastRequest = Date.now();
+        function process(){
+            console.log('$$$DS Yahoo processNext() '+me.processing);
+
+            if(me.processingYahoo) {
+                return;
+            }
+            lastRequest = Date.now();
+            var keyIndex = me.getKeyIndex();
+            var s = me.getUrlYahoo();
+            if (!s) {
+                console.log('$$$DS Yahoo processNext() STOPPED ');
+                return;
+            }
+            me.processingYahoo = true;
+            top.tools.Util.request(SETTINGS.loginUrl+'/yahoo/quotes?q='+s).then (
+                    function(request) {
+                        var data = JSON.parse(request.currentTarget.response).data;
+                        data.forEach(function(json) {
+                            var row = {};
+                            top.model.YahooSymbolsModel.fields.forEach(function (f) {
+                                if (f.c >= 0) {
+                                    row[f.name] = me.processField(json[f.c], f);
+                                }
+                            })
+                            row.src = 'yahoo';
+                            console.log('$$$DS Yahoo /request done for' + s);
+                            var ind = me.keyMapYahoo[row[keyIndex]],
+                                rowChanges = [];
+                            if (ind >= 0) {
+                                Ext.iterate(me.dataYahoo[ind], function (key, value) {//search in fields
+                                    if (key.indexOf('delta_') != 0) {
+                                        var v = row[key];
+                                        if (v != value && !(isNaN(v) && isNaN(value))) {
+                                            rowChanges.push([key, v, me.dataYahoo[ind][key]]);
+                                            me.dataYahoo[ind][key] = v;
+                                        }
+                                    }
+                                });
+                            } else {//key absent, add new key
+                                me.dataYahoo.push(row);
+                                me.keyMapYahoo[row[keyIndex]] = me.dataYahoo.length - 1;
+                                me.processCallback([row], false);
+                            }
+                            if (rowChanges.length > 0 && me.processCallback && !me.stopped) {
+                                me.processCallback([{row: row[keyIndex], data: rowChanges}], true);// {row:Symbol, [fld, new, old}
+                            }
+                        })
+                        next();
+
+                    }, function() {
+                        console.log('$$$DS Yahoo /request reject');
+                        next();
+                    })
+
+        }
+        function next(){
+            me.processingYahoo = false;
+            var d = Date.now() - lastRequest, del= 10000;
+           //console.log('$$$DS next me.timer='+me.timer +' delay='+d+' del='+del);
+            if (me.stopped || me.timerYahoo > 0) return;
+            if (d < del) {
+                console.log('$$$DS Yahoo start timer');
+                me.timerYahoo = Ext.Function.defer(function () {
+                    me.timerYahoo = 0;
+                    console.log('$$$DS Yahoo stop timer');
+                    if (!me.stopped) {
+                        process.call(me);
+                    }
+                }, del-d);
+            } else {
+                process();
+            }
+
+        }
+
+        me.stopped = false;
+        if (me.getHasSymbolsYahoo()) {
+
+            process();
+        }
+
+    },
+
+
     start: function(pars, callback, appendCallback) {
         var me = this;
         if (pars) {
@@ -276,7 +354,6 @@ Ext.define('top.tools.DataSource', {
         //me.resume(me.getpars.symbols, pars.fixSymbols, true);
     },
     getFixKey: function(rec){
-      //return  rec.security.server +'_' +rec.security[48];
         return  rec.security.server +'_' +rec.security.exchange+'_'+rec.Symbol;
     },
     subscribeFixSymbol: function(fixSymbolObj, fix) {

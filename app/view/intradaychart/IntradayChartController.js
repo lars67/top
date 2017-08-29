@@ -9,6 +9,9 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
     },
     tabsName: 'intradaytabs',
     renameTabToSymbol: true,
+    requires: [
+        'top.service.Intraday'
+    ],
 
     init: function () {
         var me = this;
@@ -20,9 +23,8 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         me.delayRequest = 60000;
 
         Ext.defer(function () {
-            CONTROLLER.lookupSymbols.getSymbols().then(function (data) {
-                me.lookupReference('lookupSymbol').store.loadData(data);
-            });
+            var store = me.lookupReference('lookupSymbol').getStore();
+            store.getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/');
             me.lookupReference('lookupSymbol').focus();
             me.view.up('window').on('activate', me.onWindowActivate, me);
         }, 1000);
@@ -43,7 +45,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         );
     },
 
-    getChartData: function (symbol) {
+    getChartData: function (symbol, data) {
         var me = this, chartTop,
             ls = me.lookupReference('lookupSymbol');
 
@@ -146,13 +148,18 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
              });*/
             me.enableTradeFrom(true);
         }
+        if (data) {
+            tryAddData(data)
 
-        if (symbol) {
-            me.intradayService.getIntraday(symbol, function (data) {
-                tryAddData(data)
-            });
         } else {
-            tryAddData([]);
+            if (symbol) {
+                me.intradayService.getIntraday(symbol,  me.symbolSource, function (data) {
+                    tryAddData(data)
+                });
+            } else {
+                tryAddData([]);
+            }
+
         }
     },
 
@@ -218,7 +225,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         console.log('startUpdates ' + top.tools.Util.timeNow());
         me.updateTimer = Ext.defer(function () {
             if (me.view) {
-                me.intradayService.getIntradayUpdates(me.view.symbol, function (changes) {
+                me.intradayService.getIntradayUpdates(me.view.symbol, me.symbolSource, function (changes) {
                     if (changes && changes.add && !me.isStopped) {
                         console.log("Intraday replace %s, %j", me.view.symbol, changes);
                         if (me.chart) {//&& data.length > 0  && me.lastTickTime === data[0][0]) {
@@ -253,6 +260,8 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                                     me.chart.redraw();
                                 }
 
+                            } else {
+                                me.getChartData(me.view.symbol, changes.add);
                             }
                         }
 
@@ -469,6 +478,8 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
             })
         }
         me.view.symbol = me.currentTab.symbol;
+        me.symbolSource = me.currentTab.symbolSource;
+
         me.lookupReference('btnDynamic').setPressed(!!me.currentTab.dynamic);
         if (me.view.symbol) {
             if (me.chart) {
@@ -491,7 +502,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
             this.setChart(symbol);
         } else {
             if (me.masterSymbol) {
-                me.setChart(me.masterSymbol);
+                me.setChart(me.masterSymbol, me.masterRecord);
             }
         }
     },
@@ -500,6 +511,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         var me = this;
         if (me.currentTab) {
             me.currentTab.symbol = me.view.symbol;
+            me.currentTab.symbolSource =  me.symbolSource;
             if (me.lookupReference('btnDynamic')) {
                 me.currentTab.dynamic = me.lookupReference('btnDynamic').pressed;
             }
@@ -584,7 +596,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         }
     },
 
-    setChart: function (symbol) {
+    setChart: function (symbol,record) {
         var me = this;
         me.view.symbol = symbol;
         var tab = _.find(me.tabs, {name: me.currentTab.name});
@@ -592,6 +604,10 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
             me.currentBtnTab = me.findTab(tab.name)
         }
         tab.name = me.checkNewName(me.view.symbol);
+        if ( record) {
+            me.currentRecord = record;
+            me.symbolSource = record.src;
+        }
         tab.symbol = me.view.symbol;
         me.currentBtnTab.setText(tab.name);
 
@@ -612,16 +628,16 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
 
     lookupSymbolHandler: function (combo, record, eOpts) {
         if (record.data) {
-            this.setChart(record.data.symbol);
+            this.setChart(record.data.symbol, record.data);
             combo.reset();
 
         }
     },
 
     directInputSymbolHandler: function (e) {
-        if (e.getKey() === e.ENTER) {
-            this.setChart(e.currentTarget.value);
-        }
+        //if (e.getKey() === e.ENTER) {
+         //   this.setChart(e.currentTarget.value);
+        //}
     },
 
     beforequeryLookupSymbol: function (plan) {
@@ -630,9 +646,6 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
 
     },
 
-    collapseLookupSymbolHandler: function (combo) {
-        // combo.reset();
-    },
 
     lineOrderChange: function (order, newValue, newVolume, owner) {
         var me = this;
@@ -672,9 +685,12 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
             return;
         }
         if (me.currentTab.dynamic)
-            me.setChart(rowObj.record.Symbol);
-        else
+            me.setChart(rowObj.record.Symbol, rowObj.record);
+        else {
             me.masterSymbol = rowObj.record.Symbol;
+            me.masterRecord = rowObj.record;
+
+        }
     },
 
     onShowWin: function () {

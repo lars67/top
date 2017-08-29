@@ -126,7 +126,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
             this.setChart(symbol);
         } else {
             if (me.masterSymbol){
-                me.setChart(me.masterSymbol);
+                me.setChart(me.masterSymbol, me.masterRecord);
             }
         }
     },
@@ -540,16 +540,18 @@ Ext.define('top.view.historychart.HistoryChartController', {
         }
         if (me.currentTab.dynamic)
             me.setChart(rowObj.record.Symbol, rowObj.record);
-        else
+        else {
             me.masterSymbol = rowObj.record.Symbol;
+            me.masterRecord = rowObj.record;
+        }
     },
 
     collapseLookupSymbolHandler: function(combo){
        // combo.reset();
     },
     beforequeryLookupSymbol:function(plan){
-        //plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
-        console.log('plan.query '+plan.query);
+        //plan.query = Ext.urlEncode(plan.query);
+       // console.log('plan.query '+plan.query);
 
     },
 

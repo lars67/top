@@ -151,7 +151,7 @@ Ext.define('top.view.marketgrid.MarketGrid', {
                     triggerAction: 'query',
                     hideTrigger: true,
                     displayField: 'name',
-                    queryParam: 'q',//query',
+                    queryParam: 'q',
                     valueField: 'name',
                     labelWidth: 10,
                     width: 100,

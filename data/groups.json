@@ -10,6 +10,17 @@
     "Server" : "Ice",
     "groupId": "1"
   },
+  {
+    "Name": "IEX group",
+    "CountryCode": "840",
+    "FullName": "IEX",
+    "Provider": "IEX",
+    "Note": "Some symbols from IEX",
+    "CountryName": "United States",
+    "Region": "Americas",
+    "Src":"IEX",
+    "groupId": "17"
+  },
 
   {
     "Name": "NSQ",
