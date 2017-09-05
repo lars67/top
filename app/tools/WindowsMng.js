@@ -163,23 +163,26 @@ Ext.define('top.tools.WindowsMng', {
 
         me.fillMenuWorkspace();
 
+        window.addEventListener("beforeunload", function (event) {
+            console.log('$$$$$beforeunload');
 
-         $(window).on('beforeunload', function(event) {
-                 var snapshot, msg = STRINGS.get("workspaceAreModified") + " " + STRINGS.get("quitWithoutSaving");
-                    CONTROLLER.fireEvent('beforeunload');
-                 snapshot = me.getWSSnapshot();
-                 top.service.SymbolSector.save();
-                 if (snapshot != me.currentWS) {
-                     setTimeout(function () {
-                         me.saveInLocalStorage(null, snapshot);
-                     }, 7);
-                     event.returnValue = msg;
-                     return msg;
-                 } else {
-                     console.log('sssssssssssssss');
-                 }
-
+            var snapshot, msg = STRINGS.get("workspaceAreModified") + " " + STRINGS.get("quitWithoutSaving");
+            CONTROLLER.fireEvent('beforeunload');
+            snapshot = me.getWSSnapshot();
+            top.service.SymbolSector.save();
+            //if (snapshot != me.currentWS) {
+                //setTimeout(function () {
+                    me.saveInLocalStorage(null, snapshot);
+               //}, 0);
+                //event.returnValue = msg;
+                //return msg;
+            //} else {
+            //    console.log('sssssssssssssss');
+           // }
+                return null;
         });
+
+
     },
 
 
@@ -877,6 +880,7 @@ Ext.define('top.tools.WindowsMng', {
         if (snapshot) {
             this.currentWS = snapshot;
             localStorage[ name || this.workspaceName] = snapshot;
+            console.log('$$$$$SaveInLocalStorage');
            /* var hasChanges = false,
                 lsc = localStorage[ this.wsname +'_columns'];
             lsc = lsc ? JSON.parse(lsc) : {};

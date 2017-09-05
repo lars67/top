@@ -6,8 +6,8 @@ Ext.define('top.model.YahooSymbolsModel', {
         {name: 'Sector', type:'string', external:true}, //additional add request
         {name: 'StockExchange', type: 'string', yahoo:'x',forex:true, c:6},
         {name: 'server', type: 'string', external:true},
-        {name: 'LastTradeTime', type: 'string', yahoo: 't1'},
-        {name: 'LastTradeDate', type: 'string', yahoo: 'd1'},
+        {name: 'LastTradeTime', type: 'string', yahoo: 't1', c:15},
+        {name: 'LastTradeDate', type: 'string', yahoo: 'd1', c:14},
         {name: 'LastTradePrice', type: 'float', align:'right', yahoo: 'l1', c:7},
         {name: 'LastTradeVolume', type: 'float', align:'right', yahoo: 'k3', c:8},
         {name: 'Change', type: 'float', align:'right', yahoo: 'c1', c:9},
@@ -26,7 +26,7 @@ Ext.define('top.model.YahooSymbolsModel', {
         {name: 'SecurityId', type:'string'},
         {name: 'SecurityIdSource', type:'string'} ,
         {name: 'src', type:'string'},
-        {name: 'country', type:'string', c:14}
+        {name: 'country', type:'string', c:16}
 
 
 

@@ -17,9 +17,20 @@ Ext.define('top.service.Settings', {
     init: function(callback) {
         var me = this, settings = {};
 
-        $(window).on('beforeunload', function(event) {
-            me.saveSettings();
-        });
+        function addUnload(){
+            if (window.WINDOWSMNG) {
+                window.WINDOWSMNG.on('beforeunload', function (event) {
+                    console.log('$$$$$beforeunload saveSettings');
+
+                    me.saveSettings();
+                });
+            } else {
+                setTimeout(function(){
+                    addUnload();
+                }, 1000)
+            }
+        }
+        addUnload();
 
         me.load(me.dataPath +'/settings.json', true).then(
             function (serverSettings) {

@@ -543,6 +543,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 }
             }
             combo.clearValue();
+            this.storeTab();
         }
     },
     beforequeryLookupSymbol:function(plan){
@@ -650,7 +651,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             me.view.symbolsYahoo ='';
         }
         if (me.ds) {
-            me.ds.resume(me.view.symbols,me.view.symbolsYahoo, me.view.fixSymbols,true);
+            me.ds.resume(me.view.symbols,me.view.symbolsYahoo, me.view.fixSymbols);
             console.log( "q="+me.view.symbols);
         } else {
             me.ds = Ext.create('top.tools.DataSource', {
@@ -789,7 +790,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             })
         }
         );
-            me.ds.resume(me.view.symbols, me.view.symbolsYahoo, me.view.fixSymbols, true);
+            me.ds.resume(me.view.symbols, me.view.symbolsYahoo, me.view.fixSymbols);
         }
 
         me.setButtons(true);
@@ -942,7 +943,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
     },
     onShowWin: function() {
         if (this.hidden && this.ds) {
-            this.ds.resume(this.view.symbols, this.view.symbolsYahoo ,this.view.fixSymbols);
+            this.ds.resume(this.view.symbols, this.view.symbolsYahoo ,this.view.fixSymbols, true);
         }
     },
     onHideWin: function() {

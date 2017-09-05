@@ -72,16 +72,17 @@ Ext.define('top.tools.DataSource', {
     lastSymbols :'',
     lastSymbolsYahoo :'',
     lastFixSymbolsLength:0,
-    resume: function(symbols, symbolsYahoo, fixSymbols, isNew){
+    resume: function(symbols, symbolsYahoo, fixSymbols, isNew){ //isNew reopen
         console.log('DS.RESUME '+symbols+'| '+symbolsYahoo+ '| '+ fixSymbols.length+'=>'+this.stopped+' '+this.processing);
         this.setUrl(symbols);
         this.setUrlYahoo(symbolsYahoo);
-        var symbolsChanged = this.lastSymbols != symbols;
-        var symbolsYahooChanged = this.lastSymbolsYahoo != symbolsYahoo;
-        var fixSymbolsChanged = this.lastFixSymbolsLength != fixSymbols.length;
         this.setHasSymbols(symbols.length > 0);
         this.setHasSymbolsYahoo(symbolsYahoo.length > 0);
         this.setFixSymbols(fixSymbols);
+        var symbolsChanged = this.lastSymbols != symbols  || (isNew && this.getHasSymbols());
+        var symbolsYahooChanged = this.lastSymbolsYahoo != symbolsYahoo || (isNew && this.getHasSymbolsYahoo());
+        var fixSymbolsChanged = this.lastFixSymbolsLength != fixSymbols.length  || (isNew && fixSymbols.length > 0);
+
         this.lastSymbols = symbols;
         this.lastSymbolsYahoo = symbolsYahoo;
         this.lastFixSymbolsLength = fixSymbols.length;
@@ -273,7 +274,7 @@ Ext.define('top.tools.DataSource', {
                 return;
             }
             me.processingYahoo = true;
-            top.tools.Util.request(SETTINGS.loginUrl+'/yahoo/quotes?q='+s).then (
+            top.tools.Util.request(SETTINGS.loginUrl+'/yahoo/quotes2?q='+s).then (
                     function(request) {
                         var data = JSON.parse(request.currentTarget.response).data;
                         data.forEach(function(json) {

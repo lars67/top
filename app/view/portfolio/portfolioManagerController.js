@@ -252,7 +252,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
     portfoliosProcess: function(data, oper){
         var me = this;
         console.log("portfoliosProcess data ", data, 'oper ', oper);
-        if (me.closing){
+        if (me.closing || me.isDestroyed){
             return;
         }
         if (oper) {

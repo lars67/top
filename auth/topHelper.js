@@ -75,10 +75,10 @@ function topHelper() {
         let filtered = (iexSymbols || []).filter((iex) => {
             return iex.symbol.toLowerCase().indexOf(q) === 0 || iex.name.toLowerCase().indexOf(q) === 0;
         })
-        if (filtered.length> 15) {
-            filtered = filtered.slice(0,15);
+        if (filtered.length > 15) {
+            filtered = filtered.slice(0, 15);
         }
-        console.log('top/symbolLookup filtered.length='+ filtered.length);
+        console.log('top/symbolLookup filtered.length=' + filtered.length);
         return filtered;
     }
 
@@ -86,7 +86,7 @@ function topHelper() {
     this.mixLookup = (values, yahooHelper) => {//[0:iex, 1:yahoo]
         var used = [];
         values = values.map(v => v || []);
-        console.log('mixLookup '+values.length+' '+values[0].length+' '+values[1].length);
+        console.log('mixLookup ' + values.length + ' ' + values[0].length + ' ' + values[1].length);
         let iex = values[0].map(iex => {
                 iex.exch = 'IEX';
                 return iex;
@@ -101,22 +101,19 @@ function topHelper() {
                     return v;
                 }
             })
-        console.log(' rez.length'+rez.length+' iex.length'+iex.length);
         let skipped = 0;
         if (iex.length > 0) {
-            iex.some ((iexi, i)=> {
-                console.log('l'+i);
+            iex.some((iexi, i) => {
                 if (used.length <= 0 || used.indexOf(i) < 0) {
                     rez.push(iex[i])
                 }
-                if (i>10) return true;
+                if (i > 10) return true;
             });
         }
         console.log('TOP mixLookup returned:' + rez.length + ' values');
         return rez;
     }
-
-
 }
+
 
 exports.topHelper = topHelper;

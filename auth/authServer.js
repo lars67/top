@@ -15,8 +15,8 @@ const top = require('./topHelper.js').topHelper;
 const topHelper = new top();
 //const google = require('./googleHelper.js').googleHelper;
 //const googleHelper = new google();
-const yahoo = require('./yahooHelper.js').yahooHelper;
-const yahooHelper = new yahoo();
+const yahoo = require('./yahooHelper.js')
+const yahooHelper = new yahoo.yahooHelper();
 const emailConfig = config.email;
 const db = low('db.json');
 db.defaults({signin: [], users: []}).value();
@@ -38,7 +38,7 @@ const actualSign = db.get('signin')
         s.date && now - s.date < max_time_save;
     });
 db.set('signin', actualSign).value();
-
+let yahooQuoteSubscriber;
 
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({extended: true}));
@@ -300,6 +300,20 @@ app.get('/yahoo/quotes', (req, res) => {
             res.json({result: false});
         });
 });
+app.get('/yahoo/quotes2', (req, res) => {
+    if (!yahooQuoteSubscriber) {
+        yahooQuoteSubscriber = new yahoo.QuoteSubscriber(yahooHelper);
+    }
+    yahooQuoteSubscriber.getQuotes(req.query.q)
+        .then((data) => {
+            res.json({result: true, data});
+        })
+        .catch((err) => {
+            res.json({result: false});
+        });
+});
+
+
 app.get('/yahoo/options', (req, res) => {
     yahooHelper.options(req.query.q)
         .then((data) => {

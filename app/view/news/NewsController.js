@@ -57,13 +57,17 @@ Ext.define('top.view.news.NewsController', {
     animateRec : function(rec, repeated) {
         var me = this;
         Ext.defer(function(){
-            var row = me.view.gridNews.getView().getRowByRecord(rec);
-            if(row){
-                el = Ext.fly(row);
-                el.highlight("#ffffaa", {duration: 1200});
-                console.log('highlight');
-            } else if (!repeated){
+            if (!me.view) {
                 me.animateRec(rec, true);
+            } else {
+                var row = me.view.gridNews.getView().getRowByRecord(rec);
+                if(row){
+                    el = Ext.fly(row);
+                    el.highlight("#ffffaa", {duration: 1200});
+                    console.log('highlight');
+                } else if (!repeated){
+                    me.animateRec(rec, true);
+                }
             }
         }, 50)
     },
@@ -565,6 +569,8 @@ Ext.define('top.view.news.NewsController', {
             me.newsSymbolLoader.loadSymbolNews(me.view.symbol, me.symbolNewsHandler, me)
             me.lookupReference('lookupSymbol').setValue(me.view.symbol);
             Ext.defer(function(){
+                var store = me.lookupReference('lookupSymbol').getStore();
+                store.getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/');
                 me.lookupReference('lookupSymbol').focus();
                 me.view.up('window').on('activate', me.onWindowActivate, me);
             }, 1000);
@@ -613,8 +619,8 @@ Ext.define('top.view.news.NewsController', {
         }
     },
     beforequeryLookupSymbol:function(plan){
-        plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
-        console.log('plan.query '+plan.query);
+       // plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
+      //  console.log('plan.query '+plan.query);
 
     },
 

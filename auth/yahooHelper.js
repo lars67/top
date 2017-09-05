@@ -27,7 +27,7 @@ function intradaySubscriber(symbol) {
         var url;
         if (data.length == 0 || !start) {
             url = `${intradayUrl}?&interval=1m`//get all
-            start=0;
+            start = 0;
 
         } else {
             const period1 = data[data.length - 1][0] + 1;
@@ -44,7 +44,7 @@ function intradaySubscriber(symbol) {
                 if (timestamp) {
                     let quote = json.chart.result[0].indicators.quote[0];
                     let ar = timestamp.map((t, ind) => {
-                        return [t,
+                        return [t *1000,
                             quote.open[ind],
                             quote.high[ind],
                             quote.low[ind],
@@ -52,10 +52,10 @@ function intradaySubscriber(symbol) {
                             quote.volume[ind],
 
                         ];
-                    });
-                    while (ar.length > 0 && ar[ar.length - 1][1] == null && ar[ar.length - 1][2] == null) {
-                        ar.pop();
-                    }
+                    }).filter(item => item[1]!== null &&  item[2]!== null);
+                   // while (ar.length > 0 && ar[ar.length - 1][1] == null && ar[ar.length - 1][2] == null) {
+                    //    ar.pop();
+                    //}
                     if (data.length) {
                         var newData = [];
                         ar.some((i, ind) => {
@@ -73,7 +73,7 @@ function intradaySubscriber(symbol) {
                         resolve(data);
                     }
                 } else {
-                    if (start == 0 ) {
+                    if (start == 0) {
                         resolve(data);
                     } else {
                         resolve([]);
@@ -81,12 +81,12 @@ function intradaySubscriber(symbol) {
 
                 }
 
-             } else {
-            resolve([]);
-        }
+            } else {
+                resolve([]);
+            }
         })
             .catch((err) => {
-                console.log('INTRADAY requested Data NOT OK '+err);
+                console.log('INTRADAY requested Data NOT OK ' + err);
 
                 resolve([]);
             });
@@ -96,7 +96,7 @@ function intradaySubscriber(symbol) {
     this.getData = (start) => {
         return new Promise((resolve, reject) => {
             const now = Math.round(Date.now() / 1000);
-            if(!start) {
+            if (!start) {
                 start = 0;
             }
             if (now - lastRequest >= 60) {
@@ -109,6 +109,124 @@ function intradaySubscriber(symbol) {
     }
 }
 
+class QuoteSubscriber {
+
+    constructor(yahooHelper) {
+        this.maxDelay = 300000;
+        this._lastClear = 0;
+        this.yahooHelper = yahooHelper;
+        this.quotes = {}; //symbol -> ar
+        this.lastSymbolRequest = {}; //symbol -> ar
+        this.timerId = 0;
+        this.delay = 30000;
+        this.stopped = false;
+        this.step = 30;
+        this.process();
+    }
+
+    _next() {
+        if (this.stopped) return;
+        console.log('_next()');
+        this.timerId = setTimeout(() => {
+            const delta = Date.now() - this._lastClear -this.maxDelay;
+            if (delta > 0) {
+                this._clearQuotes();
+                this._lastClear = Date.now();
+            }
+            if (!this.stopped) {
+                this.process();
+            }
+        }, this.delay);
+
+    }
+
+    process() {
+        console.log('process()');
+        let i1 = 0,
+            symbols = Object.keys(this.quotes) || [],
+            i2 = Math.min(i1 + this.step, symbols.length),
+            reqs = [];
+        if (symbols.length) {
+            while (i1 < symbols.length) {
+                console.log('_request '+i1 +' '+i2);
+                reqs.push(this._request(symbols.slice(i1, i2)));
+                i1 = i2;
+                i2 = Math.min(i1 + this.step, symbols.length);
+            }
+            Promise.all(reqs).then((vals) => {
+                this._next();
+            }, err=> this._next());
+        } else {
+            this._next();
+        }
+    }
+
+    _request(symbols) {
+        const s = symbols.join('+');
+        return this.yahooHelper.quotes(s).then(res => {
+            res.forEach(r => {
+                this.quotes[r[0]] = r;
+            })
+        })
+    }
+
+    getQuotes(s) {
+        return new Promise((resolve, reject) => {
+            let ar = s.trim().split(' ').map(e=> e.trim()).filter(e => !!e);
+            let symbols = Object.keys(this.quotes);
+            ar.forEach(symbol => {
+                this.lastSymbolRequest[symbol] = Date.now();
+            });
+            let newSymbols = ar.filter(i => {
+                const isNew = symbols.indexOf(i) < 0;
+                if (isNew) {
+                    this.quotes[i] = [];
+                }
+                return isNew;
+            })
+            if (newSymbols.length) {
+                console.log('getQuotes new ' + newSymbols.join(','));
+                this._request(newSymbols).then(res => {
+                    resolve(this._getData(ar));
+                }, err => {
+                    reject(err)
+                }).catch(err => {
+                    reject(err);
+                });
+
+            } else {
+                console.log('getQuotes old ' + ar.join(','));
+                resolve(this._getData(ar));
+            }
+        });
+    }
+
+    _getData(symbols) {
+        return symbols.map(q => {
+            return this.quotes[q];
+        }).filter(r=> r.length>0);
+    }
+
+    _clearQuotes() {
+        let symbols = Object.keys(this.lastSymbolRequest);
+        const now = Date.now();
+        symbols.forEach(symbol => {
+            if (now - this.lastSymbolRequest[symbol] > this.maxDelay) {
+                delete this.quotes[symbol];
+                delete this.lastSymbolRequest[symbol];
+            }
+        });
+        console.log('Actual list:'+Object.keys(this.quotes).join(','));
+    }
+
+    stop() {
+        if (this.timerId) {
+            clearTimeout(this.timerId);
+        }
+        this.stopped = true;
+    }
+}
+
 function yahooHelper() {
     const lookupUrl = 'https://finance.yahoo.com/_finance_doubledown/api/resource/searchassist;searchTerm=';
     const historicalUrl = 'https://query1.finance.yahoo.com/v7/finance/download/';
@@ -117,7 +235,7 @@ function yahooHelper() {
     var crumb, yahooCookie;
 
     function getCrumbCookie() {
-        request({timeout:60000, url:`https://finance.yahoo.com/quote/goog/history`}, (error, response, body) => {
+        request({timeout: 60000, url: `https://finance.yahoo.com/quote/goog/history`}, (error, response, body) => {
             if (!error && response.statusCode == 200) {
                 // console.log(body);
                 var m = body.match(/"CrumbStore":{"crumb":"(\w+)"/m);
@@ -174,8 +292,6 @@ function yahooHelper() {
     }
 
 
-
-
     getCrumbCookie();
 
     console.log(__dirname + ' ' + process.cwd());
@@ -213,44 +329,12 @@ function yahooHelper() {
         req = encodeURIComponent(req);
         return rp(`${lookupUrl}${req}`).then(
             (html) => {
-                console.log('yahoo lookup '+JSON.parse(html).items.filter(i => 'SEFI'.indexOf(i.type) >= 0).length);
+                console.log('yahoo lookup ' + JSON.parse(html).items.filter(i => 'SEFI'.indexOf(i.type) >= 0).length);
                 return JSON.parse(html).items.filter(i => 'SEFI'.indexOf(i.type) >= 0);
             }
         )
     }
 
-    /*var iteration =0;
-     var handlers = [];
-     var iiiii = setInterval(()=> {
-     iteration++;
-     console.log('iteration='+iteration);
-     if (iteration > 10) {
-     clearTimeout(iiiii);
-     console.log('CCCCCCCCCCCCCCCCCLEAR')
-
-     } else {
-     while (handlers.length){
-     var h = handlers.shift();
-     h(iteration);
-     }
-
-     }
-
-     }, 20000)
-     this.longPolling = (q) => {
-     return new Promise((resolve, reject) => {
-     const timerId = setTimeout(() => {
-     reject();
-     //res.status(204).end();
-     }, 30000);
-     console.log('added handler '+q);
-
-     handlers.push((i)=>{
-     console.log('resolve '+q +' '+i);
-     resolve(i);
-     })
-     })
-     }*/
 
     function parseDate(s) {
 
@@ -296,7 +380,10 @@ function yahooHelper() {
                     //                   reject('Wrong data');
                     //} else {
                     //csvRow[0] = parseDate(csvRow[0]).getTime();
-                    ar.push(csvRow)
+                    if ( csvRow.length > 5 && csvRow[1]!== null &&  csvRow[2]!== null){
+                        ar.push(csvRow) ;
+                    }
+
                     // }
                 })
                 .on('done', (error) => {
@@ -314,7 +401,7 @@ function yahooHelper() {
     this.intraday = (req, start) => {
         req = encodeURIComponent(req);
         var url = `${intradayUrl}${req}?range=1d&interval=5m`;
-console.log('intraday '+ url);
+        console.log('intraday ' + url);
         return rp(url).then(
             (html) => {
                 const json = JSON.parse(html);
@@ -343,11 +430,11 @@ console.log('intraday '+ url);
     }
 
     //http://finance.yahoo.com/d/quotes.csv?s=AAPL+GOOG+MSFT&f=nab
-    this.quotes = (req, start) => {
+    this.quotes = (req) => {
         req = encodeURIComponent(req);//.replace(/ /g, '+');
         return new Promise((resolve, reject) => {
             var ar = [];
-            var quotesUrl = `https://finance.yahoo.com/d/quotes.csv?s=${req}&f=snbb6aa5xl1k3c1p2c4op`;
+            var quotesUrl = `https://finance.yahoo.com/d/quotes.csv?s=${req}&f=snbb6aa5xl1k3c1p2c4opd1t1`;
             // console.log(`${quotesUrl}&crumb=${crumb}`);
             csv({noheader: true,})
                 .fromStream(
@@ -378,8 +465,8 @@ console.log('intraday '+ url);
                 })
                 .on('done', (error) => {
                     if (error) {
-                        reject(error);
                         console.log('/yahoo/quotes return ERROR ' + error);
+                        reject(error);
                     } else {
                         console.log('/yahoo/quotes return ' + ar.length + ' records');
                         resolve(ar);
@@ -409,6 +496,7 @@ console.log('intraday '+ url);
 
 
 exports.yahooHelper = yahooHelper;
+exports.QuoteSubscriber = QuoteSubscriber;
 /*
  https://futures.io/reviews-brokers-data-feeds/31385-google-finance-historical-daily-data-retrieved-programmatically.html
  http://www.networkerror.org/component/content/article/1-technical-wootness/44-googles-undocumented-finance-api.html
