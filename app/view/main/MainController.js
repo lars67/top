@@ -17,24 +17,24 @@ Ext.define('top.view.main.MainController', {
     ],
 
     showMarketGrid: function(){
-        WINDOWSMNG.createWindow('top.view.marketgrid.MarketGrid');
+        WINDOWSMNG.createWindow('top.view.marketgrid.MarketGrid', {isWindowed:true});
     },
     showStaticOrder : function () {
         WINDOWSMNG.createWindow('top.view.order.staticOrderWin',{isDynamic: true, record: WINDOWSMNG.currentRecord}, true);
     },
     showOptionWindow: function(){
-        WINDOWSMNG.createWindow('top.view.option.Option');
+        WINDOWSMNG.createWindow('top.view.option.Option', {isWindowed:true});
     },
     showIntradayChart: function(){
-        WINDOWSMNG.createWindow('top.view.intradaychart.IntradayChart');
+        WINDOWSMNG.createWindow('top.view.intradaychart.IntradayChart', {isWindowed:true, record: WINDOWSMNG.currentRecord});
 
     },
     showHistoryChart: function(){
-        WINDOWSMNG.createWindow('top.view.historychart.HistoryChart');
+        WINDOWSMNG.createWindow('top.view.historychart.HistoryChart', {isWindowed:true, record: WINDOWSMNG.currentRecord});
 
     },
     showNews: function(){
-        WINDOWSMNG.createWindow('top.view.news.News');
+        WINDOWSMNG.createWindow('top.view.news.News', {isWindowed:true});
     },
     showForex : function () {
         WINDOWSMNG.createWindow('top.view.forex.ForexWin', null, true);

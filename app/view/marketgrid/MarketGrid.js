@@ -170,6 +170,8 @@ Ext.define('top.view.marketgrid.MarketGrid', {
                                     '<svg viewBox="0 0 5 5" style="{groupHide};width: 16px; height: 16px; margin-right: 5px; vertical-align: middle; background-color: rgb(255, 210, 110);"><path d="M0,0v5h5V0H0z M4,4H2V3H1V1h3V4z" fill="#ffa200"></path></svg>{server}</div>' +
                                 "<tpl elseif='src == \"\"'>" +
                                     '<img src="resources/images/yahoo.jpg" style="display:{fix}"/>{server}</div>' +
+                                "<tpl else>" +
+                                '{server}</div>' +
                                 '</tpl>' +
                                 '<div style="display:table-cell;overflow:hidden;width:80px;color:{clr};text-align:right">{exch}</div></div>';
 

@@ -98,7 +98,8 @@ Ext.define('top.store.YahooLookupStore', {
                             country: g.CountryName.replace(" ", "-"),
                             symbol: g.Name,
                             name: g.Note,
-                            group: g.groupId
+                            group: g.groupId,
+                            src:g.Src
                         });
                 });
                 if (groups.length > 0) {

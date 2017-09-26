@@ -18,17 +18,10 @@ Ext.define('top.service.Settings', {
         var me = this, settings = {};
 
         function addUnload(){
-            if (window.WINDOWSMNG) {
-                window.WINDOWSMNG.on('beforeunload', function (event) {
+                CONTROLLER.on('beforeunload', function (event) {
                     console.log('$$$$$beforeunload saveSettings');
-
                     me.saveSettings();
                 });
-            } else {
-                setTimeout(function(){
-                    addUnload();
-                }, 1000)
-            }
         }
         addUnload();
 
@@ -44,47 +37,62 @@ Ext.define('top.service.Settings', {
             });
     },
 
-    loadUserSettings: function(callback) {
+    loadUserSettings: function(callback, keysForReplace) {
         var me = this;
         me.load(me.appendBuildNumber(me.dataPath +'/settings-user.json')).then(
             function (settings) {
-                Ext.apply(me, settings);
-                me.userSettings = (JSON.parse(JSON.stringify(settings)));
+                if (keysForReplace) {
+                    var userSettings = (JSON.parse(JSON.stringify(settings)));
+                    keysForReplace.forEach(function(key){
+                           me[key] =  settings[key];
+                           me.userSettings[key] =  userSettings[key];
+                    });
+                } else {
+                    Ext.apply(me, settings);
+                    me.userSettings = (JSON.parse(JSON.stringify(settings)));
+                }
             },
             function (error) {
                 // Do something on failure.
             }).
             always(function () {
+                if (!keysForReplace) { //replace only loaded keys
+                    var lsettings = localStorage['top_settings_' + user_login];
 
+                    var user_settings = null;
+                    try {
+                        user_settings = JSON.parse(lsettings);
+                    } catch(er){}
 
+                    if (user_settings) {
+                        if (user_settings.fix && user_settings.fix.servers) {
+                            user_settings.fix.servers.forEach(function (s) {
+                                delete s.id
+                            });
+                        }
+                        Ext.iterate(user_settings, function (key, value) {
 
-                var lsettings = localStorage['top_settings_'+ user_login];
-                if (lsettings) {
-                    if (lsettings.fix && lsettings.fix.servers) {
-                        lsettings.fix.servers.forEach(function(s){ delete s.id});
+                            if (me[key]) {
+                                Ext.apply(me[key], value);
+                            } else {
+                                me[key] = value;
+                            }
+
+                        });
+                        //special chec
+                        if (!me.portfolio.display.currencyExposure && me.userSettings.portfolio.display.currencyExposure) {
+                            me.portfolio.display.currencyExposure = me.userSettings.portfolio.display.currencyExposure;
+                        }
+                        if (!me.portfolio.display.currencyExposureHeader && me.userSettings.portfolio.display.currencyExposureHeader) {
+                            me.portfolio.display.currencyExposureHeader = me.userSettings.portfolio.display.currencyExposureHeader;
+                        }
+                        if (!me.fix.markets) {
+                            me.fix.markets = [].concat(me.userSettings.fix.markets);
+                        }
+                    } else {
+                        top.service.Settings.changed = true;
                     }
-                    var user_settings =  JSON.parse(lsettings);
-                    Ext.iterate(user_settings, function(key, value){
-                       if (me[key]) {
-                           Ext.apply(me[key], value);
-                       } else {
-                           me[key] = value;
-                       }
-                    });
-                    //special chec
-                    if (!me.portfolio.display.currencyExposure && me.userSettings.portfolio.display.currencyExposure) {
-                        me.portfolio.display.currencyExposure = me.userSettings.portfolio.display.currencyExposure;
-                    }
-                    if (!me.portfolio.display.currencyExposureHeader && me.userSettings.portfolio.display.currencyExposureHeader) {
-                        me.portfolio.display.currencyExposureHeader = me.userSettings.portfolio.display.currencyExposureHeader;
-                    }
-                    if (!me.fix.markets){
-                        me.fix.markets = [].concat(me.userSettings.fix.markets);
-                    }
-                } else {
-                    top.service.Settings.changed = true;
                 }
-
                 callback();
             });
 

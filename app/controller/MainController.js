@@ -53,7 +53,7 @@ Ext.define('top.controller.MainController', {
         }
     },
 
-    openDB: function () {
+    openDB: function (callback) {
         var me = this;
          window.DB = Ext.create('top.service.DB', {
             callback: function (needReBuild) {
@@ -71,10 +71,21 @@ Ext.define('top.controller.MainController', {
 
                     me.serverFiles.on('filled', function(){
                         console.log('me.serverFiles.fillDB filled me.loginStarted='+me.loginStarted);
-                        if (!me.loginStarted && !!window.user_login){
-                            me.onLogin("OK");
-                            me.loginStarted = true;
+                        if (!!me.controlInitialized) {
+                            window.user_login ='notApp'; //not app
+                            SETTINGS.loadUserSettings(function() {
+                                me.fix = Ext.create('top.service.fix.Controller');
+                                me.fix.init();
+                                WINDOWSMNG = me.windowsMng = Ext.create('top.tools.WindowsMng', {wsname: me.wsname});
+                                callback && callback();
 
+                            });
+                        } else {
+                            if (!me.loginStarted && !!window.user_login){
+                                me.wsname = 'top_' + window.user_login;
+                                me.onLogin("OK");
+                                me.loginStarted = true;
+                            }
                         }
 
                     });
@@ -94,7 +105,7 @@ Ext.define('top.controller.MainController', {
 
             var me = this, session = this.session = new Ext.data.Session();
            // var user_name = decodeURI(Ext.util.Cookies.get("user_name"));
-           var user_login = decodeURI(Ext.util.Cookies.get("user_login"));
+           //var user_login = decodeURI(Ext.util.Cookies.get("user_login"));
            // var user_pwd = decodeURI(Ext.util.Cookies.get("user_pwd"));
             var token = localStorage.getItem('user-token');
 
@@ -104,7 +115,7 @@ Ext.define('top.controller.MainController', {
 
 
         me.resourcePath = me.resourcePath || defPath;
-        me.wsname = 'top_' + user_login || 'noname';
+        me.wsname = 'top_' + window.user_login || 'noname';
         SETTINGS = Ext.create('top.service.Settings', {wsname: me.wsname, dataPath: me.dataPath});
 
         Ext.StoreManager.add('top.store.YahooLookupStore', Ext.create('top.store.YahooLookupStore'));
@@ -125,8 +136,9 @@ Ext.define('top.controller.MainController', {
                 STRINGS = me.strings = Ext.create('top.service.Strings', {
                     wsname: me.wsname, callback: function () {
                         if (isNotApp) {
-                            me.controlInitialized(); //not app
-
+                            me.openDB(function() {
+                                me.controlInitialized(); //not app
+                            });
                         } else {
                             me.loginService = Ext.create('top.service.Login', {url: SETTINGS.loginUrl});
                             if (!token ){
@@ -138,7 +150,8 @@ Ext.define('top.controller.MainController', {
                                         window.user_name = window.user_login = result.user;
                                         window.user_pwd =  result.pwd  ;
                                         window.user_country = result.country;
-                                        me.wsname = 'top_' + result.user;                                        me.openDB();
+                                        me.wsname = 'top_' + result.user;                                        
+					                    me.openDB();
                                     },
                                     function (error) {
                                         // Do something on failure.

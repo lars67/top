@@ -12,7 +12,7 @@ Ext.define('top.model.YahooSymbolsModel', {
         {name: 'LastTradeVolume', type: 'float', align:'right', yahoo: 'k3', c:8},
         {name: 'Change', type: 'float', align:'right', yahoo: 'c1', c:9},
         {name: 'ChangePercent', type: 'float', align:'right', yahoo: 'p2', c:10},
-        {name: 'Volume', type: 'float', align:'right', yahoo: 'v'},
+        {name: 'Volume', type: 'float', align:'right', yahoo: 'v', c:16},
         {name: 'Bid', type: 'float', align:'right', yahoo: 'b',forex:true, c:2},
         {name: 'Ask', type: 'float', align:'right', yahoo: 'a',forex:true, c:4},
         {name: 'BidSize', type: 'float', align:'right', yahoo: 'b6', forex:true, c:3},
@@ -26,7 +26,7 @@ Ext.define('top.model.YahooSymbolsModel', {
         {name: 'SecurityId', type:'string'},
         {name: 'SecurityIdSource', type:'string'} ,
         {name: 'src', type:'string'},
-        {name: 'country', type:'string', c:16}
+        {name: 'country', type:'string', c:17}
 
 
 

@@ -26,7 +26,9 @@ Ext.define('top.view.historychart.HistoryChartController', {
             var store = me.lookupReference('lookupSymbol').getStore();
             store.getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/');
             me.lookupReference('lookupSymbol').focus();
-            me.view.up('window').on('activate', me.onWindowActivate, me);
+            if (me.view.isWindowed) {
+                me.view.up('window').on('activate', me.onWindowActivate, me);
+            }
         }, 1000);
         if (me.view.isWindowed) {
             WINDOWSMNG.on('marketgrid_row_change', me.marketgridRowChange, me);
@@ -460,17 +462,17 @@ Ext.define('top.view.historychart.HistoryChartController', {
     onCloseFunc:function () {
         var view = this.getView();
         this.isStopped = true;
-        this.view.up('window').un('activate', this.onWindowActivate);
         if (this.view.isWindowed) {
+            this.view.up('window').un('activate', this.onWindowActivate);
             WINDOWSMNG.un('marketgrid_row_change', this.marketgridRowChange, this);
             WINDOWSMNG.un('showNewsInChart_changed', this.showNewsInChartChanged, this);
+            if (view.up('window') && view.up('window').dd) {
+                view.up('window').dd.removeListener('dragend', this.onWinDragEnd, this);
+            }
         }
      /*   if (this.winManager && this.lineOrderChange) {
             this.winManager.un('lineorder_change', this.lineOrderChange, this);
         }*/
-        if (view.up('window') && view.up('window').dd) {
-            view.up('window').dd.removeListener('dragend', this.onWinDragEnd, this);
-        }
       /*  if (this.winManager && this.newsProcessBinded) {
             this.winManager.un("symbol_news_changed", this.newsProcessBinded);
         }

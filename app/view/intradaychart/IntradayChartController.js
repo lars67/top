@@ -26,7 +26,9 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
             var store = me.lookupReference('lookupSymbol').getStore();
             store.getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/');
             me.lookupReference('lookupSymbol').focus();
-            me.view.up('window').on('activate', me.onWindowActivate, me);
+            if (me.view.isWindowed) {
+                me.view.up('window').on('activate', me.onWindowActivate, me);
+            }
         }, 1000);
         if (me.view.isWindowed) {
             WINDOWSMNG.on('marketgrid_row_change', this.marketgridRowChange, this);
@@ -713,8 +715,8 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         //var view = this.getView();
         if (this.view.isWindowed) {
             WINDOWSMNG.un('marketgrid_row_change', this.marketgridRowChange, this);
+            this.view.up('window').un('activate', this.onWindowActivate);
         }
-        this.view.up('window').un('activate', this.onWindowActivate);
         this.isStopped = true;
         if (this.updateTimer) {
             clearTimeout(this.tryAddDataTimer);

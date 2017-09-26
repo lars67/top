@@ -32,68 +32,77 @@ Ext.define('top.service.fix.Controller', {
   },
 
   addSession: function (server) {
-    var me = this,
-        deferred = new  Ext.Deferred();
-    me.createSession(server).then(function (fix) {
+    var me = this;
+       // deferred = new  Ext.Deferred();
+    return me.createSession(server).then(function (fix) {
       if(fix.connected) {
         me.orders.reload();
-        deferred.resolve(fix);
-      } else {
-        deferred.reject('Can\'t connect');
+       // deferred.resolve(fix);
+     // } else {
+       // deferred.reject('Can\'t connect');
       }
-    }, function (err) {
-      deferred.reject(err);
+    //}, function (err) {
+     // deferred.reject(err);
     })
-    return deferred.promise;
+   // return deferred.promise;
   },
 
   createSession: function (server) {
     var me = this,
-        deferred = new  Ext.Deferred();
+        defr = new  Ext.Deferred();
     var fix = _.find(me.sessions, function (ses) {
       return ses.sessionName === server.name;
     });
-    if (fix) {
-      fix.openSession({fixServer: server, parser: me.fixParser});
-      console.log('open Session from createSession' +server.name);
-      if (!server.active) {
-        deferred.resolve(fix);
-      }
-    } else {
-      fix =  Ext.create('top.service.FixWSClient', {fixServer: server, parser: me.fixParser});
-      if (!server.active) {
-        deferred.resolve(fix);
-      }
-      console.log('createSession ' +server.name);
-      me.sessions.push(fix);
-    }
-
-    me.onSocketconnect =  function () {
-      fix.login(function () {
-        me.loadSecurity(fix).then( function () {
-              deferred.resolve(fix);
-            }, function () {
-              deferred.reject();
-            },
-            function () {
-              console.log('...');
-            })
-      })
-    }
-    me.onSocketdisconnect = function () {
-      if(!fix.closing && !fix.logined) {
-        console.log('socketdisconnect');
-        CONTROLLER.showNotification('', 'FIX Server '+ fix.sessionName, 'Error in connection establishment', 5000)
-        deferred.reject();
+      me.onSocketconnect = function () {
+          fix.login(function (rez) {
+              if (!rez) {
+                  CONTROLLER.showNotification('', 'FIX Server ' + fix.sessionName, 'Error in connection establishment', 5000)
+                  defr.reject();
+              } else {
+                  me.loadSecurity(fix).then(function () {
+                          defr.resolve(fix);
+                      }, function () {
+                          defr.reject();
+                      },
+                      function () {
+                          console.log('...');
+                      })
+              }
+          })
       }
 
+      me.onSocketdisconnect = function () {
+          if(!fix.closing && !fix.logined) {
+              console.log('socketdisconnect');
+              CONTROLLER.showNotification('', 'FIX Server '+ fix.sessionName, 'Error in connection establishment', 5000)
+              defr.reject();
+          }
+
+      }
+
+      if (fix) {
+        console.log('fix.openSession start');
+        fix.openSession({fixServer: server, parser: me.fixParser});
+        console.log('open Session from createSession' +server.name);
+        if (!server.active) {
+          defr.resolve(fix);
+        }
+      } else {
+        fix =  Ext.create('top.service.FixWSClient', {fixServer: server, parser: me.fixParser});
+        if (!fix.bindedToSocketEvents) {
+              fix.on('socketconnect', me.onSocketconnect);
+              fix.on('socketdisconnect', me.onSocketdisconnect);
+              fix.bindedToSocketEvents = true;
+        }
+
+          if (!server.active) {
+          defr.resolve(fix);
+        }
+        console.log('createSession ' +server.name);
+        me.sessions.push(fix);
     }
-    if (!fix.bindedToSocketEvents) {
-      fix.on('socketconnect', me.onSocketconnect);
-      fix.on('socketdisconnect', me.onSocketdisconnect);
-      fix.bindedToSocketEvents = true;
-    }
-    return deferred.promise;
+
+    return defr.promise;
   },
 
   reloadSession: function (server) {

@@ -571,22 +571,31 @@ Ext.define('top.service.FixWSClient', {
 
 
     login : function(callback){
-        var me = this;
+        var me = this, timerId;
 
         function onLogin(msg){
-           me.toLog('$$$ login callback inside');
-          me.logined = true;
-            me.un('msg_A',onLogin);
-          while(me.delayedRequests.length > 0){
-            var r = me.delayedRequests.shift();
-            me.send(r);
+            if (timerId) {
+                clearTimeout(timerId);
+                timerId = 0;
+            }
+          if (msg) {
+              me.toLog('$$$ login callback inside');
+              me.logined = true;
+              me.un('msg_A',onLogin);
+              while(me.delayedRequests.length > 0){
+                  var r = me.delayedRequests.shift();
+                  me.send(r);
+              }
           }
-
           if(callback){
                me.toLog('$$$ login callback call outer '+me.delayedRequests.length);
                 callback(msg);
             }
         }
+        timerId =Ext.defer(function(){
+            onLogin();
+        }, 5000);
+
         me.toLog('$$$send Login '+me.logined);
         me.on('msg_A',onLogin);
         me.send({  '35': 'A', '90': '0', '108': me.defaultHeartbeatSeconds, 98: '0', 141:'Y'});//login

@@ -195,15 +195,17 @@ Ext.define('top.view.settings.FixServersTab', {
                                     updating: false}
                                 SETTINGS.fix.servers.push(rec);
                                 me.store.loadData(SETTINGS.fix.servers);
-                                CONTROLLER.fix.addSession(rec).then ( function(fix) {
-                                    me.bindServerStatus(rec);
-                                    showToast('', 'Session '+rec.name +' created');
-                                    me.saveSettingActive(rec.name, rec.active);
-                                    me.refreshGrid();
-                                }, function() {
-                                    showToast('Error', 'Session '+rec.name +' is\'t created');
-                                    me.refreshGrid();
-                                });
+                                if (rec.active) {
+                                    CONTROLLER.fix.addSession(rec).then(function (fix) {
+                                        me.bindServerStatus(rec);
+                                        showToast('', 'Session ' + rec.name + ' created');
+                                        me.saveSettingActive(rec.name, rec.active);
+                                        me.refreshGrid();
+                                    }, function () {
+                                        showToast('Error', 'Session ' + rec.name + ' is\'t created');
+                                        me.refreshGrid();
+                                    });
+                                }
                                 } else {
                                 rec.set('name',f.viewModel.get('name')),
                                     rec.set('url', f.viewModel.get('url')),
@@ -276,30 +278,33 @@ Ext.define('top.view.settings.FixServersTab', {
                                         CONTROLLER.fix.closeSession(rec.name);
                                     });
                                     SETTINGS.fix.servers = [];
-                                    SETTINGS.userSettings.fix.servers.forEach(function(s){
-                                        delete s.id
-                                        var sNew = {};
-                                        Ext.apply(sNew, s);
-                                        SETTINGS.fix.servers.push(s);
-                                    });
-                                    store.loadData(SETTINGS.fix.servers);
-                                    SETTINGS.fix.servers.forEach(function(rec, ind) {
-                                       // var recs = {};
-                                       //Ext.apply(recs, rec);
-                                        //delete recs.id;
-                                        CONTROLLER.fix.addSession(rec).then(function (fix) {
-                                            me.bindServerStatus(rec);
-                                            showToast('', 'Session ' + rec.name + ' created');
-                                            me.saveSettingActive(fix.sessionName, fix.fixServer.active);
-//                                            if (SETTINGS.fix.servers.length == ind - 1) {
-                                                me.refreshGrid();
-  //                                          }
-                                        }, function () {
-                                            showToast('Error', 'Session ' + rec.name + ' is\'t created');
-                                            me.refreshGrid();
+                                    SETTINGS.loadUserSettings( function() {
+                                        SETTINGS.fix.servers.forEach(function(s){
+                                            delete s.id;
                                         });
-                                    });
-                                    top.service.Settings.changed = true;
+                                        store.loadData(SETTINGS.fix.servers);
+                                        var ipr = 0;
+                                        SETTINGS.fix.servers.forEach(function(rec, ind) {
+                                                CONTROLLER.fix.addSession(rec).then(function (fix) {
+                                                    me.bindServerStatus(rec);
+                                                    showToast('', 'Session ' + rec.name + ' added');
+                                                    me.saveSettingActive(fix.sessionName, fix.fixServer.active);
+                                                }, function () {
+                                                    showToast('Error', 'Session ' + rec.name + ' is\'t created');
+                                                    //me.refreshGrid();
+                                                }).always(function(){
+                                                    ipr++;
+                                                    if(ipr === SETTINGS.fix.servers.length) {
+                                                        me.refreshGrid();
+                                                    }
+
+                                                });
+
+                                        });
+
+                                        top.service.Settings.changed = true;
+
+                                    }, ['fix']);
                                 }
                             },
                             {

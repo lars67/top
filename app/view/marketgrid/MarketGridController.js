@@ -192,14 +192,13 @@ Ext.define('top.view.marketgrid.MarketGridController', {
     cellContextMenuHandler : function(view, record, item, index, e) {
         var me = this;
         e.stopEvent();
-        if (me.isWindowed===false) return;
-        //me.contextRecord = record.data;
+        if (!me.view.isWindowed) return;
         me.contextViewRecord = record;
         me.gridContextMenu.showAt(e.getXY());
         return false;
     },
 
-    setUrl:function(symbols, group){
+    setUrl:function(symbols, group, groupSrc){
         var me = this;
 
         function  processGroup(append) {
@@ -243,34 +242,31 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     },
                     scope: this,
                     fn: function (choice) {
-                        if (choice == 'yes') {
-                            me.clear();
-                            if (group && group.Server ) {
-                                    processGroup();
+                        if (choice) {
+                            var isClear = choice === 'yes', addStart = '';
+                            if (isClear) {
+                                me.clear();
+                                me.view.symbols = '';
+                                me.view.symbolsYahoo = '';
                             } else {
-                                if (group.Src && group.Src.toLowerCaSE()==='iex'){
-                                    me.view.symbols = symbols;
-                                } else {
-                                    me.view.symbolsYahoo = symbols;
-                                }
-
+                                addStart = '+';
                             }
-                        } else if (choice == 'no') {
-                            if (group && group.Server ) {
-                                processGroup(true);
+                            if (group) {
+                                if (group.Server) {
+                                    processGroup(!isClear);
+                                } else {
+                                    if (group.Src && group.Src.toLowerCase() === 'iex') {
+                                        me.view.symbols += addStart + symbols;
+                                    } else {
+                                        me.view.symbolsYahoo += addStart + symbols;
+                                    }
+                                }
                             } else {
-                                if (group.Src && group.Src.toLowerCaSE()==='iex'){
-                                    me.view.symbols += '+' + symbols;
-                                } else {
-                                    me.view.symbolsYahoo +=  '+' +symbols;
-                                }
-
+                                me.view.symbols += addStart + symbols;
                             }
-                        } else {
-                            return;
+                            me.storeTab();
+                            me.setUrl();
                         }
-                        me.storeTab();
-                        me.setUrl();
                     }
                 });
 
@@ -280,7 +276,11 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 if (group && group.Server) {
                     processGroup();
                 } else {
-                    me.view.symbols = symbols;
+                    if (groupSrc && groupSrc.toLowerCase() === 'iex') {
+                        me.view.symbols = symbols;
+                    } else {
+                        me.view.symbolsYahoo = symbols;
+                    }
                 }
                 me.storeTab();
                 me.setUrl();
@@ -329,17 +329,25 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         }
         me.clear();
         me.currentTab = me.tabs[tab];
+        if (me.currentTab.yahooSymbols) {
+            me.currentTab.table = me.currentTab.table || [];
+            clearFirstPlus(me.currentTab.yahooSymbols).split('+').forEach( function(s){
+                me.currentTab.table.push({Symbol:s, src:'yahoo'});
+            });
+            delete me.currentTab.yahooSymbols;
+        }
+
         if ( me.view.symbols || me.view.fixSymbols && !me.currentTab.table ) {
             //old format
             me.view.symbols = clearFirstPlus(me.currentTab.symbols);
             me.view.fixSymbols = me.currentTab.fixSymbols || [];
         } else {
             me.currentTab.table = me.currentTab.table || [];
-            me.view.symbols = "";
+            me.view.symbols = clearFirstPlus(me.currentTab.symbols);
             me.view.symbolsYahoo = "";
             me.view.fixSymbols = [];
             Ext.each(me.currentTab.table, function(d){
-                if (Object.keys(d).length === 2){
+                if (Object.keys(d).length <= 2){
                     if (d.src ==='yahoo') {
                         me.view.symbolsYahoo += "+" + d.Symbol;
                     } else {
@@ -492,7 +500,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             if (record.data.group){
                 var r = CONTROLLER.serverFiles.getData('groupItems', 'groupId', record.data.group);
                 if (r && r.symbols) {
-                    this.setUrl(r.symbols, record.data.group);//, Ext.getCmp('openInNewTab').getValue());
+                    this.setUrl(r.symbols, record.data.group, record.data.src);//, Ext.getCmp('openInNewTab').getValue());
                 } else if (!r || !r.symbols) {
                     Ext.MessageBox.show('Group is empty');
                 }

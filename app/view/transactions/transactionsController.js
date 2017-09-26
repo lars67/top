@@ -403,8 +403,8 @@ Ext.define('top.view.transactions.transactionsController', {
     }
   },
   beforequeryLookupSymbol:function(plan){
-    plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
-    console.log('plan.query ' + plan.query);
+   // plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
+   // console.log('plan.query ' + plan.query);
 
   },
   marketgridRowChange: function (rowObj, id) {

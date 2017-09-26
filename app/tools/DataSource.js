@@ -173,32 +173,39 @@ Ext.define('top.tools.DataSource', {
             var reqs = symbols.map( function(s) {
                 console.log('$$$DS send request ' +s);
                 return top.tools.Util.request('https://api.iextrading.com/1.0/stock/'+s+'/quote'). then (
-                    function(request) {
+                    function (request) {
                         processed++;
-                        var json = mapFromIEX(JSON.parse(request.currentTarget.response));
-                        if (me.lastSymbols && me.lastSymbols.indexOf('+'+json.Symbol)>=0) {
-                            console.log('$$$DS /request' +s);
-                            var ind = me.keyMap[json[keyIndex]],
-                                rowChanges = [];
-                            if (ind >= 0) {
-                                Ext.iterate(me.data[ind], function (key, value) {//search in fields
-                                    if(key.indexOf('delta_')!=0) {
-                                        var v = json[key];
-                                        if (v != value && !(isNaN(v) && isNaN(value))) {
-                                            rowChanges.push([key, v, me.data[ind][key]]);
-                                            me.data[ind][key] = v;
+                        var json = '';
+                        try {
+                            json = JSON.parse(request.currentTarget.response)
+                            json = mapFromIEX(json);
+                            if (me.lastSymbols && me.lastSymbols.indexOf('+' + json.Symbol) >= 0) {
+                                console.log('$$$DS /request' + s);
+                                var ind = me.keyMap[json[keyIndex]],
+                                    rowChanges = [];
+                                if (ind >= 0) {
+                                    Ext.iterate(me.data[ind], function (key, value) {//search in fields
+                                        if (key.indexOf('delta_') != 0) {
+                                            var v = json[key];
+                                            if (v != value && !(isNaN(v) && isNaN(value))) {
+                                                rowChanges.push([key, v, me.data[ind][key]]);
+                                                me.data[ind][key] = v;
+                                            }
                                         }
-                                    }
-                                });
-                            } else {//key absent, add new key
-                                me.data.push(json);
-                                me.keyMap[json[keyIndex]] = me.data.length - 1;
-                                me.processCallback([json], false);
+                                    });
+                                } else {//key absent, add new key
+                                    me.data.push(json);
+                                    me.keyMap[json[keyIndex]] = me.data.length - 1;
+                                    me.processCallback([json], false);
+                                }
+                                if (rowChanges.length > 0 && me.processCallback && !me.stopped) {
+                                    me.processCallback([{row: json[keyIndex], data: rowChanges}], true);
+                                }
                             }
-                            if (rowChanges.length > 0 && me.processCallback && !me.stopped) {
-                                me.processCallback([{row: json[keyIndex], data: rowChanges}], true);
-                            }
+                        } catch (er) {
+                            console.log(er);
                         }
+
                     }, function() {
                         console.log('$$$DS /request reject' +s);
                         processed++;
@@ -362,10 +369,15 @@ Ext.define('top.tools.DataSource', {
         //var key = fixSymbolObj.Symbol +'_' + fixSymbolObj.server+ ' _'+fixSymbolObj.exchange:
         var def = new Ext.Deferred();
         if (!fix) {
+            console.log('FIX  is absent '+fixSymbolObj.Symbol);
             def.resolve(false);
         } else {
             CONTROLLER.fix.getSecurityByKey(fix.getMarketKey(fixSymbolObj.exchange), fixSymbolObj.Symbol).then(
                 function (security) {
+                    if (!security) {
+                        console.log('FIX security is absent '+fixSymbolObj.Symbol);
+                        def.resolve(false);
+                    }
                     security.server = fix.sessionName;
                     security.exchange = fixSymbolObj.exchange;
                     me.outgoingSeqNum++;

@@ -30,8 +30,8 @@ function intradaySubscriber(symbol) {
             start = 0;
 
         } else {
-            const period1 = data[data.length - 1][0] + 1;
-            const period2 = data[data.length - 1][0] + 300;
+            const period1 = Math.round(data[data.length - 1][0]/1000 + 1);
+            const period2 = Math.round(data[data.length - 1][0]/1000 + 300);
             url = `${intradayUrl}?period1=${period1}&period2=${period2}&interval=1m`;
 
         }
@@ -434,7 +434,7 @@ function yahooHelper() {
         req = encodeURIComponent(req);//.replace(/ /g, '+');
         return new Promise((resolve, reject) => {
             var ar = [];
-            var quotesUrl = `https://finance.yahoo.com/d/quotes.csv?s=${req}&f=snbb6aa5xl1k3c1p2c4opd1t1`;
+            var quotesUrl = `https://finance.yahoo.com/d/quotes.csv?s=${req}&f=snbb6aa5xl1k3c1p2c4opd1t1v`;
             // console.log(`${quotesUrl}&crumb=${crumb}`);
             csv({noheader: true,})
                 .fromStream(
