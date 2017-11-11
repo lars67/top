@@ -50,9 +50,16 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
     getChartData: function (symbol, data) {
         var me = this, chartTop,
             ls = me.lookupReference('lookupSymbol');
-
+        if ( me.view.record) {
+            me.currentRecord = me.view.record;
+            if (me.currentRecord.data) {
+                me.symbolSource = record.data.src;
+            } else if (me.currentRecord.iex) {
+                me.symbolSource = 'iex';
+            }
+        }
         function tryAddData(data) {
-            if (me.chart && me.chart.series[0]) {
+            if (me.view && me.chart && me.chart.series[0]) {
                 me.view.setLoading(false);
                 if (me.view.isWindowed) {
                     me.view.up('window').setTitle('Intraday Chart ' + symbol);
@@ -601,16 +608,23 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
     setChart: function (symbol,record) {
         var me = this;
         me.view.symbol = symbol;
+        if ( record) {
+            me.currentRecord = record;
+            if (record.data) {
+                me.symbolSource = record.data.src;
+            } else if (record.iex) {
+                me.symbolSource = 'iex';
+            } else {
+                me.symbolSource = '';
+            }
+        }
         var tab = _.find(me.tabs, {name: me.currentTab.name});
         if (!me.currentBtnTab) {
             me.currentBtnTab = me.findTab(tab.name)
         }
         tab.name = me.checkNewName(me.view.symbol);
-        if ( record) {
-            me.currentRecord = record;
-            me.symbolSource = record.src;
-        }
         tab.symbol = me.view.symbol;
+        tab.symbolSource = me.symbolSource;
         me.currentBtnTab.setText(tab.name);
 
         if (me.chart) {
@@ -630,7 +644,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
 
     lookupSymbolHandler: function (combo, record, eOpts) {
         if (record.data) {
-            this.setChart(record.data.symbol, record.data);
+            this.setChart(record.data.symbol, record);
             combo.reset();
 
         }

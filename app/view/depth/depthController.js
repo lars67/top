@@ -1,303 +1,374 @@
 Ext.define('top.view.depth.depthController', {
-  extend: 'Ext.app.ViewController',
-  alias: 'controller.depth',
-  requires: [],
+    extend: 'Ext.app.ViewController',
+    alias: 'controller.depth',
+    requires: [],
 
-  mixins: {
-    tabhelper : 'top.mixins.TabHelper'
-  },
-  tabsName:'depthtabs',
-  renameTabToSymbol: true,
+    mixins: {
+        tabhelper: 'top.mixins.TabHelper'
+    },
+    tabsName: 'depthtabs',
+    renameTabToSymbol: true,
 
-  fields: ["Bid", "BidSize", "Chart", "Ask", "AskSize"],
-  defaultColumns: ["Bid", "BidSize", "Chart", "Ask", "AskSize"],
-
-
-  defaultColumnsProp: {
-    Bid: {type: 'float', flex: 1, width: 60},
-    BidSize: {type: 'float', flex: 1, width: 60},
-    Ask: {type: 'float', flex: 1, width: 60},
-    AskSize: {type: 'float', flex: 1, width: 60},
-    Chart: {
-      width: 115,
-      type: '',
-      align: 'center'
-    }
-  },
+    fields: ["Bid", "BidSize", "Chart", "Ask", "AskSize"],
+    defaultColumns: ["Bid", "BidSize", "Chart", "Ask", "AskSize"],
 
 
-  init: function () {
-    var me = this;
-    me.mixins.tabhelper.init(me);
+    defaultColumnsProp: {
+        Bid: {type: 'float', flex: 1, width: 60},
+        BidSize: {type: 'float', flex: 1, width: 60},
+        Ask: {type: 'float', flex: 1, width: 60},
+        AskSize: {type: 'float', flex: 1, width: 60},
+        Chart: {
+            width: 115,
+            type: '',
+            align: 'center'
+        }
+    },
 
-    me.marketDataService = Ext.create('top.service.fix.MarketDataRequest');
-    me.onSubscribeBinded = me.onSubscribe.bind(me);
-    me.marketDataService.subscibeCallback = me.onSubscribeBinded;
-    if (me.view.isWindowed) {
-      WINDOWSMNG.on('marketgrid_row_change', me.marketgridRowChange, this);
-    }
 
+    init: function () {
+        var me = this;
+        me.mixins.tabhelper.init(me);
+        me.lastIEXSymbol = '';
+        me.marketDataService = Ext.create('top.service.fix.MarketDataRequest');
+        me.onSubscribeBinded = me.onSubscribe.bind(me);
+        me.marketDataService.subscibeCallback = me.onSubscribeBinded;
+        me.iexBookSubscriber = me.iexBookSubscriber.bind(me);
+        if (me.view.isWindowed) {
+            WINDOWSMNG.on('marketgrid_row_change', me.marketgridRowChange, this);
+        }
+        me.iexBookSubscriber = me.iexBookSubscriber.bind(me);
+    },
 
-  },
+    getSnapshot: function () {
+        var me = this,
+            cols = [],
+            view = this.getView();
+        for (var j = 0; j < view.columns.length; j++) {
+            cols.push({hidden: view.columns[j].hidden});
+        }
+        return this.view.getSnapshot(
+            {
+                tabs: me.view.tabs,
+                columns: cols
+            });
+    },
 
-  getSnapshot:function () {
-    var me = this,
-        cols = [],
-        view = this.getView();
-    for (var j = 0; j < view.columns.length; j++) {
-      cols.push({hidden:view.columns[j].hidden});
-    }
-    return this.view.getSnapshot(
-        {
-          tabs : me.view.tabs ,
-          columns:cols
+    prepareGrid: function () {
+        var me = this, view = me.view;
+        view.columns = [];
+        for (var j = 0; j < me.fields.length; j++) {
+            var p = me.defaultColumnsProp[me.fields[j]];
+            var t = p ? p.type : "string";
+            var col = {
+                text: me.fields[j],
+                dataIndex: me.fields[j],
+                hidden: me.defaultColumns.indexOf(me.fields[j]) < 0,
+                type: t
+            }
+            if (Ext.isObject(me.defaultColumnsProp[me.fields[j]]))
+                Ext.apply(col, me.defaultColumnsProp[me.fields[j]]);
+            if (view.config.columns)
+                Ext.apply(col, view.config.columns[j])
+            if (t == 'float' || t == 'int')
+                col.align = 'right';
+            if (t == 'float') {
+                col.renderer = function (value, metaData, record, row, col, store, gridView) {
+                    return value == 0 ? '' : parseFloat(value).toFixed(2);
+                }
+            } else if (t == '') {
+                col.renderer = function (v, m, r) {
+                    var va = r.data.Ask * r.data.AskSize,
+                        vb = r.data.Bid * r.data.BidSize,
+                        y1 = 100 * (me.bmax - vb) / (me.bmax + me.amax),
+                        y2 = 100 * (va + me.bmax) / (me.bmax + me.amax);
+                    return Ext.String.format('<div class="rl_progressbar-orderdepth-holder"><div class="rl_progressbar-orderdepth" style="left:{0}%; width:{1}%"></div>', y1, me.y0ab - y1) +
+                        Ext.String.format('<div class="rl_progressbar-orderdepth2" style="left:{0}%; width:{1}%"></div></div>', me.y0ab, y2 - me.y0ab);
+                };
+            }
+            view.columns.push(col);
+        }
+
+        var modelName = 'orderDepthModel' + Ext.id();
+        Ext.define(modelName, {
+            extend: 'Ext.data.Model', fields: getFields(me.fields)
         });
-  },
 
-  prepareGrid: function() {
-    var me = this, view = me.view;
-    view.columns = [];
-    for (var j = 0; j < me.fields.length; j++) {
-      var p = me.defaultColumnsProp[me.fields[j]];
-      var t = p ? p.type : "string";
-      var col = {
-        text: me.fields[j],
-        dataIndex: me.fields[j],
-        hidden:me.defaultColumns.indexOf(me.fields[j]) < 0,
-        type: t
-      }
-      if (Ext.isObject(me.defaultColumnsProp[me.fields[j]]))
-        Ext.apply(col, me.defaultColumnsProp[me.fields[j]]);
-      if (view.config.columns)
-        Ext.apply(col, view.config.columns[j])
-      if (t == 'float' || t == 'int')
-        col.align = 'right';
-      if(t == 'float') {
-        col.renderer = function (value, metaData, record, row, col, store, gridView) {
-          return value== 0 ? '': parseFloat(value).toFixed(2);
-        }
-      }else if (t==''){
-        col.renderer = function (v, m, r) {
-          var va = r.data.Ask * r.data.AskSize,
-              vb = r.data.Bid * r.data.BidSize,
-              y1 = 100 * (me.bmax - vb) / (me.bmax + me.amax),
-              y2 = 100 * (va + me.bmax) / (me.bmax + me.amax);
-          return  Ext.String.format('<div class="rl_progressbar-orderdepth-holder"><div class="rl_progressbar-orderdepth" style="left:{0}%; width:{1}%"></div>',y1,me.y0ab - y1)+
-              Ext.String.format('<div class="rl_progressbar-orderdepth2" style="left:{0}%; width:{1}%"></div></div>',me.y0ab, y2 - me.y0ab);
+        view.store = {
+            model: modelName,
+            data: [],
         };
-      }
-      view.columns.push(col);
-    }
 
-    var modelName= 'orderDepthModel' +  Ext.id();
-    Ext.define(modelName, {
-      extend:'Ext.data.Model', fields:getFields(me.fields)
-    });
+        ///loadorders
+        function getFields(flds) {
+            var fields = [];
+            for (var j = 0; j < flds.length; j++) {
+                var par = me.defaultColumnsProp[flds[j]]
+                var f = {name: flds[j], type: par ? par.type : 'string'};
+                //if (f.type == 'float') {
+                //  f.sortType = 'asFloat';
+                //}
+                fields.push(f);
+            }
+            return fields;
+        }
 
-    view.store = {
-      model: modelName,
-      data: [],
-    };
+    },
 
-    ///loadorders
-    function getFields(flds) {
-      var fields = [];
-      for (var j = 0; j < flds.length; j++) {
-        var par = me.defaultColumnsProp[flds[j]]
-        var f = {name:flds[j], type:par ? par.type : 'string'};
-        //if (f.type == 'float') {
-        //  f.sortType = 'asFloat';
-        //}
-        fields.push(f);
-      }
-      return fields;
-    }
+    toggleDepthTab: function (container, button, pressed) {
+        //console.log("User toggled the '" + button.text + "' button: " + (pressed ? 'on' : 'off'));
+        if (pressed) {
+            this.currentBtnTab = button;
+            this.setTab(button.getText());
+        } else {
+            this.storeTab()
+        }
 
-  },
+    },
 
-  toggleDepthTab: function(container, button, pressed) {
-    //console.log("User toggled the '" + button.text + "' button: " + (pressed ? 'on' : 'off'));
-    if (pressed) {
-      this.currentBtnTab = button;
-      this.setTab(button.getText());
-    } else {
-      this.storeTab()
-    }
-
-  },
-
-  setTab:function(tab) {
-    var me = this;
-    //tab - can be number - index in the me.tabs or
-    if (typeof tab == 'string') {
-      tab = _.findIndex(me.tabs, {name: tab});
-    }
-
-    me.storeTab();
-
-    me.currentTab = me.tabs[tab];
-    if (me.currentTab.record){
-      me.record = me.view.record = me.currentTab.record;
-      me.view.symbol = me.currentTab.record.Symbol;
-      me.requestData(me.view.record);
-    } else {
-      me.record = me.view.record = me.currentTab.record;
-      me.view.symbol = '';
-      me.view.store.loadData([]);
-      me.view.setLoading(false);
-    }
-    me.lookupReference('btnDynamic').setPressed(!!me.currentTab.dynamic);
-  },
-
-  storeTab: function(){
-    var me = this;
-    if (me.currentTab) {
-      if (me.record){
-        me.currentTab.record =  me.record;
-        me.currentTab.symbol =  me.record.Symbol;
-      }
-      if (me.lookupReference('btnDynamic')) {
-        me.currentTab.dynamic =  me.lookupReference('btnDynamic').pressed;
-      }
-    }
-  },
-
-  clear:function() {
-   // this.storeTab();
-    this.record = null;
-    this.cleared = true;
-  },
-
-  renderHandler: function () {
-    var me = this;
-    me.setTab(0);
-   /* if (me.view.record) {
-      me.record = me.view.record;
-      me.view.record;
-      me.requestData(me.record);
-    } else {
-      me.view.setLoading(false);
-    }
-    me.dynamic = !!me.view.dynamic;
-    me.lookupReference('btnDynamic').setPressed(!!me.dynamic);*/
-
-  },
-
-  onCloseWin: function () {
-    var me = this, view = me.getView();
-    me.isStopped = true;
-    if (this.view.isWindowed) {
-      WINDOWSMNG.un('marketgrid_row_change', me.marketgridRowChange, me);
-    }
-    me.marketDataService.unsubscribe(me.onSubscribeBinded);
-  },
-
-
-  requestData: function (record) {
-    var me = this;
-    me.record = record;
-    me.view.symbol = record.Symbol;
-    var tab = _.find(me.tabs, {name: me.currentTab.name});
-    if (!me.currentBtnTab){
-      me.currentBtnTab =  me.findTab(tab.name)
-    }
-    tab.name = me.checkNewName(me.view.symbol);
-    tab.symbol = me.view.symbol;
-    me.currentBtnTab.setText(tab.name);
-
-    me.view.setLoading(true);
-    me.setTitle();
-    me.marketDataService.send(record)
-  },
-
-  lookupSymbolHandler:function (combo, record, eOpts) {
-    if (record.data){
-      record.data.Symbol = record.data.symbol;
-      this.requestData(record.data);
-      combo.reset();
-    }
-  },
-  beforequeryLookupSymbol:function(plan){
-    plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
-    console.log('plan.query '+plan.query);
-
-  },
-  marketgridRowChange: function (rowObj, id) {
-    var me = this;
-    if (!me.view.up('window') || !me.view.up('window').isVisible()) {
-      return;
-    }
-    if (me.currentTab.dynamic){
-      me.requestData(rowObj.record);
-    }
-    me.masterRecord = rowObj.record;
-  },
-
-  setTitle:function(){
-    var me = this,
-        w = me.view.up('window');
-    if (w) {
-      w.setTitle('Depth ' + ( me.record ? me.record.Symbol: ''));
-    }
-  },
-
-  setDynamic:function(value, symbol){
-    var me = this;
-    me.currentTab.dynamic = value;
-    if (value){
-      if (me.masterRecord) {
-        me.requestData(me.masterRecord);
-      }
-    }
-  },
-
-
-  onSubscribe: function (data) {
-    var me = this;
-    if (!me.view) {
-      Ext.defer(function () {
-        me.onSubscribe(data);
-      }, 100);
-      return;
-    }
-    me.view.setLoading(false);
-    if (typeof data == 'string') {
-      CONTROLLER.showNotification(data, 'FIX Server', 'Error in FIX session creation', 3000);
-      me.view.store.loadData([]);
-    } else {
-      //8=FIX.4.49=45735=W34=249=Fats Fast Market52=20160622-22:24:46.13256=CRIMEA22=430=XVIE48=AT0000644505262=mdr_XVIE_1268=15269=0270=90.006271=1269=0270=90.005271=1269=0270=90.004271=1269=0270=90.003271=1269=0270=90.002271=1269=0270=90.001271=1269=0270=90271=100269=1270=90.993271=1269=1270=90.994271=1269=1270=90.995271=1269=1270=90.996271=1269=1270=90.997271=1269=1270=90.998271=1269=1270=90.999271=1269=1270=91271=10010=106
-      console.log('$$$ %j', data);
-      var depths = data[268], prices = [], ind = 0,
-          amax = bmax = 0, vb, va;
-      depths.forEach(function (d) {
-        if (d[269] == 0) {
-          prices.push({Bid: d[270], BidSize: d[271], Ask: '', AskSize: ''});
-          vb = d[270] * d[271];
-          if (bmax < vb) bmax = vb;
-          ind++;
-        } else if(d[269] == 1){
-          if (ind > 0) {
-            var r = prices[prices.length - ind];
-            r.Ask = d[270];
-            r.AskSize = d[271];
-            ind--;
-          } else {
-            prices.push({Bid: '', BidSize: '', Ask: d[270], AskSize: d[271]});
-          }
-          va = d[270] * d[271];
-          if (amax < va) amax = va;
+    setTab: function (tab) {
+        var me = this;
+        //tab - can be number - index in the me.tabs or
+        if (typeof tab == 'string') {
+            tab = _.findIndex(me.tabs, {name: tab});
+        }
+        if (me.currentTab) {
+            me.currentTab.symbol = me.view.symbol;
 
         }
-      })
-      me.bmax = bmax;
-      me.amax = amax;
-      amax + bmax
-      me.y0ab = 100 * bmax / (amax + bmax);
+        me.storeTab();
+
+        me.currentTab = me.tabs[tab];
+        me.view.symbol = me.currentTab.symbol;
+        me.record = me.view.record = me.currentTab.record;
+
+        if (me.currentTab.record) {
+            me.view.symbol = me.currentTab.record.Symbol;
+            me.requestData(me.view.record);
+        } else {
+            me.view.symbol = '';
+            me.view.store.loadData([]);
+            me.view.setLoading(false);
+        }
+        me.lookupReference('btnDynamic').setPressed(!!me.currentTab.dynamic);
+    },
+
+    storeTab: function () {
+        var me = this;
+        if (me.currentTab) {
+            if (me.record) {
+                me.currentTab.record = me.record;
+                me.currentTab.symbol = me.record.Symbol;
+                if (me.record.iex) {
+                    CONTROLLER.iexBook.unSubscribe(me.record.symbol, me.iexBookSubscriber)
+                }
+            }
+            if (me.lookupReference('btnDynamic')) {
+                me.currentTab.dynamic = me.lookupReference('btnDynamic').pressed;
+            }
+        }
+    },
+
+    clear: function () {
+        // this.storeTab();
+        this.record = null;
+        this.cleared = true;
+    },
+
+    renderHandler: function () {
+        var me = this;
+        me.setTab(0);
+        /* if (me.view.record) {
+         me.record = me.view.record;
+         me.view.record;
+         me.requestData(me.record);
+         } else {
+         me.view.setLoading(false);
+         }
+         me.dynamic = !!me.view.dynamic;
+         me.lookupReference('btnDynamic').setPressed(!!me.dynamic);*/
+
+    },
+
+    onCloseWin: function () {
+        var me = this, view = me.getView();
+        me.isStopped = true;
+        if (this.view.isWindowed) {
+            WINDOWSMNG.un('marketgrid_row_change', me.marketgridRowChange, me);
+        }
+        me.marketDataService.unsubscribe(me.onSubscribeBinded);
+        if (me.lastIEXSymbol) {
+            CONTROLLER.iexBook.unSubscribe(me.lastIEXSymbol, me.iexBookSubscriber)
+        }
+    },
+
+    iexBookSubscriber: function (data) {
+        console.log("%j", data);
+        var me = this, prices = [], amax = bmax = 0, vb, va;
+        data.bids.forEach(function (b) {
+            prices.push({Bid: b.price, BidSize: b.size, Ask: '', AskSize: ''});
+            vb = b.price * b.size;
+            if (bmax < vb) bmax = vb;
+        })
+        data.asks.forEach(function (a, i) {
+            va = a.price * a.size;
+            if (amax < va) amax = va;
+            if (i < prices.length) {
+                prices[i].Ask = a.price;
+                prices[i].AskSize = a.size;
+            } else {
+                prices.push({Bid: '', BidSize: '', Ask: a.price, AskSize: a.size});
+            }
+
+            if (amax < va) amax = va;
+        })
+
+        me.bmax = bmax;
+        me.amax = amax;
+
+        me.y0ab = 100 * bmax / (amax + bmax);
+
+        if (me.view && me.view.store) {
+            me.view.store.loadData(prices);
+            me.view.setLoading(false);
+        }
+    },
+
+    requestData: function (record) {
+        var me = this;
+        if (record.src) {
+            record.iex = record.src === 'iex';
+        }
+
+        me.record = record;
+        me.view.symbol = record.Symbol;
+        var tab = _.find(me.tabs, {name: me.currentTab.name});
+        if (!me.currentBtnTab) {
+            me.currentBtnTab = me.findTab(tab.name)
+        }
+        tab.name = me.checkNewName(me.view.symbol);
+        tab.symbol = me.view.symbol;
+        me.currentBtnTab.setText(tab.name);
+        me.view.setLoading(true);
+        me.setTitle();
+        if (me.record.iex) {
+            CONTROLLER.iexBook.reSubscribe(me.lastIEXSymbol, record.Symbol, me.iexBookSubscriber);
+            me.lastIEXSymbol = record.Symbol;
+        } else if (me.record.src == 'fix' || me.record.security){
+            if (me.lastIEXSymbol) {
+                CONTROLLER.iexBook.unSubscribe(me.lastIEXSymbol, me.iexBookSubscriber);
+                me.lastIEXSymbol = '';
+            }
+            me.marketDataService.send(record)
+        } else {
+            me.view.setLoading(false);
+            if (me.lastIEXSymbol) {
+                CONTROLLER.iexBook.unSubscribe(me.lastIEXSymbol, me.iexBookSubscriber);
+                me.lastIEXSymbol = '';
+            }
+
+        }
+
+    },
+
+    lookupSymbolHandler: function (combo, record, eOpts) {
+        if (record.data) {
+            record.data.Symbol = record.data.symbol;
+
+            this.requestData(record.data);
+            combo.reset();
+        }
+    },
 
 
-      me.view.store.loadData(prices);
-    }
-  }
+    marketgridRowChange: function (rowObj, id) {
+        var me = this;
+        if (!me.view.up('window') || !me.view.up('window').isVisible()) {
+            return;
+        }
+        if (me.currentTab.dynamic) {
+            me.requestData(rowObj.record);
+        }
+        me.masterRecord = rowObj.record;
+    },
+
+
+    setTitle: function () {
+        var me = this,
+            w = me.view.up('window');
+        if (w) {
+            w.setTitle('Depth ' + ( me.record ? me.record.Symbol : ''));
+        }
+    },
+
+    setDynamic: function (value, symbol) {
+        var me = this;
+        me.currentTab.dynamic = value;
+        if (value) {
+            if (me.masterRecord) {
+                me.requestData(me.masterRecord);
+            }
+        }
+    },
+
+
+    onSubscribe: function (data) {
+        var me = this;
+        if (!me.view) {
+            Ext.defer(function () {
+                me.onSubscribe(data);
+            }, 100);
+            return;
+        }
+        me.view.setLoading(false);
+        if (typeof data == 'string') {
+            CONTROLLER.showNotification(data, 'FIX Server', 'Error in FIX session creation', 3000);
+            me.view.store.loadData([]);
+        } else {
+            //8=FIX.4.49=45735=W34=249=Fats Fast Market52=20160622-22:24:46.13256=CRIMEA22=430=XVIE48=AT0000644505262=mdr_XVIE_1268=15
+            // 269=0270=90.006271=1
+            // 269=0270=90.005271=1
+            // 269=0270=90.004271=1
+            // 269=0270=90.003271=1
+            // 269=0270=90.002271=1
+            // 269=0270=90.001271=1
+            // 269=0270=90271=100
+            // 269=1270=90.993 271=1
+            // 269=1270=90.994271=1
+            // 269=1270=90.995271=1269=1270=90.996271=1269=1270=90.997271=1269=1270=90.998271=1269=1270=90.999271=1269=1270=91271=10010=106
+            console.log('$$$ %j', data);
+            var depths = data[268], prices = [], ind = 0,
+                amax = bmax = 0, vb, va;
+            depths.forEach(function (d) {
+                if (d[269] == 0) {
+                    prices.push({Bid: d[270], BidSize: d[271], Ask: '', AskSize: ''});
+                    vb = d[270] * d[271];
+                    if (bmax < vb) bmax = vb;
+                    ind++;
+                } else if (d[269] == 1) {
+                    if (ind > 0) {
+                        var r = prices[prices.length - ind];
+                        r.Ask = d[270];
+                        r.AskSize = d[271];
+                        ind--;
+                    } else {
+                        prices.push({Bid: '', BidSize: '', Ask: d[270], AskSize: d[271]});
+                    }
+                    va = d[270] * d[271];
+                    if (amax < va) amax = va;
+
+                }
+            })
+            me.bmax = bmax;
+            me.amax = amax;
+            amax + bmax
+            me.y0ab = 100 * bmax / (amax + bmax);
+
+
+            me.view.store.loadData(prices);
+        }
+    },
+
 
 })
 

@@ -14,7 +14,8 @@ Ext.define('top.controller.MainController', {
         'top.ux.window.Notification',
         'top.service.SymbolSector',
         'top.service.fix.Controller',
-        'top.service.PSService'
+        'top.service.PSService',
+        'top.service.IEXDeepBook'
     ],
 
     config: {
@@ -72,7 +73,7 @@ Ext.define('top.controller.MainController', {
                     me.serverFiles.on('filled', function(){
                         console.log('me.serverFiles.fillDB filled me.loginStarted='+me.loginStarted);
                         if (!!me.controlInitialized) {
-                            window.user_login ='notApp'; //not app
+                           ////$$$$ window.user_login ='notApp'; //not app
                             SETTINGS.loadUserSettings(function() {
                                 me.fix = Ext.create('top.service.fix.Controller');
                                 me.fix.init();
@@ -101,6 +102,7 @@ Ext.define('top.controller.MainController', {
 
     init: function(application) {
         var isNotApp = !!this.controlInitialized;
+        var isNotAppSettings = {user:'victor', pwd:'victor', resourcePath: '/top', dataPath:'/top/data'}
         console.log('$$$Main init()');
 
             var me = this, session = this.session = new Ext.data.Session();
@@ -111,8 +113,16 @@ Ext.define('top.controller.MainController', {
 
             var defPath = window.location.pathname.slice(0, -1);
             me.isNotApp = isNotApp;
-            me.dataPath = me.dataPath || 'data';
+                if (isNotApp) {
+                    me.dataPath = me.dataPath || isNotAppSettings.dataPath || 'data';
+                    window.user_login = isNotAppSettings.user;
+                    window.user_name = isNotAppSettings.user;
+                    window.user_pwd = isNotAppSettings.pwd;
+                    me.resourcePath = isNotAppSettings.resourcePath;
+                } else {
+                    me.dataPath = me.dataPath || 'data';
 
+                }
 
         me.resourcePath = me.resourcePath || defPath;
         me.wsname = 'top_' + window.user_login || 'noname';
@@ -130,7 +140,7 @@ Ext.define('top.controller.MainController', {
         window.CONTROLLER = me;
        // window.console.log = function(){};
         loadSettings();
-
+        me.iexBook = Ext.create('top.service.IEXDeepBook');
         function loadSettings() {
             SETTINGS.init(function () {
                 STRINGS = me.strings = Ext.create('top.service.Strings', {

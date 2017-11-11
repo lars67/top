@@ -3,6 +3,7 @@ Ext.define('top.service.IEXUrlSubscriber', {
     url: '',
     delay: 5000,
     interval: 30000,
+    asIs:false,
     /*
     { subscribe: (data, cischanges), url
      */
@@ -38,7 +39,10 @@ Ext.define('top.service.IEXUrlSubscriber', {
         me.request(this.url, this.delay).then(function (data) {
                 if (data.currentTarget && data.currentTarget.response) {
                     var newData = JSON.parse(data.currentTarget.response);
-                    if (Object.keys(me.data).length < 1 && !me.stopped) {
+                    if (me.asIs && !me.stopped) {
+                        me.subscribe || me.subscribe(me.data);
+                        me.next();
+                    } else if (Object.keys(me.data).length < 1 && !me.stopped) {
                         me.data = newData;
                         me.subscribe || me.subscribe(me.data);
                         me.next();

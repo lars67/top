@@ -996,20 +996,33 @@ Ext.define('top.tools.WindowsMng', {
             }
 
         var groupCountry = CONTROLLER.serverFiles.groups.find(function(g) {
-            return g.CountryName ==  window.user_country;
+            return g.CountryName ==  window.user_country || g.CountryCode ==  window.user_country;
         });
         if (groupCountry) {
             var gr = CONTROLLER.serverFiles.groupItems.find(function(gi) {
                 return groupCountry.groupId == gi.groupId;
             });
             if (gr) {
-                var symbols = gr.symbols.split('+');
-                marketPage.tabs[0].table = symbols || [];
+                if (typeof gr.symbols === 'string') {
+                    gr.symbols = gr.symbols.split('+');
+                }
+                 marketPage.tabs[0].table =  gr.symbols.map(function(s){
+                    return groupCountry.Server ? {
+                        Symbol: s,
+                        server : groupCountry.Server,
+                        exchange: groupCountry.Provider
+                    } : {
+                            Symbol: s,
+                            src: groupCountry.Src ? groupCountry.Src.toLowerCase() : ''
+                        }
+                }) || [];
+                var symbol = gr.symbols.length && gr.symbols[0];
                 screen.windows.push(marketPage);
-                if (symbols.length) {
-                    historyChart.tabs.push({name: symbols[0], symbol: symbols[0], dynamic: true});
-                    intradayChart.tabs.push({name: symbols[0], symbol: symbols[0], dynamic: true});
-                    news.symbol = symbols[0];
+                if (symbol) {
+                    var symbolSrc = marketPage.tabs[0].table[0].src ? 'iex' : '';
+                    historyChart.tabs.push({name: symbol, symbol: symbol, symbolSource:symbolSrc, dynamic: true});
+                    intradayChart.tabs.push({name: symbol, symbol: symbol, symbolSource:symbolSrc, dynamic: true});
+                    news.symbol = symbol;
                 }
                 screen.windows.push(historyChart);
                 screen.windows.push(intradayChart);

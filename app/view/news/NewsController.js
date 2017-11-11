@@ -592,7 +592,7 @@ Ext.define('top.view.news.NewsController', {
 
     symbolNewsHandler: function(data, symbol){
         var me = this;
-        if(data.length > 0 && me.view.symbol == symbol){
+        if(data.length > 0 && e.view && me.view.symbol == symbol){
                 me.view.gridSymbolNews.suspendEvents();
                 data.forEach(function(d){
                     me.view.gridSymbolNews.store.add(d);

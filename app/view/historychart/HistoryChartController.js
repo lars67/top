@@ -10,7 +10,9 @@ Ext.define('top.view.historychart.HistoryChartController', {
     tabsName:'charttabs',
     renameTabToSymbol: true,
     /**
-     * Called when the view is created
+     * Called when the view is createdif (this.chart) {
+            this.setChartSize(this.chart, width, height - (this.view.showToolbar ? 40 : 0));
+        }
      */
     init: function() {
         var me = this;
@@ -40,6 +42,14 @@ Ext.define('top.view.historychart.HistoryChartController', {
 
     tryAddChart: function(){
         var me = this;
+        if ( me.view.record) {
+            me.currentRecord =me.view.record;
+            if (me.currentRecord.data) {
+                me.symbolSource = record.data.src;
+            } else if (me.currentRecord.iex) {
+                me.symbolSource = 'iex';
+            }
+        }
         function addChart(){
             if (Ext.get(me.view.chartContainerName)){
                 if (me.view.symbol) {
@@ -68,6 +78,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
         }
 
     },
+
     setTab:function(tab) {
         var me = this;
         //tab - can be number - index in the me.tabs or
@@ -204,7 +215,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
                         volumes.push([data[j][0], data[j][5]]);
                     me.chart.get('chartVolume').setData(volumes);
                 }
-                if (SETTINGS.historyChart.showNewsInChart) {
+                if (SETTINGS.historyChart && SETTINGS.historyChart.showNewsInChart) {
                     me.initNewsService();
                     me.processRecordSymbolNews(true);
                 }
@@ -495,16 +506,21 @@ Ext.define('top.view.historychart.HistoryChartController', {
         me.view.symbol = symbol;
         if ( record) {
             me.currentRecord = record;
-            me.symbolSource = record.src;
+            if (record.data) {
+                me.symbolSource = record.data.src;
+            } else if (record.iex) {
+                me.symbolSource = 'iex';
+            } else {
+                me.symbolSource = '';
+            }
         }
-
         var tab = _.find(me.tabs, {name: me.currentTab.name});
         if (!me.currentBtnTab){
             me.currentBtnTab =  me.findTab(tab.name)
         }
         tab.name = me.checkNewName(me.view.symbol);
         tab.symbol = me.view.symbol;
-
+        tab.symbolSource = me.symbolSource;
         me.currentBtnTab.setText(tab.name);
 
         if (me.chart) {

@@ -237,7 +237,7 @@ function yahooHelper() {
     function getCrumbCookie() {
         request({timeout: 60000, url: `https://finance.yahoo.com/quote/goog/history`}, (error, response, body) => {
             if (!error && response.statusCode == 200) {
-                // console.log(body);
+                console.log(body);
                 var m = body.match(/"CrumbStore":{"crumb":"(\w+)"/m);
                 if (m) {
                     crumb = m[1];

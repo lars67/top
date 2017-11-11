@@ -78,14 +78,14 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     iconCls:'icon-intraday-chart',
                     text:STRINGS.get('intradayChart'),
                     handler:function (widget, event) {
-                        WINDOWSMNG.createWindow('top.view.intradaychart.IntradayChart', {symbol:me.contextViewRecord.data.Symbol, dynamic:true });
+                        WINDOWSMNG.createWindow('top.view.intradaychart.IntradayChart', {symbol:me.contextViewRecord.data.Symbol, record:me.contextViewRecord.data, dynamic:true });
                     }
                 }),
                 Ext.create('Ext.Action', {
                     iconCls:'icon-history-chart',
                     text:STRINGS.get('historyChart'),
                     handler:function (widget, event) {
-                        WINDOWSMNG.createWindow('top.view.historychart.HistoryChart', {symbol:me.contextViewRecord.data.Symbol, dynamic:true });
+                        WINDOWSMNG.createWindow('top.view.historychart.HistoryChart', {symbol:me.contextViewRecord.data.Symbol, record:me.contextViewRecord.data, dynamic:true });
                     }
                 }),
                 Ext.create('Ext.Action', {
@@ -99,11 +99,11 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     iconCls:'icon-order_depth',
                     text:STRINGS.get('depth'),
                     handler:function (widget, event) {
-                        if (me.hasSecurity(me.contextViewRecord)) {
+                       // if (me.hasSecurity(me.contextViewRecord)) {
                             WINDOWSMNG.createWindow('top.view.depth.depth', {record:me.contextViewRecord.data, dynamic:true });
-                        }  else {
-                            Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
-                        }
+                     //  }  else {
+                        //    Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
+                        //}
 
                     }
                 }),

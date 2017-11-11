@@ -32,7 +32,7 @@ Ext.define('top.service.Historical', {
                             rows.push(row);
                         });
                         //rows = rows.reverse();
-                        DB.db.historical.put({symbol: symbol + '__' + range, data: rows});
+                        DB.db.historical.put({symbol: symbol + '_iex_' + range, data: rows});
                         callback(rows);
                     } else {
                         console.log("not ok");
@@ -119,7 +119,7 @@ Ext.define('top.service.Historical', {
          }, '?format=json&');
          }
          */
-        DB.db.historical.get(symbol + '__' + range).then(function (data) {
+        DB.db.historical.get(symbol + '_'+symbolSource+'_' + range).then(function (data) {
             if (data && data.data) {
                 historicData = data.data;
                 hasHistoricData = historicData.length > 0 && historicData[0][0] && historicData[0][1];

@@ -84,7 +84,10 @@ Ext.define('top.service.fix.MarketDataRequest', {
   },
   unsubscribe:function() {
     var me = this;
-    me.fixWS.un('msg_W', me.subscibeCallback)
+    if (me.fixWS) {
+        me.fixWS.un('msg_W', me.subscibeCallback);
+    }
+
 
   }
 
