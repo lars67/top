@@ -8,14 +8,15 @@ Ext.define("top.view.portfolio.portfolioContent", {
     },
     plugins: ['gridcolumnspanel'],
     width:1000,
-    frame:true,
     shrinkWrap:1,
     stripeRows:true,
     columns:[],
     viewModel:{},
+    isWindowed:true,
     tbar:{
         padding:2,
         margin:0,
+        reference: 'tbar',
         items :[
             {
 
@@ -94,6 +95,14 @@ Ext.define("top.view.portfolio.portfolioContent", {
                         }
                     },
                     {
+                        bind: {text:'Perfomance Chart'},
+                        iconCls:'icon-portfolio',
+                        handler:function (item) {
+                            var form = item.up('grid');
+                            WINDOWSMNG.createOneWindow('top.view.portfolio.perfomanceChart',  form ?{portfolio_id:form.controller.portfolio_id,  record:form.record} : null);
+                        }
+                    },
+                    {
                         bind: {text:'{assetType}'},
                         iconCls:'icon-portfolio',
                         hidden: true,
@@ -149,7 +158,7 @@ Ext.define("top.view.portfolio.portfolioContent", {
         var me = this;
         this.mixins.basewindow.setWinConfig({
             width:600,
-            height:500,
+            height: me.isWindowed ? 500  : undefined,
             iconCls:'icon-tradingbox',
             animCollapse:false,
             border:false,

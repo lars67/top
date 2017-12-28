@@ -83,37 +83,39 @@ function topHelper() {
     }
 
 
-    this.mixLookup = (values, yahooHelper) => {//[0:iex, 1:yahoo]
-        var used = [];
-        values = values.map(v => v || []);
-        console.log('mixLookup ' + values.length + ' ' + values[0].length + ' ' + values[1].length);
-        let iex = values[0].map(iex => {
-                iex.exch = 'IEX';
-                return iex;
-            }),
-            rez = values[1].map((v) => {
-                let itrg = iex.findIndex((i, ind) => i.symbol === v.symbol);
-                if (itrg >= 0) {
-                    used.push(itrg);
-                    return iex[itrg];
-                } else {
-                    v.country = yahooHelper.getCountry(v.symbol);
-                    return v;
-                }
-            })
-        let skipped = 0;
-        if (iex.length > 0) {
-            iex.some((iexi, i) => {
-                if (used.length <= 0 || used.indexOf(i) < 0) {
-                    rez.push(iex[i])
-                }
-                if (i > 10) return true;
-            });
-        }
-        console.log('TOP mixLookup returned:' + rez.length + ' values');
-        return rez;
+
+this.mixLookup = (values, yahooHelper) => {//[0:iex, 1:yahoo]
+    var used = [];
+    values = values.map(v => v || []);
+    console.log('mixLookup ' + values.length + ' ' + values[0].length + ' ' + values[1].length);
+    let iex = values[0].map(iex => {
+        iex.exch = 'IEX';
+    return iex;
+}),
+    rez = values[1].map((v) => {
+            let itrg = iex.findIndex((i, ind) => i.symbol === v.symbol);
+    if (itrg >= 0) {
+        used.push(itrg);
+        return iex[itrg];
+    } else {
+        v.country = yahooHelper.getCountry(v.symbol);
+        return v;
     }
+})
+    let skipped = 0;
+    if (iex.length > 0) {
+        iex.some((iexi, i) => {
+            if (used.length <= 0 || used.indexOf(i) < 0) {
+            rez.push(iex[i])
+        }
+        if (i > 10) return true;
+    });
+    }
+    console.log('TOP mixLookup returned:' + rez.length + ' values');
+    return rez;
 }
+}
+
 
 
 exports.topHelper = topHelper;

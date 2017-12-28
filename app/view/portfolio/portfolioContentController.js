@@ -23,6 +23,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     },
     actualPositions :[],
     init: function () {
+        var me = this;
         var viewModel = this.getViewModel();
         viewModel.set('portfolioCharts', STRINGS.get('portfolioCharts'));
         viewModel.set('sectorChart', STRINGS.get('sectorChart'));
@@ -30,8 +31,14 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         viewModel.set('largestHoldings', STRINGS.get('largestHoldings'));
         viewModel.set('assetType', STRINGS.get('assetType'));
         viewModel.set('portfolioRegion', STRINGS.get('portfolioRegion'));
-        this.gridData = [];
-        this.changes = {};
+        me.gridData = [];
+        me.changes = {};
+        if(!me.view.isWindowed) {
+            me.lookupReference('tbar').setHidden(true);
+            CONTROLLER.getPSService().init(function () {
+                me.startWindow();
+            });
+        }
     },
 
 
@@ -63,6 +70,8 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         // contr.lookupReference('portfolioSums').setValue(contr.viewparams.layout);
         if (me.view.record) {
             me.portfolio_id = me.view.record.portfolio_id;
+        } else if (me.view.portfolio_id) {
+            me.portfolio_id = me.view.portfolio_id;
         }
         if (!me.portfolio_id) {
             me.portfolio_id = SETTINGS.portfolio.defaultPortfolio;
@@ -80,17 +89,21 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                 }
             });
         }
-        w.on('viewready', function () {
-            w.setIconCls('portfolio-position');
+        if(me.view.isWindowed) {
+            w.on('viewready', function () {
+                w.setIconCls('portfolio-position');
 
-        })
+            })
+            contr.setTitle();
+        }
 
 
-        contr.setTitle();
         if (me.portfolio_id) {
                 me.view.setLoading(true);
                 contr.prepareData.call(contr);
-                contr.lookupReference('portfolios').setValue(me.portfolio_id);
+                if( me.view.isWindowed){
+                    contr.lookupReference('portfolios').setValue(me.portfolio_id);
+                }
         }
 
          WINDOWSMNG.on('portfolioGridChanged', contr.portfolioGridChanged, contr);
@@ -234,6 +247,9 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                 hidden: me.defaultColumns.indexOf(fld) < 0,
                 sortable: false,
                 type: t
+            }
+            if(!me.view.isWindowed){
+                col.flex = 1;
             }
             if (Ext.isObject(me.defaultColumnsProp[fld]))
                 Ext.apply(col, me.defaultColumnsProp[fld]);
@@ -674,7 +690,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         // extract balances from each group
         balanses={};
         notGrouped = [];
-        if ( SETTINGS.portfolio.currencyExposure) {
+        if ( SETTINGS.portfolio.currencyExposure && me.view.isWindowed) {
             var sumb = 0;
             for(var j=0; j < me.curbal.length;j++) {
                 sumb+= Math.abs(me.curbal[j].invested);
@@ -734,7 +750,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                 }
 
             }
-            if (me.viewparams.layout.currencyTotal) {
+            if (me.viewparams.layout.currencyTotal && me.view.isWindowed) {
                 addSumRows('total-row-currency', currencyGroupNames, sumFieldsCurrency, me.viewparams.display.currencyTotal, 'currency');
             }
             if (me.viewparams.layout.underlyingTotal) {

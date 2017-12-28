@@ -10,6 +10,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         'Ext.Action',
         'top.model.YahooSymbolsModel',
         'top.tools.DataSource',
+        'top.view.marketgrid.IexSymbol',
         'top.view.marketgrid.StockSymbols'
     ],
     statics : {
@@ -30,6 +31,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             }
         }
     },
+    iexInforms: {},
     cleared:true,
     tabsName:'gridtabs',
     /**
@@ -192,6 +194,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
     cellContextMenuHandler : function(view, record, item, index, e) {
         var me = this;
         e.stopEvent();
+        me.hidePanel();
         if (!me.view.isWindowed) return;
         me.contextViewRecord = record;
         me.gridContextMenu.showAt(e.getXY());
@@ -963,6 +966,10 @@ Ext.define('top.view.marketgrid.MarketGridController', {
     },
     onCloseWin: function(){
         this.stopped = true;
+        if (this.panel.isVisible()) {
+            this.panel.close();
+        }
+
         if (this.ds){
             this.ds.stop();
         }
@@ -1003,7 +1010,87 @@ Ext.define('top.view.marketgrid.MarketGridController', {
     },
     containerClick:function(){
         this.lookupReference('lookupSymbol').focus('', 50);
+    },
+
+    timer: 0,
+    panel: Ext.create('Ext.panel.Panel', {
+        autoShow: false,
+        floating: true,
+        modal: false,
+        padding:0,
+        style: {padding: 0, margin:'1px'},
+        items : [Ext.create('top.view.marketgrid.IexSymbol', {})],
+        showInfo: function(xy, rec, me) {
+            if (!me.iexSymbol){
+                me.iexSymbol = me.panel.items.items[0];
+            }
+            if (me.iexInforms[rec.Symbol]) {
+                me.iexSymbol.update(me.iexInforms[rec.Symbol]);
+            } else {
+                me.iexSymbol.update({symbol:rec.Symbol});
+                Ext.Ajax.request({
+                    url: 'https://api.iextrading.com/1.0/stock/'+rec.Symbol+'/company',
+                    success: function(response, opts) {
+                        var obj = Ext.decode(response.responseText);
+                        obj.symbol = rec.Symbol;
+                        me.iexInforms[rec.Symbol] = obj;
+                        me.iexSymbol.update(obj);
+                    }
+                });
+
+            }
+            me.panel.showAt(xy);
+
+        }
+    }),
+
+    hidePanel: function(isClose) {
+        var me = this;
+        if (me.panel.isVisible()) {
+            if(me.timer){
+                clearTimeout(me.timer);
+                me.timer = 0;
+            }
+
+            if (isClose) {
+                me.panel.close();
+            } else {
+                me.panel.hide();
+            }
+        }
+    },
+    startTimer: function () {
+        var me = this;
+        me.timer = setTimeout(function () {
+            me.hidePanel();
+        }, 1000)
+    },
+
+    stopTimer: function () {
+        var me = this;
+        if (me.timer) {
+            clearTimeout(me.timer);
+            timer = 0;
+        }
+    },
+    
+    itemMouseEnter: function (grd, record, item, index, e, eOpts) {
+        var me = this;
+        if (record.data.iex && e.position.colIdx >=0 && grd.getHeaderAtIndex(e.position.colIdx).dataIndex === 'Symbol') {
+            var xy = e.getXY();
+            xy[0] += 50;
+            xy[1] += 10;
+            me.panel.showInfo(xy, record.data, me);
+            if (me.timer) {
+                me.stopTimer();
+            }
+        }
+    },
+    itemMouseLeave: function (grd, record, item, index, e, eOpts) {
+        if (record.data.iex) {
+            this.startTimer();
+        }
     }
 
 
-});
+    });

@@ -21,6 +21,9 @@ const emailConfig = config.email;
 const db = low('db.json');
 db.defaults({signin: [], users: []}).value();
 
+const dbComs = low('dbComs.json');
+dbComs.defaults({commands: []}).value();
+
 
 const port = config.port;
 const portSSL = config.portSSL;
@@ -335,17 +338,37 @@ app.get('/yahoo/longPolling', (req, res) => {
 });
 
 app.get('/echo', (req, res) => {
+    debugger;
     res.end('ok');
 });
 
 app.get('/top/lookup', (req, res) => {
+    console.log('/top/lookup '+req.query.q);
+   /* const y = yahooHelper.symbolLookup(req.query.q).catch( ()=> {
+           console.log('catch promice');
+        }
+    );*/
+    const i = topHelper.symbolLookup(req.query.q);
+
+    res.json({result: true, data: i.map(function(r) {r.exch="IEX";return r})});
+   /* Promise.all([i, y]).then(values => {
+        console.log('2 promices');
+        res.json({result: true, data: topHelper.mixLookup(values, yahooHelper)});
+    }, err => {
+        console.log('err promices');
+        res.json({result: false});
+    })*/
+});
+
+app.get('/top/lookup/all', (req, res) => {
     console.log('/top/lookup '+req.query.q);
     const y = yahooHelper.symbolLookup(req.query.q).catch( ()=> {
            console.log('catch promice');
         }
     );
     const i = topHelper.symbolLookup(req.query.q);
-    Promise.all([i, y]).then(values => {
+
+   Promise.all([i, y]).then(values => {
         console.log('2 promices');
         res.json({result: true, data: topHelper.mixLookup(values, yahooHelper)});
     }, err => {
@@ -411,6 +434,44 @@ app.get('/top/historical', (req, res) => {
     }
 )
 
+app.post('/commands/save', (req, res) => {
+   console.log(req.body);
+   dbComs.set('commands', req.body).value();
+   const coms = dbComs.get('commands');
+   res.json({result: true});
+});
+app.get('/commands', (req, res) => {
+    res.json(dbComs.get('commands')
+        .value());
+});
+app.put('/commands', (req, res) => {
+    console.log(req.body);
+    const c = dbComs.get('commands')
+        .find({value: req.body.value})
+        .value();
+    console.log('c->'+c);
+    if (c) {
+        console.log('update');
+        dbComs.get('commands')
+            .find({value: req.body.value})
+            .assign(req.body)
+            .value()
+    } else {
+        dbComs.get('commands')
+            .push(req.body)
+            .value();
+    }
+    res.json({result: true});
+});
+
+app.delete('/commands', (req, res) => {
+    console.log('DELETE '+req.body);
+    const comObj = dbComs.get('commands')
+        .find({value: req.body.value})
+        .value();
+    dbComs.get('commands').remove(comObj).value();
+    res.json({result: true});
+});
 
 ///////////////////////////////////
 app.listen(port, function () {
@@ -466,4 +527,6 @@ function sendEmail(res, user, callback) {
 }
 /*
  https://github.com/tediousjs/tedious/issues/117
+
+
  */

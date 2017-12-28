@@ -102,7 +102,8 @@ Ext.define('top.controller.MainController', {
 
     init: function(application) {
         var isNotApp = !!this.controlInitialized;
-        var isNotAppSettings = {user:'victor', pwd:'victor', resourcePath: '/top', dataPath:'/top/data'}
+        // rreact var isNotAppSettings = {user:'victor', pwd:'victor', resourcePath: '/top', dataPath:'/top/data'}
+        var isNotAppSettings = {user:'lars', pwd:'test46', resourcePath: '/top', dataPath:'/top/data'}
         console.log('$$$Main init()');
 
             var me = this, session = this.session = new Ext.data.Session();
@@ -147,7 +148,10 @@ Ext.define('top.controller.MainController', {
                     wsname: me.wsname, callback: function () {
                         if (isNotApp) {
                             me.openDB(function() {
-                                me.controlInitialized(); //not app
+                                me.getPSService(function() {
+                                    me.controlInitialized(); //not app
+                                })
+
                             });
                         } else {
                             me.loginService = Ext.create('top.service.Login', {url: SETTINGS.loginUrl});
@@ -265,7 +269,7 @@ Ext.define('top.controller.MainController', {
 
 
     showNotification:function(o, t,ctx, delay){
-        Ext.create('top.ux.window.Notification', {
+       return  Ext.create('top.ux.window.Notification', {
             title: t,
             position: 'br',
             iconCls: 'ux-notification-icon-information',
@@ -310,15 +314,26 @@ Ext.define('top.controller.MainController', {
 
     },
 
-    getPSService: function() {
+    getPSService: function(callback) {
       var me= this;
       if (!me.psService && SETTINGS.portfolioServer) {
           me.psService = Ext.create('top.service.PSService');
-          me.psService.init(function(){});
+          me.psService.init(callback || function(){});
       }
       return me.psService;
     },
 
+    reloginPSService: function(loginObj) {
+        console.log('reloginPSService, %j',loginObj);
+        var me= this;
+        if (!me.psService && SETTINGS.portfolioServer) {
+            me.psService = Ext.create('top.service.PSService');
+            me.psService.init(function(){}, loginObj);
+        } else {
+            me.reloginPSService(function(){}, loginObj);
+        }
+        return me.psService;
+    },
     alert: function(title, xml) {
         if (typeof xml === 'string') {
             var cmd = $(xml),

@@ -1,34 +1,37 @@
 Ext.define('top.view.portfolio.portfolioBaseChart', {
-    extend:'Ext.form.Panel',
+    extend: 'Ext.form.Panel',
     requires: ['top.model.portfoliosModel'],
-    bodyPadding:2,
-    border:false,
-    changes:{},
-    statics :{
-        numb:0
+    bodyPadding: 2,
+    border: false,
+    changes: {},
+    statics: {
+        numb: 0
     },
     mixins: {
-        basewindow : 'top.mixins.BaseWindow'
+        basewindow: 'top.mixins.BaseWindow'
     },
+    showPorfolioSelector: true,
 
-    getWinConfig:function (par) {
+    getWinConfig: function (par) {
         var obj = {
-            width:600,
-            height:400,
-            animCollapse:false,
-            border:false,
-            needSnapshot:true,
-            showLoading:true,
-            maximizable:true,
-            layoutable:true,
-            layout:'fit'};
+            width: 600,
+            height: 400,
+            animCollapse: false,
+            border: false,
+            needSnapshot: true,
+            showLoading: true,
+            maximizable: true,
+            layoutable: true,
+            layout: 'fit'
+        };
         Ext.apply(obj, par);
         return obj;
     },
 
 
-    initComponent:function () {
+    initComponent: function () {
         var me = this;
+
         me.data = [];
         me.chartType = me.chartType || 'column';
         me.initialized = false;
@@ -38,16 +41,15 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
         me.H = me.H || 30;
         this.items = [
             {
-                html:'<div id="' + me.containerName + '" style="height: 500px; width:100%"></div>'
+                html: '<div id="' + me.containerName + '" style="height: 500px; width:100%"></div>'
 
             }
         ];
         this.tbar = {
-            id:me.topbarName,
-            height:30,
-            items:[
-
-            ]};
+            id: me.topbarName,
+            height: 30,
+            items: []
+        };
 
         me.on('resize', function (view, width, height, oldWidth, oldHeight) {
             this.sizes = [width, height];
@@ -56,18 +58,16 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
         }, me);
 
         if (CONTROLLER.psService) {
-            CONTROLLER.psService.init(function(){
-                    me.portfolios = CONTROLLER.psService.portfolios;
-                    me.requestData();
-                })
+            CONTROLLER.psService.init(function () {
+                me.portfolios = CONTROLLER.psService.portfolios;
+                me.requestData();
+            })
         }
 
 
-       
-
         me.plotOptions = {
-            column:{
-                colorByPoint:true,
+            column: {
+                colorByPoint: true,
                 series: {
                     dataLabels: {
                         enabled: true,
@@ -75,111 +75,128 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                     }
                 }
             },
-            pie:{
-                allowPointSelect:true,
-                cursor:'pointer',
+            pie: {
+                allowPointSelect: true,
+                cursor: 'pointer',
                 series: {
                     dataLabels: {
                         enabled: true,
                         format: '<b>{point.name}</b>: {point.y:.1f}'
                     }
                 }
-            }
+            },
+            line: {
+                series: {
+                    label: {
+                        connectorAllowed: false
+                    }
+                }
+            },
+
 
         };
 
-        me.on('viewready', function(){
+        me.on('viewready', function () {
             var me = this,
                 w = me.view.up('window');
             //    me.setIconCls('icon-portfolio');
-            w.on("maximize", function(){
+            w.on("maximize", function () {
                 me.sizes = [w.width, w.height];
                 if (me.chart)
                     me.setChartSize();
             });
+            if (!me.isWindowed) {
+                me.initialized = true;
+            }
         })
 
+        if (!me.isWindowed) {
+               me.initialized = true;
+        }
 
         this.mixins.basewindow.setWinConfig(me.getWinConfig());
 
         this.callParent(arguments);
     },
-    actualID: function(){
-        return  this.record ?
+    actualID: function () {
+        return this.record ?
             this.record.portfolio_id : this.portfolio_id;
     },
 
-    requestData:function(){
-       
-            var me = this,
-                isNotFirst = false,
-                params = {PORTFOLIO_ID: me.actualID(), WHAT: 'ALL', REQUEST_TYPE: 0,
-                    MARKET_PRICE: SETTINGS.portfolio.marketPrice, BASE_PRICE: SETTINGS.portfolio.basePrice},
-                subParams = Object.assign({}, params, {REQUEST_TYPE: 1,});
-            if (!me.dsPortfolios) {
-                me.portfolioContentProcessBinded = me.portfolioContentProcess.bind(me);
-                me.dsPortfoliosConfig = {
-                    load: 'PORTFOLIO_POSITIONS',
-                    loadParams: params,
-                    loadCallback: function (data) {
-                        if (!me.closing) {
-                            if (data && data.length > 0) {
-                                me.portfolioContentProcessBinded(data);
-                            }
-                        }
-                        me.setLoading(false);
-
-                    },
-                    subscribe: 'PORTFOLIO_POSITIONS',
-                    subscribeParams: subParams,
-                    subscribeCallback: function (data, oper) {
+    requestData: function () {
+        var me = this,
+            isNotFirst = false,
+            params = {
+                PORTFOLIO_ID: me.actualID(), WHAT: 'ALL', REQUEST_TYPE: 0,
+                MARKET_PRICE: SETTINGS.portfolio.marketPrice, BASE_PRICE: SETTINGS.portfolio.basePrice
+            },
+            subParams = Object.assign({}, params, {REQUEST_TYPE: 1,});
+        me.setLoading(true);
+        if (!me.dsPortfolios) {
+            me.portfolioContentProcessBinded = me.portfolioContentProcess.bind(me);
+            me.dsPortfoliosConfig = {
+                load: 'PORTFOLIO_POSITIONS',
+                loadParams: params,
+                loadCallback: function (data) {
+                    if (!me.closing) {
                         if (data && data.length > 0) {
-                            if (isNotFirst) {
-                                me.portfolioContentProcessBinded(data, oper);
-                            }
-                            isNotFirst = true;
+                            me.portfolioContentProcessBinded(data);
                         }
-                    },
-                    unsubscribe: 'PORTFOLIO_POSITIONS',
-                    unsubscribeParams: {REQUEST_TYPE: 2, PORTFOLIO_ID: me.portfolio_id}
-                };
-                me.dsPortfolios = Ext.create('top.service.DataSubscriber');
-                console.log('-->call me.dsPortfolios');
-            } else {
-                me.dsPortfolios.remove(me.dsPortfoliosConfig);
-                me.gridData = [];
-                me.changes = {};
-                me.dsPortfoliosConfig.loadParams = params;
-                me.dsPortfoliosConfig.subscribeParams = subParams;
-                me.setLoading(true);
-            }
-            me.dsPortfolios.subscribe(me.dsPortfoliosConfig, {});
-        },
+                    }
+                    me.setLoading(false);
 
-        
+                },
+                subscribe: 'PORTFOLIO_POSITIONS',
+                subscribeParams: subParams,
+                subscribeCallback: function (data, oper) {
+                    if (data && data.length > 0) {
+                        if (isNotFirst) {
+                            me.portfolioContentProcessBinded(data, oper);
+                        }
+                        isNotFirst = true;
+                    }
+                },
+                unsubscribe: 'PORTFOLIO_POSITIONS',
+                unsubscribeParams: {REQUEST_TYPE: 2, PORTFOLIO_ID: me.portfolio_id}
+            };
+            me.dsPortfolios = Ext.create('top.service.DataSubscriber');
+            console.log('-->call me.dsPortfolios');
+        } else {
+            me.dsPortfolios.remove(me.dsPortfoliosConfig);
+            me.gridData = [];
+            me.changes = {};
+            me.dsPortfoliosConfig.loadParams = params;
+            me.dsPortfoliosConfig.subscribeParams = subParams;
+            me.setLoading(true);
+        }
+        me.dsPortfolios.subscribe(me.dsPortfoliosConfig, {});
+    },
 
-    setChartData: function(record){
+
+    setChartData: function (record) {
         this.chartInitialized = false;
-        this.portfolio_id = record.portfolio_id;
-        this.record = record;
+        if (record) {
+            this.portfolio_id = record.portfolio_id;
+            this.record = record;
+        }
         this.data = [];
-        if (this.combo){
+        if (this.combo) {
             this.combo.setValue(this.portfolio_id);
         }
-        if (this.dsPortfolios){
+        if (this.dsPortfolios) {
             this.dsPortfolios.remove(this.dsPortfoliosConfig);
         }
         this.requestData();
     },
 
-    portfolioContentProcess: function(data, oper){
+    portfolioContentProcess: function (data, oper) {
         var me = this;
-        console.log('$pf portfolioProcess'+oper+' data length='+data.length);
-        if (!oper || oper ==1) { //full data
+        console.log('$pf portfolioProcess' + oper + ' data length=' + data.length);
+        if (!oper || oper == 1) { //full data
             me.setLoading(false);
-            me.hasData=true;
-            if ( oper == 2 ){
-                Ext.each(data, function(d){
+            me.hasData = true;
+            if (oper == 2) {
+                Ext.each(data, function (d) {
                     me.appendChanges(d, oper);
                 });
             } else {
@@ -188,7 +205,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
             if (me.initialized) me.initData();
         } else {
             if (oper) {
-                Ext.each(data, function(d){
+                Ext.each(data, function (d) {
                     me.appendChanges(d, oper);
                 });
             }
@@ -196,24 +213,24 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
     },
 
 
-    checkChanges: function(){
+    checkChanges: function () {
         var me = this;
-        me.updateChartTimer = Ext.defer(function(){
+        me.updateChartTimer = Ext.defer(function () {
             me.updateChartTimer = 0;
             me.applyChanges();
             me.checkChanges();
         }, 1000);
     },
 
-    appendChanges: function(d, oper){
+    appendChanges: function (d, oper) {
         var me = this;
         if (typeof d === 'object') {
 
             var rec = me.changes[d.position_id];
-            if(rec){
-                rec = {oper:oper, data:d};
+            if (rec) {
+                rec = {oper: oper, data: d};
             } else {
-                me.changes[d.position_id] = {oper:oper, data:d};
+                me.changes[d.position_id] = {oper: oper, data: d};
             }
             me.applyChanges();
         }
@@ -221,14 +238,14 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
     },
 
 
-    applyChanges: function(){
+    applyChanges: function () {
         var me = this;
-        if(_.size(me.changes)>0){
-            Ext.iterate(me.changes, function(pkid, value){
-                var rec = _.find(me.data, function(d){
+        if (_.size(me.changes) > 0) {
+            Ext.iterate(me.changes, function (pkid, value) {
+                var rec = _.find(me.data, function (d) {
                     return d.position_id == pkid;
                 });
-                if (value.data.op==2) {
+                if (value.data.op == 2) {
                     var ind = me.data.indexOf(rec);
                     if (ind >= 0) {
                         me.data.splice(ind, 1);
@@ -250,15 +267,15 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                             }
                         } else {
                             if (!me.data) {
-                                me.data= [];
+                                me.data = [];
                             }
                             me.data.push(value.data);
                         }
                     }
                 }
             });
-            if (me.chart && me.chart.series && !me.closing ){
-                me.changes={};
+            if (me.chart && me.chart.series && !me.closing) {
+                me.changes = {};
                 me.chartData = me.prepareData(me.data);
                 me.chart.series[0].setData(me.chartData.data);
             }
@@ -266,37 +283,43 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
 
     },
 
-    prepareData:function (data) {
+    prepareData: function (data) {
         return data
     },
 
-    otherInitialized:function (callback) {
+    otherInitialized: function (callback) {
         callback();
     },
 
-    initData:function () {
+    initData: function (recreateChart) {
         var me = this;
-        if (this.initialized && this.hasData && !this.chartInitialized && !me.closing)
+        if ((this.initialized || recreateChart ) && this.hasData && !this.chartInitialized && !me.closing)
             me.otherInitialized(function () {
                 me.chartInitialized = true;
                 me.chartData = me.prepareData(me.data);
-                me.createChart();
-                me.portfolioComboInit();
-                WINDOWSMNG.on('portfolios_row_change', me.portfoliosRow_Change, me);
+                me.createChart(recreateChart);
+                if (this.isWindowed) {
+                    me.portfolioComboInit();
+                    WINDOWSMNG.on('portfolios_row_change', me.portfoliosRow_Change, me);
+                }
             });
 
     },
 
 
-    createChart:function () {
+    createChart: function (recreateChart) {
         var me = this;
 
-        if (me.chart) {
+        if (me.chart && !recreateChart) {
             me.chart.series[0].remove(false);
-            me.chart.addSeries({
-                type:me.chartType,
-                data:me.chartData.data
-            }, false);
+            var opts = {
+                type: me.chartType,
+                data: me.chartData.data
+            }
+            /*if (recreateChart) {
+             opts.plotOptions = me.chartData.plotOptions || me.plotOptions;
+             }*/
+            me.chart.addSeries(opts, false);
             if (me.chartType == 'column')
                 me.chart.xAxis[0].setCategories(me.chartData.categories, false);
             else
@@ -305,155 +328,214 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
         } else {
             if (me.chartType == 'pie')
                 me.createPieChart();
-            else
+            else if (me.chartType == 'column')
                 me.createColumnChart();
+            else if (me.chartType == 'line')
+                me.createLineChart();
         }
         setTimeout(function () {
             me.setChartSize();
         }, 100);
-        
+
 
     },
 
-    createColumnChart:function () {
+    createColumnChart: function () {
         var me = this,
             chartObj = {
-                chart:{
-                    renderTo:this.containerName,
-                    alignTicks:false
+                chart: {
+                    renderTo: this.containerName,
+                    alignTicks: false
                 },
 
-                exporting:{
-                    enabled:false
+                exporting: {
+                    enabled: false
                 },
-                credits:{
-                    enabled:false
+                credits: {
+                    enabled: false
                 },
-                rangeSelector:{
-                    enabled:false
+                rangeSelector: {
+                    enabled: false
                 },
-                navigator:{
-                    enabled:false
+                navigator: {
+                    enabled: false
                 },
-                legend:{
-                    enabled:false
+                legend: {
+                    enabled: false
                 },
-                xAxis:{
-                    categories:me.chartData.categories ,
-                    id:me.containerName + '_xAxis'
+                xAxis: {
+                    categories: me.chartData.categories,
+                    id: me.containerName + '_xAxis'
 
                 },
-                yAxis:{
-                    title:''
+                yAxis: {
+                    title: ''
                 },
-                title:{
-                    text:''//Currency exposure'
+                title: {
+                    text: ''//Currency exposure'
                 },
-                scrollbar : {
-                    enabled : false
+                scrollbar: {
+                    enabled: false
                 },
-                plotOptions:(me.chartData.hasOwnProperty('plotOptions') ? me.chartData.plotOptions : me.plotOptions),
-                series:[
+                plotOptions: (me.chartData.hasOwnProperty('plotOptions') ? me.chartData.plotOptions : me.plotOptions),
+                series: [
                     {
-                        type:'column',
-                        name:me.dataName,
-                        data:me.chartData.data
+                        type: 'column',
+                        name: me.dataName,
+                        data: me.chartData.data
 
                     }
                 ]
             };
-        if (me.chartParams){
+        if (me.chartParams) {
             Ext.apply(chartObj, me.chartParams);
         }
         me.chart = new Highcharts.Chart(chartObj);
-        me.chart.skipValueInLegend=true;
+        me.chart.skipValueInLegend = true;
 
     },
 
-    createPieChart:function () {
+    createPieChart: function () {
         var me = this;
         chartObj = {
-            chart:{
-                renderTo:this.containerName,
-                plotBackgroundColor:null,
-                plotBorderWidth:null,
-                plotShadow:false
+            chart: {
+                renderTo: this.containerName,
+                plotBackgroundColor: null,
+                plotBorderWidth: null,
+                plotShadow: false
             },
-            title:{
-                text:''
+            title: {
+                text: ''
             },
-            exporting:{
-                enabled:false
+            exporting: {
+                enabled: false
             },
-            credits:{
-                enabled:false
+            credits: {
+                enabled: false
             },
             /* tooltip: {
              pointFormat: '{series.name}: <b>{point.y}</b>',
              percentageDecimals: 1
              },*/
-            plotOptions:(me.chartData.hasOwnProperty('plotOptions') ? me.chartData.plotOptions : me.plotOptions),
-            scrollbar:{
-                enabled:false
+            plotOptions: (me.chartData.hasOwnProperty('plotOptions') ? me.chartData.plotOptions : me.plotOptions),
+            scrollbar: {
+                enabled: false
             },
-            xAxis:{
-                categories:[],
-                id:me.containerName + '_xAxis'
+            xAxis: {
+                categories: [],
+                id: me.containerName + '_xAxis'
 
             },
-            yAxis:{
-                title:''
+            yAxis: {
+                title: ''
             },
 
-            series:[
+            series: [
                 {
-                    type:'pie',
-                    name:me.dataName,
-                    data:me.chartData.data
+                    type: 'pie',
+                    name: me.dataName,
+                    data: me.chartData.data
                 }
             ]
         };
-        if (me.chartParams){
+        if (me.chartParams) {
             Ext.apply(chartObj, me.chartParams);
         }
         me.chart = new Highcharts.Chart(chartObj);
-        me.chart.skipValueInLegend=true;
+        me.chart.skipValueInLegend = true;
     },
 
+    createLineChart: function () {
+        var me = this,
+            chartObj = {
+                chart: {
+                    renderTo: this.containerName,
+                    alignTicks: false
+                },
 
-    portfolioComboInit:function () {
+                exporting: {
+                    enabled: false
+                },
+                credits: {
+                    enabled: false
+                },
+                rangeSelector: {
+                    enabled: false
+                },
+                navigator: {
+                    enabled: false
+                },
+                legend: {
+                    enabled: false
+                },
+                xAxis: {
+                    id: me.containerName + '_xAxis'
+
+                },
+                yAxis: {
+                    title: ''
+                },
+                title: {
+                    text: ''//Currency exposure'
+                },
+                scrollbar: {
+                    enabled: false
+                },
+                plotOptions: (me.chartData.hasOwnProperty('plotOptions') ? me.chartData.plotOptions : me.plotOptions),
+                series: [
+                    {
+                        type: 'line',
+                        name: me.dataName,
+                        data: me.chartData.data
+
+                    }
+                ]
+            };
+        if (me.chartParams) {
+            Ext.apply(chartObj, me.chartParams);
+        }
+        me.chart = new Highcharts.Chart(chartObj);
+        me.chart.skipValueInLegend = true;
+
+    },
+
+    portfolioComboInit: function () {
         if (!this.closing && !this.comboInitialized && this.portfolios) {
             this.comboInitialized = true;
             var tbar = this.getDockedComponent(this.topbarName);
-
             var me = this;
-            var combo = new Ext.form.ComboBox({
-                store:Ext.create('Ext.data.Store', {
-                    model:'top.model.portfoliosModel',
-                    data:CONTROLLER.psService.portfolios }),
-                displayField:'name',
-                valueField:'portfolio_id',
-                labelWidth:60,
-                fieldLabel:STRINGS.get('portfolio'),
-                queryMode:'local',
+            if (me.showPorfolioSelector) {
+                var combo = new Ext.form.ComboBox({
+                    store: Ext.create('Ext.data.Store', {
+                        model: 'top.model.portfoliosModel',
+                        data: CONTROLLER.psService.portfolios
+                    }),
+                    displayField: 'name',
+                    valueField: 'portfolio_id',
+                    labelWidth: 60,
+                    fieldLabel: STRINGS.get('portfolio'),
+                    queryMode: 'local',
 
-                listeners:{
-                    select:function (combo, records, ndex) {
-                        //console.log('$pf COMBO SELECT %j', records[0].data);
-                        me.setChartData(records.data);
+                    listeners: {
+                        select: function (combo, records, ndex) {
+                            //console.log('$pf COMBO SELECT %j', records[0].data);
+                            me.setChartData(records.data);
+                        }
+
                     }
 
-                }
+                });
+                me.combo = combo;
+                tbar.add(combo);
 
-            });
+            }
 
-            var rgroup;
 
-            me.chartTypeHandler = function(item) {
+            me.chartTypeHandler = function (item) {
                 var type = item.config.data;
                 me.chartType = type;
-                rgroup.setIconCls(type=='column' ? 'icon-chart_column' : 'icon-chart_pie');
-                if(me.chartData){
+                me.rgroup.setIconCls(type == 'column' ? 'icon-chart_column' : 'icon-chart_pie');
+                if (me.chartData) {
 
                     me.chartData = me.prepareData(me.data);
                     me.createChart();
@@ -461,11 +543,13 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
 
             }
 
-            rgroup= Ext.create({
+
+            me.rgroup = Ext.create({
                 text: STRINGS.get('chart'),
-                iconCls: me.chartType=='column' ? 'icon-chart_column' : 'icon-chart_pie',
-                xtype:'button',
+                iconCls: me.chartType == 'column' ? 'icon-chart_column' : 'icon-chart_pie',
+                xtype: 'button',
                 reference: 'chartType',
+                hidden: me.chartType == 'line',
                 menu: {
                     items: [
                         {
@@ -483,71 +567,70 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                             iconCls: 'icon-chart_pie',
                             text: STRINGS.get('pie'),
                             data: 'pie',
-                             checked: me.chartType == this.config.data,
+                            checked: me.chartType == this.config.data,
                             handler: me.chartTypeHandler
                         }]
                 }
             });
 
 
-           /* var rgroup= Ext.create({
-                xtype:'radiogroup',
-                value: {pf_chart:me.chartType},
-                labelWidth:60,
-                style: {
-                    marginLeft: '10px'
-                },
-                width:200,
-                vertical:false,
-                fieldLabel:STRINGS.get('chartType'),
+            /* var rgroup= Ext.create({
+             xtype:'radiogroup',
+             value: {pf_chart:me.chartType},
+             labelWidth:60,
+             style: {
+             marginLeft: '10px'
+             },
+             width:200,
+             vertical:false,
+             fieldLabel:STRINGS.get('chartType'),
 
-                items:[
-                    {boxLabel:STRINGS.get('column'), name:'pf_chart', inputValue:'column',width:70},
-                    {boxLabel:STRINGS.get('pie'), name:'pf_chart', inputValue:'pie',width:70}
-                ],
-                listeners:{
-                    change:function (fld, newValue, oldValue, eOpts) {
-                        me.chartType = newValue.pf_chart;
-                        if(me.chartData){
-                            me.chartData = me.prepareData(me.data);
-                            me.createChart();
-                        }
-                    }
-                }
-            });*/
-            me.combo = combo;
-            tbar.add(combo);
-            tbar.add(rgroup);
-            tbar.add({xtype:'tbfill'});
+             items:[
+             {boxLabel:STRINGS.get('column'), name:'pf_chart', inputValue:'column',width:70},
+             {boxLabel:STRINGS.get('pie'), name:'pf_chart', inputValue:'pie',width:70}
+             ],
+             listeners:{
+             change:function (fld, newValue, oldValue, eOpts) {
+             me.chartType = newValue.pf_chart;
+             if(me.chartData){
+             me.chartData = me.prepareData(me.data);
+             me.createChart();
+             }
+             }
+             }
+             });*/
+            tbar.add(me.rgroup);
+
+            tbar.add({xtype: 'tbfill'});
             tbar.add(
                 {
-                    xtype:'button',
-                    enableToggle:true,
-                    iconCls:'icon-dynamic',
+                    xtype: 'button',
+                    enableToggle: true,
+                    iconCls: 'icon-dynamic',
                     pressed: me.isDynamic,
                     text: STRINGS.get('dynamic'),
-                    handler: function(btn){
+                    handler: function (btn) {
                         me.isDynamic = btn.pressed;
-                        if (me.isDynamic && me.currentPortfolioRecord){
+                        if (me.isDynamic && me.currentPortfolioRecord) {
                             me.setChartData(me.currentPortfolioRecord);
                         }
                     }
                 }
             )
-           /* rgroup.setStyle({top:'3px'});
-            var bodyEl = rgroup.el.select('#'+rgroup.id+'-bodyEl');
-            Ext.each(rgroup.items.items, function(item){
-                item.el.select('#'+item.id+'-boxLabelEl').setStyle({marginTop:'0px'});
-            });*/
+            /* rgroup.setStyle({top:'3px'});
+             var bodyEl = rgroup.el.select('#'+rgroup.id+'-bodyEl');
+             Ext.each(rgroup.items.items, function(item){
+             item.el.select('#'+item.id+'-boxLabelEl').setStyle({marginTop:'0px'});
+             });*/
             me.portfolio_id = me.actualID()
-            if (me.portfolio_id) {
+            if (me.portfolio_id && combo) {
                 combo.setValue(me.portfolio_id);
             }
 
         }
     },
 
-    setChartSize:function () {
+    setChartSize: function () {
 
         if (this.chart && this.sizes) {
             this.chart.setSize(this.sizes[0], this.sizes[1] - this.H);
@@ -556,13 +639,13 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
         }
     },
 
-    onWinDragEnd : function () {
+    onWinDragEnd: function () {
         if (this.chart && this.sizes) {
             this.setChartSize();
         }
     },
 
-    onShowWin:function () {
+    onShowWin: function () {
         this.initialized = true;
         var w = this.up('window');
         w.dd.addListener('dragend', this.onWinDragEnd, this);
@@ -572,35 +655,37 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
         this.initData();
 
     },
-    portfoliosRow_Change: function(rowObj){
+    portfoliosRow_Change: function (rowObj) {
         var me = this;
-        if (!me.up('window') || !me.up('window').isVisible()){
+        if (!me.up('window') || !me.up('window').isVisible()) {
             return;
         }
-        if (me.isDynamic){
+        if (me.isDynamic) {
             me.setChartData(rowObj.record);
-        }else{
+        } else {
             me.currentPortfolioRecord = rowObj.record;
         }
     },
 
-    onCloseFunc:function () {
+    onCloseFunc: function () {
         var me = this;
         me.closing = true;
         if (me.up('window') && me.up('window').dd) {
             me.up('window').dd.removeListener('dragend', me.onWinDragEnd, me);
         }
-        me.data=[];
-        if (me.updateChartTimer){
+        me.data = [];
+        if (me.updateChartTimer) {
             clearTimeout(me.updateChartTimer);
         }
-        if (me.dsPortfolios){
+        if (me.dsPortfolios) {
             me.dsPortfolios.remove(me.dsPortfoliosConfig);
         }
-        if (me.dsPortfoliosContent){
+        if (me.dsPortfoliosContent) {
             me.dsPortfoliosContent.remove(me.dsPortfoliosContentConfig);
         }
-        WINDOWSMNG.un('portfolios_row_change', me.portfoliosRow_Change, me);
+        if (me.isWindowed){
+            WINDOWSMNG.un('portfolios_row_change', me.portfoliosRow_Change, me);
+        }
         me.destroy();
     }
 })

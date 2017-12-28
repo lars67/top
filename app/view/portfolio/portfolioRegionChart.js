@@ -42,28 +42,33 @@ Ext.define('top.view.portfolio.portfolioRegionChart', {
                     text:'',
                     itemId:'pfc_level0',
                     scope:this,
+                    maxWidth: 120,
                     handler:this.levelHandler
                 },
                 {
                     text: ' > ',
                     plain: true,
+                    maxWidth: 120,
                     itemId:'pfc_sep0'
                 },
                 {
                     text:'',
                     scope:this,
                     itemId:'pfc_level1',
+                    maxWidth: 120,
                     handler:this.levelHandler
                 },
                 {
                     text: ' > ',
                     plain: true,
+                    maxWidth: 120,
                     itemId:'pfc_sep1'
                 },
                 {
                     text:'',
                     scope:this,
                     itemId:'pfc_level2',
+                    maxWidth: 120,
                     handler:this.levelHandler
                 }/*,
                  {

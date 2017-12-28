@@ -1,6 +1,5 @@
 Ext.define('top.service.PSService', {
     extend: 'Ext.util.Observable',
-    symbols: [],
     cached: {},
     underlyings: null,
     connected: false,
@@ -8,12 +7,25 @@ Ext.define('top.service.PSService', {
     waitedCalbbacks: [],
     delayedCommands: [],
     messagesTypes1: [],
+
     /////////////
 
     currencies: null,
 
-    init: function (callback) {
+    reInit: function (callback, loginObj) {
+        this.inited = false;
+        this.initing = false;
+        this.cached = {},
+            this.contracts = null,
+            this.waitedCalbbacks = [],
+            this.delayedCommands = [],
+            this.messagesTypes1 = []
+        this.init(callback, loginObj)
+    },
+
+    init: function (callback, loginObj) {
         var me = this;
+
         if (me.inited) {
             callback();
         } else {
@@ -23,11 +35,19 @@ Ext.define('top.service.PSService', {
             }
             me.initing = true;
             me.ps = SETTINGS.portfolioServer;
+            if (loginObj) {
+                Ext.apply(loginObj, {SERVER_TYPE: 'W'});
+            }
             var communicator = new me.PScommunicator(me.ps.wsUriLogin, function () {
-                    communicator.sendCommand('GET_TICKET', {login: window.user_login, pwd: window.user_pwd, SERVER_TYPE: 'W'});
+                    communicator.sendCommand('GET_TICKET', loginObj || {
+                            login: window.user_login,
+                            pwd: window.user_pwd,
+                            SERVER_TYPE: 'W'
+                        });
                 },
                 function (msg) {
                     //console.log('$PS:' + msg);
+                    me.portfolioUser = (loginObj && loginObj.login) || window.user_login;
                     communicator.close();
                     var xml = $.parseXML(msg);
                     if (!xml.documentElement.attributes.msg) {
@@ -38,20 +58,20 @@ Ext.define('top.service.PSService', {
                                 messageId: 0
                             }, function (response) {
                                 //console.log('$PS:' + response + '\n')
-                                me.requestDone =0;
+                                me.requestDone = 0;
                                 me.requestDictionary("trade_types");
                                 me.requestData("portfolios", callback);
                                 me.requestData("currencies", callback);
                                 me.requestData("countries", callback);
                                 me.requestData("sectors", callback);
                                 me.subscribeMessages();
-                                while(me.delayedCommands.length > 0 ) {
+                                while (me.delayedCommands.length > 0) {
                                     var c = me.delayedCommands.shift();
                                     me.communicator.sendCommand(c.command, c.params, c.callback);
 
                                 }
-                                Ext.defer(function() {
-                                    me.communicator.checkPortfolioChanges = function() {
+                                Ext.defer(function () {
+                                    me.communicator.checkPortfolioChanges = function () {
                                         me.requestData("portfolios");
                                     }
                                 }, 3000);
@@ -63,26 +83,28 @@ Ext.define('top.service.PSService', {
                     }
                 }
             );
+
+
         }
     },
 
-    requestDictionary: function(name) {
+    requestDictionary: function (name) {
         var me = this;
-        me.communicator.sendCommand('DICTIONARY',{name: name}, function (data) {
+        me.communicator.sendCommand('DICTIONARY', {name: name}, function (data) {
             me[name] = Array.isArray(data) ? data : [];
         })
     },
-    requestData : function(name, callback) {
+    requestData: function (name, callback) {
         var me = this;
-        me.requestDone++;
 
-        me.communicator.sendCommand( name, {}, function (data) {
-           me[name] =  Array.isArray(data) ? data : [];
-            if(me.requestDone==4) {
+        me.communicator.sendCommand(name, {}, function (data) {
+            me.requestDone++;
+            me[name] = Array.isArray(data) ? data : [];
+            if (me.requestDone == 4) {
                 me.inited = true;
                 me.initing = false;
                 if (callback) callback();
-                me.waitedCalbbacks.forEach(function(c){
+                me.waitedCalbbacks.forEach(function (c) {
                     c();
                 });
                 me.waitedCalbbacks = [];
@@ -91,12 +113,12 @@ Ext.define('top.service.PSService', {
         });
     },
 
-    processMessage: function(recordData, share) {
+    processMessage: function (recordData, share) {
         var me = this;
         me.sendCommand('SHARE_PORTFOLIO_CONTENT',
-            {PORTFOLIO_ID: recordData.portfolio_id, SHARE_USER: recordData.from,  SHARE: share},function(rez) {
+            {PORTFOLIO_ID: recordData.portfolio_id, SHARE_USER: recordData.from, SHARE: share}, function (rez) {
                 if (Array.isArray(rez)) {
-                    DB.getParam("portfolio_requests").then( function (doc) {
+                    DB.getParam("portfolio_requests").then(function (doc) {
                         if (doc && doc.value) {
                             var r = doc.value.find(function (d) {
                                 return rez[0].portfolio_id == d.portfolio_id
@@ -130,63 +152,69 @@ Ext.define('top.service.PSService', {
 
             });
     },
-    subscribeMessages: function() {
+    subscribeMessages: function () {
         var me = this;
-        me.communicator.sendCommand('MESSAGES',{REQUEST_TYPE: 1}, function (data) {
-            if (Array.isArray(data) ) {
-                var data1 = data.filter(function(d){ return d.type==1})
+        me.communicator.sendCommand('MESSAGES', {REQUEST_TYPE: 1}, function (data) {
+            if (Array.isArray(data)) {
+                var data1 = data.filter(function (d) {
+                    return d.type == 1
+                })
                 if (data1.length) {
-                    me.messagesTypes1 = data1.filter(function(d) {return !d.hasOwnProperty('content_acess')});
+                    me.messagesTypes1 = data1.filter(function (d) {
+                        return !d.hasOwnProperty('content_acess')
+                    });
                     me.fireEvent('message_type_1', data1);
                     data1.forEach(function (rec) {
                         //<row type="1" from="test" text="Portfolio content shared" portfolio_id="69" portfolio="Shared2" content_acess="1"
-                       if (!rec.content_acess) {//answer
+                        if (!rec.content_acess) {//answer
 
-                           var win = CONTROLLER.showNotificationDlg('REQUEST SHARE',
-                               {
+                            var win = CONTROLLER.showNotificationDlg('REQUEST SHARE',
+                                {
 
-                                   items: [
-                                       {
-                                           html: 'from: <b>' + rec.from + '</b><br>portfolio: <b>' + rec.portfolio + '</b><p>' + rec.text + '</p>'
-                                       }
-                                   ],
-                                   bbar: [
-                                       {xtype:'tbfill'},
+                                    items: [
+                                        {
+                                            html: 'from: <b>' + rec.from + '</b><br>portfolio: <b>' + rec.portfolio + '</b><p>' + rec.text + '</p>'
+                                        }
+                                    ],
+                                    bbar: [
+                                        {xtype: 'tbfill'},
 
-                                       {
-                                           text: 'Accept',
-                                           iconCls: 'icon-accept',
-                                           tooltip: 'Accept share',
-                                           handler: function () {
-                                               me.processMessage(rec, 1);
-                                               win.close();
-                                           }
-                                       },
-                                       {
-                                           text: 'Decline',
-                                           iconCls: 'icon_delete',
-                                           tooltip: 'Decline share',
-                                           handler: function () {
-                                               me.processMessage(rec, 0);
-                                               win.close();
-                                           }
-                                       },
-                                       {xtype:'tbfill'}
+                                        {
+                                            text: 'Accept',
+                                            iconCls: 'icon-accept',
+                                            tooltip: 'Accept share',
+                                            handler: function () {
+                                                me.processMessage(rec, 1);
+                                                win.close();
+                                            }
+                                        },
+                                        {
+                                            text: 'Decline',
+                                            iconCls: 'icon_delete',
+                                            tooltip: 'Decline share',
+                                            handler: function () {
+                                                me.processMessage(rec, 0);
+                                                win.close();
+                                            }
+                                        },
+                                        {xtype: 'tbfill'}
 
-                                   ]
+                                    ]
 
-                               }
-                           );
-                       } else {
-                           CONTROLLER.showNotification('' ,'from: ' + rec.from + '. portfolio: ' + rec.portfolio, rec.text,  10000);
-                       }
+                                }
+                            );
+                        } else {
+                            CONTROLLER.showNotification('', 'from: ' + rec.from + '. portfolio: ' + rec.portfolio, rec.text, 10000);
+                        }
                     });
                 }
 
-                var dataNot1 = data.filter(function(d){ return d.type != 1})
+                var dataNot1 = data.filter(function (d) {
+                    return d.type != 1
+                })
                 if (dataNot1.length > 0) {
-                    dataNot1.forEach( function(d){
-                        CONTROLLER.showNotification('' ,'from: ' + d.from + '. portfolio: ' + d.portfolio, d.text,  10000);
+                    dataNot1.forEach(function (d) {
+                        CONTROLLER.showNotification('', 'from: ' + d.from + '. portfolio: ' + d.portfolio, d.text, 10000);
                     });
                 }
             } else {
@@ -197,11 +225,17 @@ Ext.define('top.service.PSService', {
         })
     },
 
-    sendCommand : function (command, params, callback) {
+    sendCommand: function (command, params, callback) {
         if (this.communicator) {
             return this.communicator.sendCommand(command, params, callback);
         } else {
-            this.delayedCommands.push({command:command, params:params, callback:callback});
+            this.delayedCommands.push({command: command, params: params, callback: callback});
+        }
+
+    },
+    sendCommands: function (commands, callback) {
+        if (this.communicator) {
+            return this.communicator.sendCommands(commands, callback);
         }
 
     },
@@ -213,8 +247,8 @@ Ext.define('top.service.PSService', {
             return me.cached[cur];
         } else {
 
-            country = me.countries.find(function(c){
-                return c.a2 ==  cur.substr(0, 2);
+            country = me.countries.find(function (c) {
+                return c.a2 == cur.substr(0, 2);
             });
             if (country && !getobj) {
                 me.cached[cur] = country.name;
@@ -225,7 +259,7 @@ Ext.define('top.service.PSService', {
     },
 
     getCountryById: function (cId, cur) {
-        var me = this, key = 'cou_'+cId;
+        var me = this, key = 'cou_' + cId;
         if (cId) {
             if (me.cached[key]) {
                 return me.cached[key];
@@ -239,21 +273,21 @@ Ext.define('top.service.PSService', {
                 return country;
             }
         } else {
-            if (cur){
-                return  me.getCountryByCurrency(cur, true);
+            if (cur) {
+                return me.getCountryByCurrency(cur, true);
             }
         }
     },
 
     getSectorById: function (secId) {
-        var me = this, key = 'sec_'+secId;
+        var me = this, key = 'sec_' + secId;
         if (me.cached[key]) {
             return me.cached[key];
         } else {
 
         }
-        var sec = me.sectors.find(function(c){
-            return c.industry_sector_id ===  secId;
+        var sec = me.sectors.find(function (c) {
+            return c.industry_sector_id === secId;
         });
         if (sec) {
             me.cached[key] = sec;
@@ -262,234 +296,287 @@ Ext.define('top.service.PSService', {
     },
 
 
-    PScommunicator : function (wsUri, openCallback, loginCallback ) {
-            var websocket = new WebSocket(wsUri);
-            var msgID = 0;
-            var me= this;
-            var handlers = {};
-            var buffer = null;
-            var sbuffer = '';
-            var isLogin =  !!loginCallback;
-            me.closeCallback = null;
-            me.errorCallback = null;
-            me.checkPortfolioChanges = null;
+    PScommunicator: function (wsUri, openCallback, loginCallback) {
+        var websocket = new WebSocket(wsUri);
+        var msgID = 0;
+        var me = this;
+        var handlers = {};
+        var buffer = null;
+        var sbuffer = '';
+        var isLogin = !!loginCallback;
+        me.closeCallback = null;
+        me.errorCallback = null;
+        me.stateCallback = null;
+        me.checkPortfolioChanges = null;
 
-            websocket.binaryType = "arraybuffer";
-            websocket.onopen = function(evt) {
-                toLog("$ CONNECTED");
-                if (openCallback) {
-                    openCallback(evt);
-                }
-            };
-            websocket.onclose = function(evt) {
-                toLog("$ DISCONNECTED");
-                if (me.closeCallback){
-                    me.closeCallback(evt);
-                }
-            };
-            websocket.onmessage = function(evt) {
-                onMessage(evt)
-            };
-            websocket.onerror = function(evt) {
-                toLog("$ ERROR");
-                if (me.errorCallback){
-                    me.errorCallback(evt);
-                }
-            };
-
-            function toLog(t){
-                console.log('$PS:'+t);
+        websocket.binaryType = "arraybuffer";
+        websocket.onopen = function (evt) {
+            toLog("$ CONNECTED");
+            if (openCallback) {
+                openCallback(evt);
             }
-
-
-            function appendBuffer(buffer1, buffer2) {
-                var tmp = new Uint8Array(buffer1.byteLength + buffer2.byteLength);
-                tmp.set(new Uint8Array(buffer1), 0);
-                tmp.set(new Uint8Array(buffer2), buffer1.byteLength);
-                return tmp.buffer;
-            };
-
-            function ab2str(buf) {
-                var str = "";
-                var ab = new Uint8Array(buf);
-                var abLen = ab.length;
-                var CHUNK_SIZE = 2*4096;
-                var offset, len, subab;
-                for (offset = 0; offset < abLen; offset += CHUNK_SIZE) {
-                    len = Math.min(CHUNK_SIZE, abLen-offset);
-                    subab = ab.subarray(offset, offset+len);
-                    str += String.fromCharCode.apply(null, subab);
-                }
-                return str;
+            sendState('CONNECTED');
+        };
+        websocket.onclose = function (evt) {
+            toLog("$ DISCONNECTED");
+            if (me.closeCallback) {
+                me.closeCallback(evt);
             }
+            sendState('DISCONNECTED');
+        };
+        websocket.onmessage = function (evt) {
+            onMessage(evt)
+        };
+        websocket.onerror = function (evt) {
+            toLog("$ ERROR");
+            if (me.errorCallback) {
+                me.errorCallback(evt);
+            }
+            sendState('ERROR');
+        };
+        function sendState(state) {
+            if (me.stateCallback) {
+                me.stateCallback(state);
+            }
+        }
 
-         function parseXML(x) {
-             var recs = $($.parseXML(x)).find("response > row, msg > row"),
-                 ar = [];
-             $.each(recs, function(i, rec){
-                 var o ={};
-                 $.each(rec.attributes, function(ind, a){
-                     o[a.name]= a.value;
-                 });
-                 ar.push(o);
-             });
-             return ar;
-         }
-            function onMessage(evt) {
-                toLog("$ MESSAGE");
-                //  if (evt.data instanceof ArrayBuffer) {
-                //    sbuffer += ab2str(evt.data);
-                //  }
-                var bar = new Uint8Array(evt.data);
-                sbuffer +=String.fromCharCode.apply(null, bar).trim();
+        function toLog(t) {
+            console.log('$PS:' + t);
+        }
 
-                //sbuffer += evt.data;
-                //console.log('$PS: onMessage '+sbuffer);
-                var iofs = 0;
-                sbuffer= sbuffer.trim();
-             //?   sbuffer= sbuffer.replace(/""/g, '"');
-                var ipr =0;
-                while (sbuffer.length > 0 ) {
-                    ipr++;
-                    if(ipr>100){
+
+        function appendBuffer(buffer1, buffer2) {
+            var tmp = new Uint8Array(buffer1.byteLength + buffer2.byteLength);
+            tmp.set(new Uint8Array(buffer1), 0);
+            tmp.set(new Uint8Array(buffer2), buffer1.byteLength);
+            return tmp.buffer;
+        };
+
+        function ab2str(buf) {
+            var str = "";
+            var ab = new Uint8Array(buf);
+            var abLen = ab.length;
+            var CHUNK_SIZE = 2 * 4096;
+            var offset, len, subab;
+            for (offset = 0; offset < abLen; offset += CHUNK_SIZE) {
+                len = Math.min(CHUNK_SIZE, abLen - offset);
+                subab = ab.subarray(offset, offset + len);
+                str += String.fromCharCode.apply(null, subab);
+            }
+            return str;
+        }
+
+        function parseXML(x) {
+            var recs = $($.parseXML(x)).find("response > row, msg > row"),
+                ar = [];
+            $.each(recs, function (i, rec) {
+                var o = {};
+                $.each(rec.attributes, function (ind, a) {
+                    o[a.name] = a.value;
+                });
+                ar.push(o);
+            });
+            return ar;
+        }
+
+        function onMessage(evt) {
+            toLog("$ MESSAGE");
+            //  if (evt.data instanceof ArrayBuffer) {
+            //    sbuffer += ab2str(evt.data);
+            //  }
+            var bar = new Uint8Array(evt.data);
+            sbuffer += String.fromCharCode.apply(null, bar).trim();
+
+            //sbuffer += evt.data;
+            //console.log('$PS: onMessage '+sbuffer);
+            var iofs = 0;
+            sbuffer = sbuffer.trim();
+            //?   sbuffer= sbuffer.replace(/""/g, '"');
+            var ipr = 0;
+            while (sbuffer.length > 0) {
+                ipr++;
+                if (ipr > 100) {
+                    break;
+                }
+                var req = findResponse(sbuffer);
+                if (req) {
+                    var xmlData = req[2][1];
+
+                    sbuffer = sbuffer.substring(req[1]).trim();
+                    if (isLogin) {
+                        loginCallback(req[2][0]);
                         break;
                     }
-                    var req  =  findResponse(sbuffer);
-                    if (req) {
-                        var xmlData = req[2][1];
-
-                        sbuffer = sbuffer.substring(req[1]).trim();
-                        if (isLogin) {
-                            loginCallback(req[2][0]);
-                            break;
-                        }
-                        if (!!me.checkPortfolioChanges && req[2][0].indexOf('_PORTFOLIO') >0) {
-                            me.checkPortfolioChanges();
-                        }
-                        var id = findMessageId(req[2][0]);
-                        console.log('$PS< id='+id+' '+req[2][0]);
-                        if (id && handlers[id]) {
-                            var fn, hndl = handlers[id];
-                            if(typeof hndl !== 'function'){
-                                fn = hndl.handler;
-                            } else {
-                                fn = hndl;
-                            }
-
-
-                            var isCompact = false;/////flag & 0x01;
-                            if(typeof fn === 'function'){
-                                //console.log('$PS fn return ='+xmlData);
-                                fn( req[0] || req[2][0].indexOf('<row') >= 0 ? parseXML(req[2][0]) : req[2][0], id, xmlData);
-                            }
-                            if (hndl.one) {
-                                delete handlers[id];
-                            }
-
-                        }
+                    if (!!me.checkPortfolioChanges && req[2][0].indexOf('_PORTFOLIO') > 0) {
+                        me.checkPortfolioChanges();
                     }
+                    var id = findMessageId(req[2][0]);
+                    console.log('$PS< id=' + id + ' ' + req[2][0]);
+                    if (id && handlers[id]) {
+                        var fn, hndl = handlers[id];
+                        if (typeof hndl !== 'function') {
+                            fn = hndl.handler;
+                        } else {
+                            fn = hndl;
+                        }
 
+
+                        var isCompact = false;/////flag & 0x01;
+                        if (typeof fn === 'function') {
+                            //console.log('$PS fn return ='+xmlData);
+                            var re = /<!\[CDATA\[([^\[\]]*?)\]\]>/im;
+                            var m = req[0] && req[2][0].match(re);
+                            if (m) {
+                                var ar = m[1].split('\n'),
+                                    names = ar.shift().split('\t').map(function (n) {
+                                        return n
+                                    }),
+                                    rez = ar.map(function (r) {
+                                        var row = {};
+                                        r.split('\t').forEach(function (c, ind) {
+                                            row[names[ind]] = c;
+                                        });
+                                        return row;
+                                    });
+                                fn(rez, id, xmlData);
+                            } else {
+                                fn(req[0] || req[2][0].indexOf('<row') >= 0 ? parseXML(req[2][0]) : req[2][0], id, xmlData);
+                            }
+                        }
+                        if (hndl.one) {
+                            delete handlers[id];
+                        }
+
+                    }
                 }
-            }
 
-            var reRespons =[[ /<response[^\/>]*>(.+?)<\/response>/i,
-                /<response([^\/>]*)\/>/i, '</response>'],
-                [/<msg[^\/>]*>(.+?)<\/msg>/i,
-                    /<msg([^\/>]*)\/>/i, '</msg>']];
-
-            function findResp(s, r1, r2, s2,  d1) {
-                var i1 =  s.search(r1),
-                    i2 = s.search(r2);
-                if ( i1 >= 0 && (i2 < 0 || i1 < i2)) {
-                    return [1, s.indexOf(s2, i1) + d1 , s.match(r1)]
-                } else if (i2 >= 0 && (i1  < 0 || i2 < i1)) {
-                    return [0, s.indexOf('/>', i2) +2, s.match(r2)]
-                }
-                return null;
             }
+        }
 
-            function findResponse(s) {
-                var i1 =  s.indexOf('<response'),
-                    i2 = s.indexOf('<msg');
-                if ( i1 >= 0 && (i2 < 0 || i1 < i2)) {
-                    return findResp (s, reRespons[0][0], reRespons[0][1], reRespons[0][2], 11)
-                } else if (i2 >= 0 && (i1  < 0 || i2 < i1)) {
-                    return findResp (s, reRespons[1][0], reRespons[1][1], reRespons[1][2], 6)
-                }
-                return null;
-            }
+        var reRespons = [[/<response[^\/>]*>(.+?)<\/response>/i,
+            /<response([^\/>]*)\/>/i, '</response>'],
+            [/<msg[^\/>]*>(.+?)<\/msg>/i,
+                /<msg([^\/>]*)\/>/i, '</msg>']];
 
-            function findMessageId(mes) {
-                var m = mes.match(/messageid="([^"]*)"/i);
-                return m ? m[1] : null;
+        function findResp(s, r1, r2, s2, d1) {
+            var i1 = s.search(r1),
+                i2 = s.search(r2);
+            if (i1 >= 0 && (i2 < 0 || i1 < i2)) {
+                return [1, s.indexOf(s2, i1) + d1, s.match(r1)]
+            } else if (i2 >= 0 && (i1 < 0 || i2 < i1)) {
+                return [0, s.indexOf('/>', i2) + 2, s.match(r2)]
             }
-            function onError(evt) {
-                toLog("$ ERROR> " + evt.data);
-            }
+            return null;
+        }
 
-            function doSend(message) {
-                websocket.send(message);
+        function findResponse(s) {
+            var i1 = s.indexOf('<response'),
+                i2 = s.indexOf('<msg'),
+                ic = s.indexOf('<![CDATA['),
+                ic2 = s.indexOf(']]>');
+            if (ic > 0 && ic2 > 0) {
+                return [2, s.indexOf('</response>', ic) + 11, s.match(/<response[^\/>]*><!\[CDATA\[((.|\n|\r)*)]]><\/response>/gmi)]
+            } else if (i1 >= 0 && (i2 < 0 || i1 < i2)) {
+                return findResp(s, reRespons[0][0], reRespons[0][1], reRespons[0][2], 11)
+            } else if (i2 >= 0 && (i1 < 0 || i2 < i1)) {
+                return findResp(s, reRespons[1][0], reRespons[1][1], reRespons[1][2], 6)
             }
+            return null;
+        }
 
-            this.sendCommand = function (command, params, callback) {
-                if(!params) {
+        function findMessageId(mes) {
+            var m = mes.match(/messageid="([^"]*)"/i);
+            return m ? m[1] : null;
+        }
+
+        function onError(evt) {
+            toLog("$ ERROR> " + evt.data);
+        }
+
+        function doSend(message) {
+            websocket.send(message);
+        }
+
+        this.sendCommand = function (command, params, callback) {
+            if (!params) {
+                params = {};
+            }
+            if (!params.messageId) {
+                params.messageId = msgID++;
+            }
+            var idh = sendRequest(createXMLRequest(command, params));
+            if (callback && idh >= 0)
+                handlers[idh] = callback;
+            return idh;
+        }
+        this.sendCommands = function (commands, callback) {
+            var ids = [];
+            var coms = commands.map(function (com) {
+                var params = com.params;
+                var command = com.command;
+                if (!params) {
                     params = {};
                 }
                 if (!params.messageId) {
                     params.messageId = msgID++;
                 }
-                var idh = sendRequest(createXMLRequest(command, params));
-                if (callback && idh >= 0)
-                    handlers[idh] = callback;
-                return idh;
-            }
-            this.close = function() {
-                websocket.close();
-
-            }
-
-            sendRequest = function (xml, flag) {
-                if (websocket.readyState===WebSocket.OPEN) {
-                    var mid = findMessageId(xml);
-                    var useMsgId = mid ||  msgID++;
-                    //           send(useMsgId, "<commands>\r\n" + xml + "</commands>", flag);
-                    send(useMsgId, "<request>" + xml + "</request>", flag);
-
-                    return useMsgId;
+                if (callback){
+                    handlers[params.messageId] = callback;
+                    ids.push(params.messageId);
                 }
-                else {
-                    toLog("RECONNECTED isConnected=" + websocket.readyState );
-                    return -1;
-                }
-            }
-            createXMLRequest = function (_name, pars) {
-                var params = " ";
-                if (pars != null) {
-                    for (var p in pars)
-                        params += p + "=\"" + pars[p] + "\" ";
-                }
-                var command = "<cmd _name=\"" + _name + "\"" + params + "/>"
-                console.log("$PS> "+command);
-                return command;
-            }
-
-            function sendHeader(buf, id, len, flag) {
-                buf.setUint32(0,len, false);
-                buf.setUint32(4,id, false);
-                buf.setUint8(8, flag);
-            }
-
-
-            function send(id, xml, flag) {
-                var ab = new ArrayBuffer(9);
-                var buf = new DataView(ab)
-                sendHeader(buf, id, xml.length, flag);
-                websocket.send(ab);
-                websocket.send(xml);
-            }
+                return createXMLRequest(command, params);
+            })
+            var idh = sendRequest(coms.join('\n'));
+            return ids;
+        }
+        this.close = function () {
+            websocket.close();
 
         }
+        this.getWebSocket = function () {
+            return websocket;
+        }
+        sendRequest = function (xml, flag) {
+            if (websocket.readyState === WebSocket.OPEN) {
+                var mid = findMessageId(xml);
+                var useMsgId = mid || msgID++;
+                //           send(useMsgId, "<commands>\r\n" + xml + "</commands>", flag);
+                send(useMsgId, "<request>" + xml + "</request>", flag);
 
+                return useMsgId;
+            }
+            else {
+                toLog("RECONNECTED isConnected=" + websocket.readyState);
+                return -1;
+            }
+        }
+        createXMLRequest = function (_name, pars) {
+            var params = " ";
+            if (pars != null) {
+                for (var p in pars)
+                    params += p + "=\"" + pars[p] + "\" ";
+            }
+            var command = "<cmd _name=\"" + _name + "\"" + params + "/>"
+            console.log("$PS> " + command);
+            return command;
+        }
+
+        function sendHeader(buf, id, len, flag) {
+            buf.setUint32(0, len, false);
+            buf.setUint32(4, id, false);
+            buf.setUint8(8, flag);
+        }
+
+
+        function send(id, xml, flag) {
+            var ab = new ArrayBuffer(9);
+            var buf = new DataView(ab)
+            sendHeader(buf, id, xml.length, flag);
+            websocket.send(ab);
+            websocket.send(xml);
+        }
+
+    }
 
 
 });

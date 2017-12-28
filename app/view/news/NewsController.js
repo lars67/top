@@ -22,6 +22,13 @@ Ext.define('top.view.news.NewsController', {
         if (me.view.isWindowed) {
             WINDOWSMNG.on('marketgrid_row_change', me.marketgridRowChange, me);
         }
+        Ext.defer(function(){
+            var store = me.lookupReference('lookupSymbol').getStore();
+            store.getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/all');
+            me.lookupReference('lookupSymbol').focus();
+            me.view.up('window').on('activate', me.onWindowActivate, me);
+        }, 1000);
+
 
     },
     startTicker: function(me){
@@ -568,12 +575,7 @@ Ext.define('top.view.news.NewsController', {
             console.log('me.view.symbol = ' + me.view.symbol);
             me.newsSymbolLoader.loadSymbolNews(me.view.symbol, me.symbolNewsHandler, me)
             me.lookupReference('lookupSymbol').setValue(me.view.symbol);
-            Ext.defer(function(){
-                var store = me.lookupReference('lookupSymbol').getStore();
-                store.getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/');
-                me.lookupReference('lookupSymbol').focus();
-                me.view.up('window').on('activate', me.onWindowActivate, me);
-            }, 1000);
+
         } else {
             //  me.view.gridSymbolNews.height = 32;
         }
@@ -592,7 +594,7 @@ Ext.define('top.view.news.NewsController', {
 
     symbolNewsHandler: function(data, symbol){
         var me = this;
-        if(data.length > 0 && e.view && me.view.symbol == symbol){
+        if(data.length > 0 && me.view && me.view.symbol == symbol){
                 me.view.gridSymbolNews.suspendEvents();
                 data.forEach(function(d){
                     me.view.gridSymbolNews.store.add(d);
@@ -619,9 +621,8 @@ Ext.define('top.view.news.NewsController', {
         }
     },
     beforequeryLookupSymbol:function(plan){
-       // plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
-      //  console.log('plan.query '+plan.query);
-
+        var store = this.lookupReference('lookupSymbol').getStore();
+        store.getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/all');
     },
 
     setDynamic:function(value, symbol){

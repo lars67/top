@@ -82,7 +82,7 @@ Ext.define('top.view.news.News', {
                         fieldLabel: '',
                         labelWidth: 10,
                         trigger1Cls: 'x-form-clear-trigger',
-                        store: 'top.store.YahooLookupStore',// {type:'yahoolookup'},
+                        store: Ext.create('top.store.YahooLookupStore'),// {type:'yahoolookup'},
                         viewModel: 'marketgrid',
                         xtype: 'combobox',
                         emptyText: 'Symbol',
@@ -118,10 +118,9 @@ Ext.define('top.view.news.News', {
                         listeners: {
                             select: 'lookupSymbolHandler',
                             //collapse: 'collapseLookupSymbolHandler'
-                          //  beforequery:'beforequeryLookupSymbol'
+                            beforequery: 'beforequeryLookupSymbol'
                         }
-
-                    },
+                         },
                         {
                             xtype: 'button',
                             handler: 'testAdd',

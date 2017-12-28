@@ -226,11 +226,13 @@ Be sure to store variables' files in sass/var directory. In your case path shoul
             "bundle": false
         },
         {
-            "path": "js/jquery.js"
+            "path": "js/jquery.js",
+            "bundle": false
 
         },
         {
-            "path": "js/jquery.number.min.js"
+            "path": "js/jquery.number.min.js",
+            "bundle": false
 
         },
         {

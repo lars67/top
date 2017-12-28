@@ -1,6 +1,3 @@
-/**
- * Created by Victor on 12.07.2015.
- */
 Ext.define('top.view.marketgrid.MarketGrid', {
     extend: 'Ext.Container',
     mixins: {
@@ -246,8 +243,13 @@ Ext.define('top.view.marketgrid.MarketGrid', {
             beforedrop: {scope: me.controller, fn: me.controller.cellBeforeDrop},
             drop: {scope: me.controller, fn: me.controller.cellDrop},
             itemcontextmenu: {scope: me.controller, fn: me.controller.cellContextMenuHandler},
-            celldblclick: {scope: me.controller, fn: me.controller.cellDblClick}
+            celldblclick: {scope: me.controller, fn: me.controller.cellDblClick},
+            itemmouseenter: {scope: me.controller, fn: me.controller.itemMouseEnter},
+            itemmouseleave: {scope: me.controller, fn: me.controller.itemMouseLeave},
+            focusleave: {scope: me.controller, fn: me.controller.startTimer}
         };
+
+
         this.callParent(arguments);
         Ext.defer(function() {
             me.controller.setTab(0);

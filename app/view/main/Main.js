@@ -24,7 +24,8 @@ Ext.define('top.view.main.Main', {
         'top.view.forex.ForexWin',
         'top.view.forex.ForexOneWin',
         'top.view.portfolio.portfolioManager',
-        'top.view.tools.FixLog'
+        'top.view.tools.FixLog',
+        'top.view.tools.ImportTrades'
     ],
 
     controller: 'main',
@@ -33,8 +34,27 @@ Ext.define('top.view.main.Main', {
     cls:'body_bkg',
     ui: 'navigation',
 
-
-
+    afterRender: function(){
+        this.callParent(); // always!!
+        this.bindKeyMap();
+    },
+    bindKeyMap: function() {
+        var me = this;
+        if(me.keyMap) {
+            me.keyMap.enable();
+            return;
+        }
+        me.keyMap = Ext.create('Ext.util.KeyMap', Ext.getBody(),{
+            scope: me,
+            key: 120, //Ext.EventObject.F9,
+            ctrl:true,
+            fn: function() {
+                var imp = Ext.create('top.view.tools.ImportTrades', {});
+                imp.show();
+            },
+            defaultEventAction: "stopEvent"
+        });
+    },
     initComponent : function(){
         me = this;
         function getStr(key) {

@@ -52,7 +52,7 @@ Ext.define('top.view.portfolio.portfolioLargestHoldings', {
             var sum =0;
             for(var j=0; j<ar.length;j++ )sum+=Math.abs(parseFloat(ar[j].invested));
             sumAll+=sum;
-            chartData.push({name:ar[0].contract, y:sum, value: sum, contract:cur});
+            chartData.push({name:cur, y:sum, value: sum, contract:ar[0].contract});
         }
         var chartDataSorted =  _.sortBy(chartData, function(o){return - Math.abs(o.y)});
         if (chartDataSorted.length>10)

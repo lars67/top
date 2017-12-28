@@ -43,7 +43,7 @@ Ext.define('top.view.portfolio.portfolioSectorChart', {
                     text:'',
                     itemId:'pfc_level0',
                     scope:this,
-                    maxWidth: 70,
+                    maxWidth: 120,
                     handler:this.levelHandler
 
                 },
@@ -57,7 +57,7 @@ Ext.define('top.view.portfolio.portfolioSectorChart', {
                     text:'',
                     scope:this,
                     itemId:'pfc_level1',
-                    maxWidth: 80,
+                    maxWidth: 120,
                     handler:this.levelHandler
                 },
                 {
@@ -70,7 +70,7 @@ Ext.define('top.view.portfolio.portfolioSectorChart', {
                     text:'',
                     scope:this,
                     itemId:'pfc_level2',
-                    maxWidth: 80,
+                    maxWidth: 120,
                     handler:this.levelHandler
                 },
                 {

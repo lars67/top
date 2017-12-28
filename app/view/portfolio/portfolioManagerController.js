@@ -2,7 +2,8 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
     extend: 'Ext.app.ViewController',
     requires:['top.service.DataSubscriber', 'top.service.PSService', 'top.view.portfolio.portfolioForm',
         'top.view.portfolio.portfolioContent','top.view.portfolio.portfolioCurrencyExposure',
-        'top.view.portfolio.portfolioLargestHoldings'],
+        'top.view.portfolio.portfolioLargestHoldings', 'top.view.portfolio.portfolioCharts',
+         'top.view.portfolio.perfomanceChart'],
     alias: 'controller.portfoliomanager',
     closing : false,
     subComponents : [],
@@ -210,6 +211,14 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                 '-',
                 Ext.create('Ext.Action', {
                     iconCls:'icon-portfolio',
+                    text:STRINGS.get('Portfolio Charts'),
+                    handler:function (widget, event) {
+                        WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioCharts', {portfolio_id:me.treeContextRecordData.data.portfolio_id,  record:me.treeContextRecordData.data});
+                    }
+
+                }),
+                Ext.create('Ext.Action', {
+                    iconCls:'icon-portfolio',
                     text:STRINGS.get('currencyExposure'),
                     handler:function (widget, event) {
                         WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioCurrencyExposure', {portfolio_id:me.treeContextRecordData.data.portfolio_id,  record:me.treeContextRecordData.data});
@@ -231,6 +240,13 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                         WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioSectorChart', {portfolio_id:me.treeContextRecordData.data.portfolio_id,  record:me.treeContextRecordData.data});
                     }
 
+                }),
+                Ext.create('Ext.Action', {
+                    iconCls:'icon-portfolio',
+                    text:STRINGS.get('Perfomance Chart'),
+                    handler:function (widget, event) {
+                        WINDOWSMNG.createOneWindow('top.view.portfolio.perfomanceChart', {portfolio_id:me.treeContextRecordData.data.portfolio_id,  record:me.treeContextRecordData.data});
+                    }
                 }),
                 Ext.create('Ext.Action', {
                     iconCls:'icon-portfolio',
@@ -662,6 +678,14 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                     '-',
                     Ext.create('Ext.Action', {
                         iconCls:'icon-portfolio',
+                        text:STRINGS.get('Portfolio Charts'),
+                        handler:function (widget, event) {
+                            WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioCharts', {portfolio_id:me.contextRecordData.portfolio_id,  record:me.contextRecordData});
+                        }
+
+                    }),
+                    Ext.create('Ext.Action', {
+                        iconCls:'icon-portfolio',
                         text:STRINGS.get('currencyExposure'),
                         handler:function (widget, event) {
                             WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioCurrencyExposure', {portfolio_id:me.contextRecordData.portfolio_id,  record:me.contextRecordData});
@@ -682,6 +706,15 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                             WINDOWSMNG.createOneWindow('top.view.portfolio.portfolioSectorChart', {portfolio_id:me.contextRecordData.portfolio_id,  record:me.contextRecordData});
                         }
                     }),
+                    Ext.create('Ext.Action', {
+                        iconCls:'icon-portfolio',
+                        text:STRINGS.get('Perfomance Chart'),
+                        handler:function (widget, event) {
+                            WINDOWSMNG.createOneWindow('top.view.portfolio.perfomanceChart', {portfolio_id:me.contextRecordData.portfolio_id,  record:me.contextRecordData.data});
+                        }
+                    }),
+
+
                     Ext.create('Ext.Action', {
                         iconCls:'icon-portfolio',
                         text:STRINGS.get('portfolioRegion'),
