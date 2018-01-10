@@ -43,7 +43,6 @@ Ext.define('top.view.portfolio.portfolioCurrencyExposure', {
 
 
     prepareData:function(data){
-
         var sumAll =0;
         var groupedData =_.filter(data, function(obj){
             return  obj.type==10;
@@ -64,7 +63,7 @@ Ext.define('top.view.portfolio.portfolioCurrencyExposure', {
             //}
             chartData[j].y = v*100/sumAll;
         }
-        return {data:chartData, categories:categories}
+        return Ext.Promise.resolve({data:chartData, categories:categories})
     }
 
 

@@ -7,19 +7,16 @@ Ext.define('top.service.PSService', {
     waitedCalbbacks: [],
     delayedCommands: [],
     messagesTypes1: [],
-
-    /////////////
-
     currencies: null,
 
     reInit: function (callback, loginObj) {
         this.inited = false;
         this.initing = false;
         this.cached = {},
-            this.contracts = null,
-            this.waitedCalbbacks = [],
-            this.delayedCommands = [],
-            this.messagesTypes1 = []
+        this.contracts = null,
+        this.waitedCalbbacks = [],
+        this.delayedCommands = [],
+        this.messagesTypes1 = []
         this.init(callback, loginObj)
     },
 
@@ -46,7 +43,6 @@ Ext.define('top.service.PSService', {
                         });
                 },
                 function (msg) {
-                    //console.log('$PS:' + msg);
                     me.portfolioUser = (loginObj && loginObj.login) || window.user_login;
                     communicator.close();
                     var xml = $.parseXML(msg);
@@ -57,8 +53,7 @@ Ext.define('top.service.PSService', {
                                 ticket: me.ticket,
                                 messageId: 0
                             }, function (response) {
-                                //console.log('$PS:' + response + '\n')
-                                me.requestDone = 0;
+                                 me.requestDone = 0;
                                 me.requestDictionary("trade_types");
                                 me.requestData("portfolios", callback);
                                 me.requestData("currencies", callback);
@@ -520,7 +515,7 @@ Ext.define('top.service.PSService', {
                 if (!params.messageId) {
                     params.messageId = msgID++;
                 }
-                if (callback){
+                if (callback) {
                     handlers[params.messageId] = callback;
                     ids.push(params.messageId);
                 }
@@ -540,9 +535,7 @@ Ext.define('top.service.PSService', {
             if (websocket.readyState === WebSocket.OPEN) {
                 var mid = findMessageId(xml);
                 var useMsgId = mid || msgID++;
-                //           send(useMsgId, "<commands>\r\n" + xml + "</commands>", flag);
                 send(useMsgId, "<request>" + xml + "</request>", flag);
-
                 return useMsgId;
             }
             else {
@@ -566,7 +559,6 @@ Ext.define('top.service.PSService', {
             buf.setUint32(4, id, false);
             buf.setUint8(8, flag);
         }
-
 
         function send(id, xml, flag) {
             var ab = new ArrayBuffer(9);

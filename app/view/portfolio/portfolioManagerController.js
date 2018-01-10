@@ -3,7 +3,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
     requires:['top.service.DataSubscriber', 'top.service.PSService', 'top.view.portfolio.portfolioForm',
         'top.view.portfolio.portfolioContent','top.view.portfolio.portfolioCurrencyExposure',
         'top.view.portfolio.portfolioLargestHoldings', 'top.view.portfolio.portfolioCharts',
-         'top.view.portfolio.perfomanceChart'],
+         'top.view.portfolio.perfomanceChart', 'top.view.portfolio.portfolioSectorChart'],
     alias: 'controller.portfoliomanager',
     closing : false,
     subComponents : [],

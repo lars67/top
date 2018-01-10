@@ -1,6 +1,7 @@
 Ext.define('top.view.portfolio.portfolioCharts', {
     extend: 'top.view.portfolio.portfolioBaseChart',
     alias: 'widget.portfoliocharts',
+    requires: ['top.service.IEXCompanyService'],
     mixins: {
         basewindow: 'top.mixins.BaseWindow'
     },
@@ -64,7 +65,7 @@ Ext.define('top.view.portfolio.portfolioCharts', {
             items: [
                 {
                     text: STRINGS.get('Perfomance'),
-                    pressed:true
+                    pressed: true
                 },
                 {
                     text: STRINGS.get('Exposure')
@@ -74,10 +75,10 @@ Ext.define('top.view.portfolio.portfolioCharts', {
                 },
                 {
                     text: STRINGS.get('Region')
-                },
+                }/*,
                 {
                     text: STRINGS.get('Sector')
-                }
+                }*/
             ],
             listeners: {
                 toggle: function (container, button, pressed) {
@@ -87,7 +88,7 @@ Ext.define('top.view.portfolio.portfolioCharts', {
                             this.docked = null;
                         }
                         if (!this.currentBtnTab || (this.currentBtnTab && this.currentBtnTab.getText() == STRINGS.get('Perfomance')) ||
-                            button.getText() == STRINGS.get('Perfomance')){
+                            button.getText() == STRINGS.get('Perfomance')) {
                             if (button.getText() != STRINGS.get('Perfomance')) {
                                 delete me.requestData;
                             }
@@ -105,7 +106,6 @@ Ext.define('top.view.portfolio.portfolioCharts', {
         }
 
 
-
     },
 
     saveTab: function (n) {
@@ -119,11 +119,11 @@ Ext.define('top.view.portfolio.portfolioCharts', {
         }
     },
 
-        setTab: function (n) {
+    setTab: function (n) {
         var me = this;
         me.lastTabName = n;
         if (this.isWindowed && me.rgroup) {
-            me.rgroup.setVisible(n!=STRINGS.get('Perfomance'));
+            me.rgroup.setVisible(n != STRINGS.get('Perfomance'));
         }
         switch (n) {
             case STRINGS.get('Perfomance'):
@@ -137,7 +137,7 @@ Ext.define('top.view.portfolio.portfolioCharts', {
                 break;
             case STRINGS.get('Region'):
                 Ext.apply(me, me.helper.applyRegion(me));
-                me.bbarObj.items.forEach(function(i){
+                me.bbarObj.items.forEach(function (i) {
                     i.handler = me.levelHandler.bind(me)
                     i.scope = me;
                 })
@@ -145,7 +145,7 @@ Ext.define('top.view.portfolio.portfolioCharts', {
                 break;
             case STRINGS.get('Sector'):
                 Ext.apply(me, me.helper.applySector());
-                me.bbarObj.items.forEach(function(i){
+                me.bbarObj.items.forEach(function (i) {
                     i.handler = me.levelHandler.bind(me)
                     i.scope = me;
                 })
@@ -157,16 +157,20 @@ Ext.define('top.view.portfolio.portfolioCharts', {
             me.setChartData();
             me.needSetChartData = false;
             //if (this.currentBtnTab && this.currentBtnTab.getText() == STRINGS.get('Perfomance')) {
-             //  me.chartData = me.prepareData(me.data);
-              //  me.createChart(true);
-           // }
+            //  me.chartData = me.prepareData(me.data);
+            //  me.createChart(true);
+            // }
         } else {
-            me.chartData = me.prepareData(me.data);
-            me.createChart(true);
+            me.prepareData(me.data).then(function (data) {
+                    me.chartData = data;
+                    me.createChart(true);
+                }
+            )
+
         }
 
 
-    },
+    }
 
 
 });

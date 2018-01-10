@@ -130,7 +130,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                 PORTFOLIO_ID: me.actualID(), WHAT: 'ALL', REQUEST_TYPE: 0,
                 MARKET_PRICE: SETTINGS.portfolio.marketPrice, BASE_PRICE: SETTINGS.portfolio.basePrice
             },
-            subParams = Object.assign({}, params, {REQUEST_TYPE: 1,});
+            subParams = Object.assign({}, params, {REQUEST_TYPE: 1});
         me.setLoading(true);
         if (!me.dsPortfolios) {
             me.portfolioContentProcessBinded = me.portfolioContentProcess.bind(me);
@@ -276,15 +276,17 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
             });
             if (me.chart && me.chart.series && !me.closing) {
                 me.changes = {};
-                me.chartData = me.prepareData(me.data);
-                me.chart.series[0].setData(me.chartData.data);
+                me.prepareData(me.data).then(function(data){
+                    me.chartData = data;
+                    me.chart.series[0].setData(me.chartData.data);
+                });
             }
         }
 
     },
 
     prepareData: function (data) {
-        return data
+        return Ext.Promise.resolve(data);
     },
 
     otherInitialized: function (callback) {
@@ -296,12 +298,14 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
         if ((this.initialized || recreateChart ) && this.hasData && !this.chartInitialized && !me.closing)
             me.otherInitialized(function () {
                 me.chartInitialized = true;
-                me.chartData = me.prepareData(me.data);
-                me.createChart(recreateChart);
-                if (this.isWindowed) {
-                    me.portfolioComboInit();
-                    WINDOWSMNG.on('portfolios_row_change', me.portfoliosRow_Change, me);
-                }
+                me.prepareData(me.data).then(function(data){
+                    me.chartData = data;
+                    me.createChart(recreateChart);
+                    if (this.isWindowed) {
+                        me.portfolioComboInit();
+                        WINDOWSMNG.on('portfolios_row_change', me.portfoliosRow_Change, me);
+                    }
+                })
             });
 
     },
@@ -537,8 +541,11 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                 me.rgroup.setIconCls(type == 'column' ? 'icon-chart_column' : 'icon-chart_pie');
                 if (me.chartData) {
 
-                    me.chartData = me.prepareData(me.data);
-                    me.createChart();
+                    me.prepareData(me.data).then(function(data){
+                        me.chartData = data;
+                        me.createChart();
+                    })
+
                 }
 
             }
@@ -667,7 +674,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
         }
     },
 
-    onCloseFunc: function () {
+    onCloseWin: function () {
         var me = this;
         me.closing = true;
         if (me.up('window') && me.up('window').dd) {
@@ -680,6 +687,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
         if (me.dsPortfolios) {
             me.dsPortfolios.remove(me.dsPortfoliosConfig);
         }
+
         if (me.dsPortfoliosContent) {
             me.dsPortfoliosContent.remove(me.dsPortfoliosContentConfig);
         }

@@ -15,8 +15,10 @@ Ext.define('top.controller.MainController', {
         'top.service.SymbolSector',
         'top.service.fix.Controller',
         'top.service.PSService',
-        'top.service.IEXDeepBook'
-    ],
+        'top.service.IEXDeepBook',
+        'top.service.IEXCompanyService'
+
+],
 
     config: {
         listen:{
@@ -321,6 +323,14 @@ Ext.define('top.controller.MainController', {
           me.psService.init(callback || function(){});
       }
       return me.psService;
+    },
+
+    getIEXCompanyService:function() {
+        var me= this;
+        if (!me.iexCompanyService) {
+            me.iexCompanyService = Ext.create('top.service.IEXCompanyService');
+        }
+        return me.iexCompanyService;
     },
 
     reloginPSService: function(loginObj) {

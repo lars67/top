@@ -175,7 +175,7 @@ Ext.define('top.view.portfolio.portfolioRegionChart', {
                     }
                 }
             }};
-        return {data:chartData, categories:categories, plotOptions:plotOptions}
+        return Ext.Promise.resolve({data:chartData, categories:categories, plotOptions:plotOptions})
     },
 
     fillPath:function(){

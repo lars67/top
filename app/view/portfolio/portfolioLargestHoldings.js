@@ -62,6 +62,6 @@ Ext.define('top.view.portfolio.portfolioLargestHoldings', {
             chartDataSorted[j].y = chartDataSorted[j].y*100/sumAll;
             categories.push(chartDataSorted[j].name);
         }
-        return {data:chartDataSorted, categories:categories}
+        return Ext.Promise.resolve({data:chartDataSorted, categories:categories})
     }
 });

@@ -6,6 +6,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     closing: false,
     gridData: [],
     changes: {},
+    sectorsInfo:{},
     fields: 'position_id type contract currency underlying sector country position contracts invested invested_pc theo_price delta gamma vega speed charm color rho theta marketPrice marketValue marketValue_pc result result_pc basePrice sectorName industryName close adjDelta adjGamma todayResult todayResult_pc'.split(" "),
     floatFields: "invested fee invested_pc fee_pc marketPrice marketValue marketValue_pc result result_pc theo_price delta gamma vega speed charm theta basePrice close adjDelta adjGamma color rho todayResult todayResult_pc".split(" "),
     notSumarizedFields: "fee fee_pc marketPrice basePrice close".split(" "),
@@ -24,6 +25,11 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     actualPositions :[],
     init: function () {
         var me = this;
+        me.iexCompanyService = CONTROLLER.getIEXCompanyService();
+        me.dictionarySector ={};
+        me.dictionaryIndustry ={};
+        me.dicId =0;
+
         var viewModel = this.getViewModel();
         viewModel.set('portfolioCharts', STRINGS.get('portfolioCharts'));
         viewModel.set('sectorChart', STRINGS.get('sectorChart'));
@@ -57,7 +63,9 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     onShowWin: function () {
         var me = this;
         CONTROLLER.getPSService().init(function () {
-            me.startWindow();
+            if (this.view){
+                me.startWindow();
+            }
         });
     },
     startWindow: function() {
@@ -163,7 +171,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             isNotFirst = false,
             params = {PORTFOLIO_ID: me.portfolio_id, WHAT: 'ALL', REQUEST_TYPE: 0,
                 MARKET_PRICE: SETTINGS.portfolio.marketPrice, BASE_PRICE: SETTINGS.portfolio.basePrice  },
-            subParams = Object.assign({}, params, {REQUEST_TYPE: 1,TIMEOUT :0 });
+            subParams = Object.assign({}, params, {REQUEST_TYPE: 1});
         if (!me.dsPortfolios) {
             me.portfolioContentProcessBinded = me.portfolioContentProcess.bind(me);
             me.dsPortfoliosConfig = {
@@ -196,6 +204,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             me.dsPortfolios.remove(me.dsPortfoliosConfig);
             me.gridData = [];
             me.changes = {};
+            me.sectorsInfo={};
             me.dsPortfoliosConfig.loadParams = params;
             me.dsPortfoliosConfig.subscribeParams = subParams;
             me.view.setLoading(true);
@@ -371,86 +380,116 @@ Ext.define('top.view.portfolio.portfolioContentController', {
      * @param data
      * @param oper
      */
+    fillSectors: function (data, oper) {
+        var me =this, hasSector=0;
+        const workData = data.filter(function(f){
+                   if(me.sectorsInfo[f.position_id]) {
+                       f = Object.assign(f, me.sectorsInfo[f.position_id]);
+                       hasSector++;
+                   }
+                   return me.sectorsInfo[f.position_id] || (!!f.underlying  && f.type==1)
+        })
+        console.log('workData.length='+workData.length );
+        if (hasSector === workData.length) {
+            return Ext.Promise.resolve(data)
+        } else {
+            const reqs = workData.map(function (d) {
+                if(!d.underlying) {
+                    console.log("??????????????????$$$$$$$$$$$$$$$$$$$$$$$$");
+                }
+                return me.iexCompanyService.get(d.underlying)
+            })
+            var deferred = new Ext.Deferred();
+            Ext.Deferred.all(reqs).then(
+                function (datas) {
+                    workData.forEach(function (w, i) {
+                        w.sectorName =  datas[i].sector || 'No Sector';
+                        w.industryName = datas[i].industry || 'No Industry';
+                        me.sectorsInfo[w.position_id] = {sectorName:w.sectorName, industryName:w.industryName};
+                    })
+                    console.log(workData)
+                    deferred.resolve(workData);
+
+                },
+                function (err) {
+                    console.log('ERRRRRRRRR' + err)
+                    deferred.resolve(data)
+                });
+        }
+        return deferred.promise
+
+    },
+
     portfolioContentProcess: function (data, oper) {
         var me = this;
-        console.log('$oper=' + oper + ':' + JSON.stringify(data));
-        var psService = CONTROLLER.getPSService();
-        Ext.each(data, function (d) {
-
-            if (d.type==1 && (!oper || d.op == 1)) {// && d.type==1) { //full data
-                if (d.op==1 && d.position_id && me.actualPositions.indexOf(d.position_id) <0 ) {
-                    me.actualPositions.push(parseInt(d.position_id));
-                }
-                var countryObj = psService.getCountryById(d.country, d.currency);
-                if (countryObj) {
-                    d.countryName = countryObj.name;
-                    d.region = countryObj.region;
-                    d.subRegion = countryObj.sub_region;
-                } else {
-                    d.countryName = 'World';
-                    d.region = '';
-                    d.subRegion = '';
-                }
-               // var sectorObj = me.view.manager.psService.getSectorById(d.sector);
-                if (d.sector) {
-                    if (d.sector.length >= 2){
-                        var secID = d.sector.length >= 2 ?  d.sector.substr(0,2) : 0,
-                            sec = psService.getSectorById(secID);
-                        d.sectorName =  sec ? sec.name : 'No Sector';
-                        d.sectorId = secID;
-                        var indID = d.sector.length >= 4 ? d.sector.substr(0,4) : -1,
-                            ind = psService.getSectorById(indID);
-                        d.industryName = ind ? ind.name : 'No Industry';
-                        d.industryId = indID;
-                    }
-                } else {
-                    d.sectorName =  'No Sector';
-                    d.industryName = 'No Industry';
-                    if (!countryObj) {
-                        d.region = '';
-                        d.subRegion = '';
-                    }
-                }
-
-                Ext.each(me.floatFields, function (f) {
-                    d[f] = parseFloat(d[f])
-                });
-                Ext.each(me.intFields, function (f) {
-                    d[f] = parseInt(d[f])
-                });
-               // me.calculateToday(d);
-
-            } else {
-                Ext.iterate(d, function (fld, value) {
-                    if (me.floatFields.indexOf(fld) >= 0) {
-                        d[fld] = parseFloat(d[fld]);
-                    } else if (me.intFields.indexOf(fld) >= 0) {
-                        d[fld] = parseInt(d[fld]);
-                    }
-                });
-
-            }
-
-        });
-        if (oper) {
-            Ext.each(data, function (d) {
-                me.appendChanges(d, oper);
-            });
-
-        } else {
-            if (me.view) {
-                me.view.setLoading(false);
-                me.gridData = me.getActulaTypes(data);
-                if (me.view.store) {
-                    //   me.view.store.loadData(data);
-                    if (me.viewparams) {
-                        me.buildGrid();
-                    } else {
-                        me.portfolioGridChanged();
-                    }
-                }
-            }
+        if(!Array.isArray(data)) {
+           data = [];
+           return;
         }
+
+        console.log('$$$#1 $oper=' + oper + ':' + JSON.stringify(data));
+        me.fillSectors(data).then(
+            function(data) {
+                var psService = CONTROLLER.getPSService();
+                Ext.each(data, function (d) {
+                    if (d.type==1 && (!oper || d.op == 1)) {// && d.type==1) { //full data
+                        if (d.op==1 && d.position_id ) {
+                            me.actualPositions.push(parseInt(d.position_id));
+                        }
+                        var countryObj = psService.getCountryById(d.country, d.currency);
+                        if (countryObj) {
+                            d.countryName = countryObj.name;
+                            d.region = countryObj.region;
+                            d.subRegion = countryObj.sub_region;
+                        } else {
+                            d.countryName = 'World';
+                            d.region = '';
+                            d.subRegion = '';
+                        }
+
+
+                        Ext.each(me.floatFields, function (f) {
+                            d[f] = parseFloat(d[f])
+                        });
+                        Ext.each(me.intFields, function (f) {
+                            d[f] = parseInt(d[f])
+                        });
+
+                    } else {
+                        Ext.iterate(d, function (fld, value) {
+                            if (me.floatFields.indexOf(fld) >= 0) {
+                                d[fld] = parseFloat(d[fld]);
+                            } else if (me.intFields.indexOf(fld) >= 0) {
+                                d[fld] = parseInt(d[fld]);
+                            }
+                        });
+
+                    }
+
+                });
+                if (oper) {
+                    Ext.each(data, function (d) {
+                        me.appendChanges(d, oper);
+                    });
+
+                } else {
+                    if (me.view) {
+                        me.view.setLoading(false);
+                        me.gridData = me.getActulaTypes(data);
+                        if (me.view.store) {
+                            //   me.view.store.loadData(data);
+                            if (me.viewparams) {
+                                me.buildGrid();
+                            } else {
+                                me.portfolioGridChanged();
+                            }
+                        }
+                    }
+                }
+
+
+            }
+        )
 
 
     },
@@ -463,7 +502,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         if (Array.isArray(ar)) {
             ar.map( function(r) {
                 if (r.type == 1) {
-                    me.actualPositions.push(r.position_id);
+                    me.actualPositions.push(parseInt(r.position_id));
                     rez.push(r);
                 } else if (r.type == 10) {
                     me.curbal.push(r);
@@ -477,14 +516,14 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         return this.actualPositions.indexOf(p) >= 0;
     },
 
-    checkChanges: function () {
+    /*checkChanges: function () {
         var me = this;
         me.updateGridTimer = Ext.defer(function () {
             me.updateGridTimer = 0;
             me.applyChanges();
             me.checkChanges();
         }, 500);
-    },
+    },*/
 
     appendChanges: function (d, oper) {
 
@@ -500,22 +539,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             me.applyChanges();
         }
     },
-   /* calculateToday: function(d, needBackOnly) {
-        var newVal = [];
-        if (d.marketPrice && d.marketValue && d.close) {
-            newVal[0] = (d.marketPrice - d.close) * d.position;
-            newVal[1] = d.close > 0 ? 100*(d.marketPrice - d.close)/d.close : 0;
-        } else {
-            newVal[0] = NaN;
-            newVal[1] = NaN;
-        }
-        if (needBackOnly) {
-            return newVal;
-        } else {
-            d['resultToday'] = newVal[0];
-            d['resultTodayPercent'] = newVal[1];
-        }
-    },*/
+
     applyChanges: function () {
 
         function applyChange(fld, val, rec ) {
@@ -841,14 +865,18 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         }
 
         function addSumRows(keyCSS, groupNames, groupSums, stlObj, groupingBy){
+            const orderRows = [];
+            var nord =0, lastOrd=groupNames.length-1;
             for (var j=0; j< groupNames.length;j++) {
                 if (groupNames[j] == '' || groupNames[j] =='No Industry' || groupNames[j] == 'No Sector'){
-                    var noGroup = groupNames.splice(j,1);
-                    groupNames.push(noGroup[0]);
-                    break;
+                 //   var noGroup = groupNames.splice(j,1);
+                   // groupNames.push(noGroup[0]);
+                    orderRows[lastOrd--]=j;
+                } else {
+                    orderRows[nord++] = j;
                 }
             }
-            Ext.each(groupNames, function(nm, ind){
+            Ext.each(orderRows, function(ind){
                 addSumRow(keyCSS, groupNames, groupSums, ind, stlObj, groupingBy);
             });
         }
