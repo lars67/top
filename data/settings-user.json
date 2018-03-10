@@ -69,7 +69,7 @@
   delay: 1500,
  },
  iex: {
-  frequencyPrice: 15,
+  frequencyPrice: 3,
   frequencyDownload: 7
  },
  portfolio: {

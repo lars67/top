@@ -14,11 +14,11 @@ Ext.define('top.view.portfolio.helper', {
                         text: 'Date'
                     }
                 },
-              /*  yAxis: {
-                    title: {
-                        text: '%'
-                    }
-                },*/
+                /*  yAxis: {
+                 title: {
+                 text: '%'
+                 }
+                 },*/
                 tooltip: {
                     formatter: function () {
                         return (Highcharts.dateFormat('%m-%d-%y', new Date(this.point.x))) + ':' + Highcharts.numberFormat(this.point.y, 2);
@@ -29,30 +29,84 @@ Ext.define('top.view.portfolio.helper', {
             requestData: function () {
                 var me = this,
                     isNotFirst = false,
-                    params = {PORTFOLIO_ID: me.actualID(), WHAT: '7'};
-                me.setLoading(true);
+                    pid = me.actualID(),
 
+                    promises = [],
+                    params = {PORTFOLIO_ID: pid, WHAT: '7'};
+                me.setLoading(true);
+                var currentPortfolio = CONTROLLER.psService.portfolios.find(function (p) {
+                    return p.portfolio_id == pid
+                })
+                var deferred = new Ext.Deferred();
+                promises.push(deferred.promise);
                 CONTROLLER.getPSService().sendCommand('PORTFOLIO_HISTORY', params, {
                     one: true, decode: true, handler: function (data) {
-                        me.setLoading(false);
-                        me.hasData = true;
-                        me.data = data;
-                        me.initData(true);
+                        // me.setLoading(false);
+                        deferred.resolve(data);
+                        //me.hasData = true;
+                        //me.data = data;
+                        //me.initData(true);
                     }
                 });
+                me.betaBase =  betaBase = currentPortfolio && currentPortfolio['beta_base'];
+                me.portfolioName = currentPortfolio && currentPortfolio['name'];
+                var deferredInstrument = new Ext.Deferred();
+                promises.push(deferredInstrument.promise);
+                if (betaBase) {
+                    CONTROLLER.getPSService().sendCommand('INSTRUMENT_HISTORY', {INSTRUMENT: betaBase}, {
+                        one: true, decode: true, handler: function (data) {
+                            deferredInstrument.resolve(data);
+                        }
+                    });
+                }
+                Ext.Deferred.all(promises).then(
+                    function (datas) {
+                        me.setLoading(false);
+                        me.hasData = true;
+                        me.data = datas
+                        me.initData(true);
+                    });
+
             },
 
 
-            prepareData: function (data) {
-                var first = null;
-                var chartData = (data && data.map(function (r) {
-                    var d = new Date(r.date);
-                    if (!first && ( v = parseInt(data[0].market_value))) {
-                        first = 100 / v;
-                    }
-                    return [d.getTime(), first ? parseInt(r.market_value) * first : 0];
-                })) || [];
-                return Ext.Promise.resolve({data: chartData})
+            prepareData: function (datas) {
+                var first = null,
+                    datai,
+                    dataStart,
+                    me=this;
+                var chartData = datas && datas.map(function (data, i) {
+                        datai = [];
+                        if (i == 1) {
+                            data = data.reverse();
+                            first = null
+                            var istart = -1,
+                                start = data.find(function (r, i) {
+                                    istart = i;
+                                    return (new Date(r.date)).getTime() > dataStart;
+                                })
+                            if (istart > 0) {
+                                datai = data.slice(istart).map(function (r, j) {
+                                    var d = new Date(r.date);
+                                    if (!first && ( v = parseInt(r.adj_close))) {
+                                        first = 100 / v;
+                                    }
+                                    return [d.getTime(), first ? parseInt(r.adj_close) * first : 0];
+                                })
+                            }
+                        } else {
+                            datai = (data && data.map(function (r, i) {
+                                    var d = new Date(r.date);
+                                    if (!first && ( v = parseInt(data[i].market_value))) {
+                                        first = 100 / v;
+                                        dataStart = d.getTime();
+                                    }
+                                    return [d.getTime(), first ? parseInt(r.market_value) * first : 0];
+                                })) || [];
+                        }
+                        return datai
+                    }) || [];
+                return Ext.Promise.resolve({data: chartData, dataName:[me.portfolioName, me.betaBase]})
             }
         },
 
@@ -120,7 +174,7 @@ Ext.define('top.view.portfolio.helper', {
                     var sum = 0;
                     for (var j = 0; j < ar.length; j++)sum += Math.abs(parseFloat(ar[j].invested));
                     sumAll += sum;
-                    chartData.push({name:cur, y:sum, value: sum, contract:ar[0].contract});
+                    chartData.push({name: cur, y: sum, value: sum, contract: ar[0].contract});
                 }
                 var chartDataSorted = _.sortBy(chartData, function (o) {
                     return -Math.abs(o.y)
@@ -266,7 +320,7 @@ Ext.define('top.view.portfolio.helper', {
                     this.regionPath.splice(ind + 1, me.regionPath.length - ind - 1)
                     me.currentRegionPart = me.regionPath[me.regionPath.length - 1].item;
                     me.currentRegionValue = me.regionPath[me.regionPath.length - 1].value;
-                    me.prepareData.call(me, me.data).then(function(data){
+                    me.prepareData.call(me, me.data).then(function (data) {
                         me.chartData = data;
                         me.createChart.call(me);
                     });
@@ -321,9 +375,9 @@ Ext.define('top.view.portfolio.helper', {
                 currentSector: -1,
                 sectorPath: [{name: "All", sector: ""}],
                 H: 60,
-                dictionarySector:{},
-                dictionaryIndustry:{},
-                dicId:0,
+                dictionarySector: {},
+                dictionaryIndustry: {},
+                dicId: 0,
                 bbarObj: {
                     itemId: 'pathNavigator',
                     dock: 'bottom',
@@ -389,11 +443,11 @@ Ext.define('top.view.portfolio.helper', {
                 },
 
 
-                prepareData:function (data) {
+                prepareData: function (data) {
                     var me = this,
                         workData
                     levelLen = 0;
-                    if(!me.iexCompanyService){
+                    if (!me.iexCompanyService) {
                         me.iexCompanyService = Ext.create('top.service.IEXCompanyService');
 
                     }
@@ -430,7 +484,7 @@ Ext.define('top.view.portfolio.helper', {
                                         me.dictionarySector[datas[i].sector] = String("0" + me.dicId++).slice(-2)
                                     }
                                     w.sector = me.dictionarySector[datas[i].sector] + me.dictionaryIndustry[datas[i].industry];
-                                    console.log(i+' :'+datas[i].sector+'  '+ datas[i].industry+ ' '+w.sector)
+                                    console.log(i + ' :' + datas[i].sector + '  ' + datas[i].industry + ' ' + w.sector)
                                 })
                                 console.log(workData)
                                 workData = _.filter(data, function (obj) {
@@ -450,23 +504,25 @@ Ext.define('top.view.portfolio.helper', {
                     return deferred.promise
                 },
 
-                groupData: function(workData, levelLen){
-                    var  sumAll = 0;
-                    me= this;
+                groupData: function (workData, levelLen) {
+                    var sumAll = 0;
+                    me = this;
                     var groupedData = _.groupBy(workData, function (obj) {
-                        return  obj.sector.substring(0,levelLen);//UnderlyingID;
+                        return obj.sector.substring(0, levelLen);//UnderlyingID;
                     })
+
                     function findName(obj, val) {
-                        var keys= Object.keys(obj)
-                        keys.some(function(k){
+                        var keys = Object.keys(obj)
+                        keys.some(function (k) {
                             var yes = obj[k] === val;
-                            if(yes){
+                            if (yes) {
                                 trg = k;
                             }
-                            return  yes;
+                            return yes;
                         })
                         return trg;
                     }
+
                     chartData = [];
                     var categories = [];
                     for (var cur in groupedData) {
@@ -474,27 +530,27 @@ Ext.define('top.view.portfolio.helper', {
                         var sum = 0;
                         for (var j = 0; j < ar.length; j++)sum += Math.abs(parseFloat(ar[j].invested));
                         sumAll += sum;
-                        var realSectorId= cur.substring(0,levelLen);
+                        var realSectorId = cur.substring(0, levelLen);
                         //var sec = CONTROLLER.getPSService().getSectorById(realSectorId);
-                        var realName = levelLen == 2 ? findName(me.dictionarySector,realSectorId) :
+                        var realName = levelLen == 2 ? findName(me.dictionarySector, realSectorId) :
                             findName(me.dictionaryIndustry, realSectorId.slice(-2))
-                        chartData.push({name:realName, y:sum, value:sum, sector:realSectorId});
+                        chartData.push({name: realName, y: sum, value: sum, sector: realSectorId});
                         categories.push(realName);
                     }
-                    for(var j=0; j<chartData.length;j++)
-                        chartData[j].y= 100*chartData[j].y/sumAll;
+                    for (var j = 0; j < chartData.length; j++)
+                        chartData[j].y = 100 * chartData[j].y / sumAll;
                     var plotOptions = {
-                        column:{colorByPoint:true, cursor:'pointer'},
-                        pie:{ allowPointSelect:true, cursor:'pointer'},
-                        series:{
-                            cursor:'pointer',
-                            point:{
-                                events:{
-                                    click:function () {
-                                        if (me.currentSector != this.sector){
+                        column: {colorByPoint: true, cursor: 'pointer'},
+                        pie: {allowPointSelect: true, cursor: 'pointer'},
+                        series: {
+                            cursor: 'pointer',
+                            point: {
+                                events: {
+                                    click: function () {
+                                        if (me.currentSector != this.sector) {
                                             me.currentSector = this.sector;
-                                            me.sectorPath.push({name:this.name, sector:this.sector});
-                                            me.prepareData.call(me,me.data).then(function(data){
+                                            me.sectorPath.push({name: this.name, sector: this.sector});
+                                            me.prepareData.call(me, me.data).then(function (data) {
                                                 me.chartData = data
                                                 me.createChart.call(me);
                                             })
@@ -502,8 +558,9 @@ Ext.define('top.view.portfolio.helper', {
                                     }
                                 }
                             }
-                        }};
-                    return {data:chartData, categories:categories, plotOptions:plotOptions}
+                        }
+                    };
+                    return {data: chartData, categories: categories, plotOptions: plotOptions}
                 },
 
                 fillPath: function () {
@@ -538,7 +595,7 @@ Ext.define('top.view.portfolio.helper', {
 
                     this.sectorPath.splice(ind + 1, me.sectorPath.length - ind - 1)
                     me.currentSector = me.sectorPath[me.sectorPath.length - 1].sector;
-                    me.chartData = me.prepareData.call(me, me.data).then (function(data){
+                    me.chartData = me.prepareData.call(me, me.data).then(function (data) {
                         me.data = data;
                         me.createChart.call(me);
                     });

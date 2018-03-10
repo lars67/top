@@ -111,7 +111,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
         })
 
         if (!me.isWindowed) {
-               me.initialized = true;
+            me.initialized = true;
         }
 
         this.mixins.basewindow.setWinConfig(me.getWinConfig());
@@ -276,9 +276,15 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
             });
             if (me.chart && me.chart.series && !me.closing) {
                 me.changes = {};
-                me.prepareData(me.data).then(function(data){
+                me.prepareData(me.data).then(function (data) {
                     me.chartData = data;
-                    me.chart.series[0].setData(me.chartData.data);
+                    if (!Array.isArray(me.chartData.data)) {
+                        me.chart.series[0].setData(me.chartData.data);
+                    } else {
+                        me.chartData.data.forEach(function (data, i) {
+                            me.chart.series[i].setData(me.chartData.data[i]);
+                        })
+                    }
                 });
             }
         }
@@ -298,7 +304,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
         if ((this.initialized || recreateChart ) && this.hasData && !this.chartInitialized && !me.closing)
             me.otherInitialized(function () {
                 me.chartInitialized = true;
-                me.prepareData(me.data).then(function(data){
+                me.prepareData(me.data).then(function (data) {
                     me.chartData = data;
                     me.createChart(recreateChart);
                     if (this.isWindowed) {
@@ -451,50 +457,69 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
 
     createLineChart: function () {
         var me = this,
-            chartObj = {
-                chart: {
-                    renderTo: this.containerName,
-                    alignTicks: false
-                },
+            series = [];
 
-                exporting: {
-                    enabled: false
-                },
-                credits: {
-                    enabled: false
-                },
-                rangeSelector: {
-                    enabled: false
-                },
-                navigator: {
-                    enabled: false
-                },
-                legend: {
-                    enabled: false
-                },
-                xAxis: {
-                    id: me.containerName + '_xAxis'
 
-                },
-                yAxis: {
-                    title: ''
-                },
-                title: {
-                    text: ''//Currency exposure'
-                },
-                scrollbar: {
-                    enabled: false
-                },
-                plotOptions: (me.chartData.hasOwnProperty('plotOptions') ? me.chartData.plotOptions : me.plotOptions),
-                series: [
+        if (!Array.isArray(me.chartData.data)) {
+            series.push(
+                {
+                    type: 'line',
+                    name: me.dataName,
+                    color:'#ff110c',
+                    data: me.chartData.data[0]
+                }
+            )
+        } else {
+            me.chartData.data.forEach(function (data, i) {
+                series.push(
                     {
                         type: 'line',
-                        name: me.dataName,
-                        data: me.chartData.data
-
+                        name: me.chartData.dataName ? me.chartData.dataName[i] : '',
+                        color:['#ff110c', '#2032ff', '#20ff32', '#ff32ff'][i],
+                        data: data
                     }
-                ]
-            };
+                )
+            })
+        }
+
+        var chartObj = {
+            chart: {
+                renderTo: this.containerName,
+                alignTicks: false
+            },
+
+            exporting: {
+                enabled: false
+            },
+            credits: {
+                enabled: false
+            },
+            rangeSelector: {
+                enabled: false
+            },
+            navigator: {
+                enabled: false
+            },
+            legend: {
+                enabled: true
+            },
+            xAxis: {
+                id: me.containerName + '_xAxis'
+
+            },
+            yAxis: {
+                title: ''
+            },
+            title: {
+                text: ''//Currency exposure'
+            },
+            scrollbar: {
+                enabled: false
+            },
+            plotOptions: (me.chartData.hasOwnProperty('plotOptions') ? me.chartData.plotOptions : me.plotOptions),
+            series: series
+
+        };
         if (me.chartParams) {
             Ext.apply(chartObj, me.chartParams);
         }
@@ -541,7 +566,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                 me.rgroup.setIconCls(type == 'column' ? 'icon-chart_column' : 'icon-chart_pie');
                 if (me.chartData) {
 
-                    me.prepareData(me.data).then(function(data){
+                    me.prepareData(me.data).then(function (data) {
                         me.chartData = data;
                         me.createChart();
                     })
@@ -691,7 +716,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
         if (me.dsPortfoliosContent) {
             me.dsPortfoliosContent.remove(me.dsPortfoliosContentConfig);
         }
-        if (me.isWindowed){
+        if (me.isWindowed) {
             WINDOWSMNG.un('portfolios_row_change', me.portfoliosRow_Change, me);
         }
         me.destroy();

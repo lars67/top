@@ -820,12 +820,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             rec = store.getAt(0)
 
         function getColumnIndex(dataIndex) {
-            for (var i = 0; i < gridColumns.length; i++) {
-                if (gridColumns[i].dataIndex == dataIndex) {
-                    return i;//gridColumns[i].fullColumnIndex;
-                }
-            }
-            return -1;
+            return gridColumns.findIndex(function(c){ return c.dataIndex === dataIndex})
         }
 
         rowNode = view.view.getNode(rec);

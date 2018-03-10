@@ -1,7 +1,6 @@
 Ext.define('top.view.portfolio.portfolioContentController', {
     extend: 'Ext.app.ViewController',
     requires: ['top.service.DataSubscriber', 'Ext.grid.column.Check'],
-
     alias: 'controller.portfoliocontent',
     closing: false,
     gridData: [],

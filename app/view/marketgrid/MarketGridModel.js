@@ -9,7 +9,7 @@ Ext.define('top.view.marketgrid.MarketGridModel', {
         'top.tools.Util'
     ],
     fields: null,
-    visibleColumns: ['Symbol', 'Name', 'StockExchange','Bid', 'BidSize', 'Ask','AskSize',/* 'LastTradePrice', 'LastTradeVolume', */'Open', 'Close', 'Volume'],
+    visibleColumns: ['Symbol', 'Name', 'StockExchange','Bid', 'BidSize', 'Ask','AskSize','Open', 'Close', 'Volume'],
     defaultColumnsProp: {StockExchange:{align: 'right'}},
 
     formulas: {
@@ -28,7 +28,7 @@ Ext.define('top.view.marketgrid.MarketGridModel', {
                                 text: nm,
                                 dataIndex: nm,
                                 hidden: me.visibleColumns.indexOf(nm) < 0,
-                                type: 'string'//me.fields[j].type
+                                type: 'string'
                             }
                         if (Ext.isObject(me.defaultColumnsProp[nm]))
                             Ext.apply(col, me.defaultColumnsProp[nm]);
@@ -45,7 +45,6 @@ Ext.define('top.view.marketgrid.MarketGridModel', {
     stores: {
         Symbols: {
             model: 'top.model.YahooSymbolsModel',
-
             storeId : 'Symbols',
             autoLoad: false//true
         }
@@ -54,6 +53,5 @@ Ext.define('top.view.marketgrid.MarketGridModel', {
     data: {
         symbols: "GOOG+INTC+MSFT",
         tabs: [{name:'Default', symbols:[]}]
-
     }
 });
