@@ -42,13 +42,23 @@ Ext.define('top.tools.DataSource', {
   },
 
 
-  mapIEX: {
+  mapIEX: {//GET
     "symbol": "Symbol",
     "companyName": "Name",
     "primaryExchange": "StockExchange",
     //"calculationPrice": "tops",
-    "iexRealtimePrice": "LastTradePrice",
-    "iexRealtimeSize": "LastTradeVolume",
+"open" :"Open",
+"close":"Close",
+"high":"High",
+"low":"Low",
+"marketCap":"MarketCap",
+"peRatio":"PE_Ratio",
+"ytdChange": "YtdChange",
+
+
+    //"iexRealtimePrice": "LastTradePrice",
+    //"iexRealtimeSize": "LastTradeVolume",
+
     //"iexLastUpdated": 1498748839398,
     //"delayedPrice": 144.41,
     //"delayedPriceTime": 1498748005359,
@@ -75,9 +85,10 @@ Ext.define('top.tools.DataSource', {
     "askPrice": "Ask",
     "askSize": "AskSize",
     "volume": "Volume",
-    "lastSalePric": "LastTradePrice",
+    "lastSalePrice": "LastTradePrice",
     "lastSaleSize": "LastTradeVolume",
-    //"lastSaleTime":1520530518762,
+
+    "lastSaleTime":"LastTradeTime",
     //"lastUpdated":1520530831223,
     //"sector":"healthcareequipmentservic",
     //"securityType":"commonstock"}]
@@ -85,7 +96,7 @@ Ext.define('top.tools.DataSource', {
 
   constructor: function (config) {
     this.initConfig(config);
-    this.IEXSE = Ext.create('top.tools.IEXServerEvents', {callback: this.updateFromServerEvents} );
+    this.IEXSE = Ext.create('top.tools.IEXServerEvents', {callback: this.updateFromServerEvents.bind(this)} );
     this.symbolsCommon = {};
 
   },
@@ -93,7 +104,10 @@ Ext.define('top.tools.DataSource', {
   lastSymbols: '',
   lastSymbolsYahoo: '',
   lastFixSymbolsLength: 0,
-  resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
+  keyMap : {},
+  data : {},
+
+resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
     var me = this;
     console.log('DS.RESUME ' + symbols + '| ' + symbolsYahoo + '| ' + fixSymbols.length + '=>' + this.stopped + ' ' + this.processing);
     this.setUrl(symbols);
@@ -109,31 +123,34 @@ Ext.define('top.tools.DataSource', {
     this.lastSymbolsYahoo = symbolsYahoo;
     this.lastFixSymbolsLength = fixSymbols.length;
     if (symbolsChanged) {
-      this.keyMap = {};
-      this.data = [];
 
       var ar = symbols.length > 1 ? symbols.substr(1).split('+') : [];
       ar.forEach(function(s){
         var keyIndex = me.getKeyIndex();
         if ( !me.symbolsCommon[s]) {
+
           me.getIEXStaticPart(s).then( function(comData) {
-            var ind = me.keyMap[json[keyIndex]];
-            if (ind>=0) {
-              Ext.apply(me.data, comData);
-            }
+            var symbol = comData.Symbol;
+            /*if (me.data[symbol]) {
+              Ext.apply(me.data[symbol], comData)
+            } else {
+              me.data[symbol]= comData;
+            }*/
+            me.updateFromServerEvents([comData], true)
+               /* var ind = me.keyMap[json[keyIndex]];
+                if (ind>=0) {
+                  Ext.apply(me.data, comData);
+                }*/
 
           })
         }
       })
+      this.IEXSE.update(ar.join(','))
       if (this.timer > 0) {
         clearTimeout(this.timer);
         this.timer = 0;
       }
-      if (!this.processing) {
-        this.processNext()
-      } else {
-        this.needResume = true;
-      }
+
     }
     if (symbolsYahooChanged) {
 
@@ -191,6 +208,7 @@ Ext.define('top.tools.DataSource', {
              Ext.iterate(me.mapIEX, function (key, value) {
                me.symbolsCommon[s][value]= json[key]
              })
+             me.symbolsCommon[s].iexGet =true;
              resolve(me.symbolsCommon[s])
            })
       }
@@ -200,10 +218,94 @@ Ext.define('top.tools.DataSource', {
     })
   },
 
-  updateFromServerEvents: function(changes) {
+  updateFromServerEvents: function(changes, skipConvert) {
+    var me = this;
+    console.log('updateFromServerEvents %s %j', skipConvert, changes);
+
+    function dateToMMDDhhmmss(date) {
+      function pad(num) {
+        num = num + '';
+        return num.length < 2 ? '0' + num : num;
+      }
+      var a= //date.getFullYear() + '/' +
+         pad(date.getMonth() + 1) + '-' +
+         pad(date.getDate()) + ' ' +
+         pad(date.getHours()) + ':' +
+         pad(date.getMinutes()) + ':' +
+         pad(date.getSeconds());
+      return a;
+    }
+    function mapFromIEX(data) {
+      var row = {Currency: 'USD', country: 'United States', iex: true};
+      Ext.iterate(data, function (key, value) {
+        if ((f = me.mapIEX2[key])) {
+          row[f] = value;
+          if (key === 'lastSaleTime'){
+            row[f] = dateToMMDDhhmmss(new Date(row[f]))
+            console.log(row[f] );
+          }
+        }
+      })
+      return row;
+    }
+
+      me.processing = true;
+      var s = me.getUrl();
+      var symbols = s.length > 1 ? s.substr(1).split('+') : '';
+      var keyIndex = me.getKeyIndex();
+      changes.forEach(function (json) {
+        if (!skipConvert) {
+          json = mapFromIEX(json);
+          json.iexSSE = true;
+        } else {
+        }
+        var symbol = json[keyIndex];
+        if (me.data[symbol] && ((me.data[symbol].iexGet && json.iexSSE) ||
+           (json.iexGet &&  me.data[symbol].iexSSE))){
+          if (json.iexGet)  {
+            json.Change = Math.round(1000000*(me.data[symbol].LastTradePrice - json.Close))/1000000;
+            json.ChangePercent = json.Close > 0 ? Math.round(100000*json.Change/json.Close)/1000 : 0
+          } else if (json.LastTradePrice) {
+            json.Change =  Math.round(1000000*(json.LastTradePrice - me.data[symbol].Close ))/1000000;
+            json.ChangePercent = me.data[symbol].Close > 0 ? Math.round(100000*json.Change/me.data[symbol].Close)/1000 : 0
+          }
+        }
+        if (me.lastSymbols && me.lastSymbols.indexOf('+' + json.Symbol) >= 0) {
+          var indData = me.data[symbol],
+             rowChanges = [];
+          if (indData) {
+            if (skipConvert) {
+              Ext.iterate(json, function (key, value) {
+                var v = json[key];
+                rowChanges.push([key, v, indData[key]]);
+                indData[key] = v;
+              })
+            } else {
+              Ext.iterate(json, function (key, value) {//search in fields
+                var v = indData[key];
+                if (v != value && (!(isNaN(v) && isNaN(value)) ||  key=== 'LastTradeTime' )) {
+                    rowChanges.push([key, value, v]);
+                    indData[key] = value;
+                }
+              });
+            }
+          } else {//key absent, add new key
+
+            me.data[symbol] = json;
+            console.log('N=======> %j', json);
+              me.processCallback([json], false);
+          }
+          if (rowChanges.length > 0 && me.processCallback && !me.stopped) {
+            me.processCallback([{row: symbol, data: rowChanges}], true);
+            console.log('C=======>%s %j', symbol, rowChanges);
+          }
+        }
+      });
+      me.processing = false;
+
 
   },
-  
+
   processNext: function () {
     var me = this, lastRequest = Date.now();
 
@@ -217,23 +319,13 @@ Ext.define('top.tools.DataSource', {
       return row;
     }
 
-    function process() {
-
-      if (me.processing) {
-        return;
-      }
-      lastRequest = Date.now();
+    function process(changes) {
       me.processing = true;
       var s = me.getUrl();
       var symbols = s.length > 1 ? s.substr(1).split('+') : '';
-      var processed = 0;
       var keyIndex = me.getKeyIndex();
-      me.IEXSE.update(symbols.join(','))
-      var changes = me.IEXSE.getChanges()
       changes.forEach(function (json) {
         json = mapFromIEX(json);
-
-
         if (me.lastSymbols && me.lastSymbols.indexOf('+' + json.Symbol) >= 0) {
           var ind = me.keyMap[json[keyIndex]],
              rowChanges = [];
@@ -248,14 +340,12 @@ Ext.define('top.tools.DataSource', {
               }
             });
           } else {//key absent, add new key
-
             if (me.symbolsCommon[json[keyIndex]]) {
               Ext.apply(json, me.symbolsCommon[json[keyIndex]])
             }
             me.data.push(json);
             me.keyMap[json[keyIndex]] = me.data.length - 1;
             me.processCallback([json], false);
-
           }
           if (rowChanges.length > 0 && me.processCallback && !me.stopped) {
             me.processCallback([{row: json[keyIndex], data: rowChanges}], true);
@@ -263,7 +353,6 @@ Ext.define('top.tools.DataSource', {
         }
       });
       me.processing = false;
-      next();
     }
 
 
@@ -427,7 +516,7 @@ Ext.define('top.tools.DataSource', {
 
     function next() {
       me.processingYahoo = false;
-      // var d = Date.now() - lastRequest, del= 10000;
+       var d = Date.now() - lastRequest, del= 10000;
       //console.log('$$$DS next me.timer='+me.timer +' delay='+d+' del='+del);
       if (me.stopped || me.timerYahoo > 0) return;
       if (d < del) {

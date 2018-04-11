@@ -846,16 +846,19 @@ Ext.define('top.tools.WindowsMng', {
                             return;
                         }
                         var w = ws[i].items.getAt(0);
+                        var wBox = ws[i].getBox();
+                        var useWBox =  wBox.y > -1000 && wBox.x > -1000;
+                        console.log(this.screens[j].name+'====>'+ws[i].y+' '+ws[i].height+' '+wBox.y+' '+wBox.height)
                         if (w) {
                             var c= w.controller;
                             w = c && c.getSnapshot ? c.getSnapshot() :	w.getSnapshot ? w.getSnapshot() : null;
                             if (!w) {
                                 return;//continue;
                             }
-                            w.config.x = ws[i].x;
-                            w.config.y = ws[i].y;
-                            w.config.width = ws[i].width;
-                            w.config.height = ws[i].height;
+                            w.config.x = useWBox ? wBox.x  : ws[i].x;
+                            w.config.y = useWBox ? wBox.y - 32 : ws[i].y;
+                            w.config.width = wBox.width;
+                            w.config.height = wBox.height;
                           //  w.config.id = ws[i].id;
 
                             wsnapshot.push(w);

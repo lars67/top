@@ -424,6 +424,8 @@ Ext.define('top.view.marketgrid.MarketGridController', {
 
     symbolRenderer: function (val, meta, rec) {
          if (!!rec.data.country){
+           rec.data.__country=true;
+           rec.data.Symbol = rec.data.Symbol.trim();
              return Ext.String.format('<span style="background:url('+CONTROLLER.resourcePath+'/Images/Flags/16x16/{1}.png) left center no-repeat;padding-left: 18px;">{0}</span>', val, rec.data.country.replace(" ", "-"));
          } else {
              return Ext.String.format('<span style="padding-left: 18px;">{0}</span>', val);
@@ -457,7 +459,11 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     console.log("-> "+nm + " delta= "+delta +" "+metaData.tdCls);
 
                 }
-                return value ? parseFloat(value) : '';//).toFixed(2);
+                value = value ? parseFloat(value) : ''
+                if ( nm === 'ChangePercent'  && value) {
+                  value +='%';
+                }
+                return value;
             };
             return fun;
 
@@ -761,14 +767,22 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                                         }
                                     }
                             } else {
-                                    if (rowNode && ind >= 0) {
+                                    if (ar[0]==='country' && !rec.data.__country) {
+                                      rec.set("Symbol",rowChange.row+' ');
+                                    } else if (rowNode && ind >= 0) {
                                         td = rowNode.childNodes[0].childNodes[0].childNodes[ind];
                                     }
 
                             }
                             if(td) {
                                 cellInner = td.childNodes[0];
-                                Ext.fly(cellInner).dom.innerHTML = ar[1] || '';
+                                var addon =  ar[0] === 'ChangePercent' ? '%' :'';
+
+
+                                if (ar[0] !== 'Symbol') {
+                                  Ext.fly(cellInner).dom.innerHTML = ar[1] ? ar[1]+addon  :  '';
+                                }
+
                             }
 
                         });

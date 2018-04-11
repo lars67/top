@@ -1,6 +1,7 @@
 Ext.define('top.tools.IEXServerEvents', {
 
-  constructor: function () {
+  constructor: function (par) {
+    Ext.apply(this, par);
     this.symbolsData = {};
     this.symbolsChanges = {};
     this.symbols = '';
@@ -18,6 +19,7 @@ Ext.define('top.tools.IEXServerEvents', {
       }
       this.symbols = symbols;
       this.source = new EventSource('https://apisse-tops.iextrading.com/1.0/tops?symbols=' + this.symbols)
+      console.log('START EventSource' + this.symbols);
       this.stopped = false;
       this.source.onopen = function (event) {
         console.log('sse onopen' + symbols);
@@ -28,23 +30,29 @@ Ext.define('top.tools.IEXServerEvents', {
         var changes = [];
         data.forEach(function (d) {
           var symbol = d.symbol;
-          if (me.symbolsData[symbol]) {
-            var s={};
-            Ext.iterate(d, function (key, value) {
-              if (value != me.symbolsData[symbol][key]) {
-                s[key] = d[key];
-                me.symbolsData[symbol] = d[key];
+          if (symbol) {
+            if (me.symbolsData[symbol]) {
+              var s = {};
+              var hasChanges =false;
+              Ext.iterate(d, function (key, value) {
+                if (value != me.symbolsData[symbol][key]) {
+                  s[key] = d[key];
+                  me.symbolsData[symbol] = d[key];
+                  hasChanges= true;
+                }
+
+              })
+              if (hasChanges){
+                changes.push(s);
               }
 
-            })
-            changes.push(s);
-          } else {
-            me.symbolsData[symbol] = d;
-            changes.push(d)
+            } else {
+              me.symbolsData[symbol] = d;
+              changes.push(d)
+            }
           }
-
         })
-        if (changes/length > 0) {
+        if (changes.length > 0) {
           me.callback(changes);
         }
       };
