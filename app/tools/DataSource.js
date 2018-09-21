@@ -127,7 +127,7 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
       var ar = symbols.length > 1 ? symbols.substr(1).split('+') : [];
       ar.forEach(function(s){
         var keyIndex = me.getKeyIndex();
-        if ( !me.symbolsCommon[s]) {
+        if ( !me.symbolsCommon[s] ) {
 
           me.getIEXStaticPart(s).then( function(comData) {
             var symbol = comData.Symbol;

@@ -40,7 +40,7 @@ Ext.define('top.service.Intraday', {
                     if (json) {
                         var rows = [], hm;
                         json.forEach(function (obj) {
-                            if (obj.high !== 0 || obj.low !== 0 || obj.volume) {
+                            if (obj.high !== -1 && obj.low !== -1 && obj.volume !==0) {
 
                                 var day = new Date(),
                                     hm = obj.minute.split(':');
@@ -166,8 +166,7 @@ Ext.define('top.service.Intraday', {
                             callback([]);
                         }
 
-
-                        if (json && json.length > me.charts[symbol].length) {
+                       if (json && json.length > me.charts[symbol].length) {
 
                             var rows = [],
                                 lastTime = me.charts[symbol].length > 0 ? me.charts[symbol][me.charts[symbol].length - 1][0] : 0;
@@ -181,7 +180,7 @@ Ext.define('top.service.Intraday', {
                                 day.setMilliseconds(0);
                                 var row = [day.getTime()];
                                 if (row[0] > lastTime) {
-                                    if (obj.high !== 0 || obj.low !== 0 || obj.volume) {
+                                    if (obj.high !== -1 && obj.low !== -1 ) {
                                         row.push.apply(row, fieldsIEX.map(function (nm) {
                                             return nm ? parseFloat(obj[nm]) : 0
                                         }));
@@ -189,7 +188,10 @@ Ext.define('top.service.Intraday', {
                                 } else {
                                     break;
                                 }
-                                rows.unshift(row);
+                                if (row.length > 1) {
+                                  rows.unshift(row);
+                                }
+
                             }
                             rez.add = rows;
                             if (rows.length > 0) {
@@ -522,3 +524,6 @@ Ext.define('top.service.Intraday', {
 
 });
 
+/*
+
+ */

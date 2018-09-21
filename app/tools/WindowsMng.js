@@ -341,13 +341,28 @@ Ext.define('top.tools.WindowsMng', {
         var wreg = Ext.getCmp('centerRegion').getWidth()/2,
             hreg = Ext.getCmp('centerRegion').getHeight()/2;
         if (me.currentScreen) {
+            me.currentScreen.holder=[Ext.getCmp('centerRegion').getWidth(),Ext.getCmp('centerRegion').getHeight() ]
             for (var j = 0; j < me.currentScreen.wins.length; j++)
                 me.currentScreen.wins[j].hide();
         }
         me.currentScreen = me.screens[index];
         if (me.currentScreen.wins) {
-            for (var j = 0; j < me.currentScreen.wins.length; j++)
-                me.currentScreen.wins[j].show();
+
+          var wreg, hreg, needResize = false
+          if (me.currentScreen.holder) {
+            wreg = Ext.getCmp('centerRegion').getWidth();
+            hreg = Ext.getCmp('centerRegion').getHeight();
+            needResize = wreg != me.currentScreen.holder[0] || hreg != me.currentScreen.holder[1]
+          }
+          for (var j = 0; j < me.currentScreen.wins.length; j++){
+            if (needResize) {
+                me.currentScreen.wins[j].constrain = false
+            }
+            me.currentScreen.wins[j].show();
+          }
+          if (needResize) {
+              me.resizeWindowsToScreen(wreg, hreg, me.currentScreen.holder[0], me.currentScreen.holder[1])
+          }
         } else {
             me.screens[index].wins = [];
             var scrWins = me.screens[index].windows;
@@ -360,36 +375,22 @@ Ext.define('top.tools.WindowsMng', {
                     scrWins[j].config.height = hreg;//20;
                     scrWins[j].config.x *= wreg;
                     scrWins[j].config.y *= hreg;
-                    /*anim = {
-                        from: {
-                            width: 20,
-                            height: 20
-                        },
-                        to:{
-                            width: wreg,
-                            height: hreg
-                        }
-                     }*/
 
                 } else {
-                    wreg = scrWins[j].config.width;
-                    hreg = scrWins[j].config.height;
-                    scrWins[j].config.width = wreg;//20;
-                    scrWins[j].config.height = hreg;//20;
-                    /*anim = {
-                        from: {
-                            width: 20,
-                            height: 20
-                        },
-                        to:{
-                            width: wreg,
-                            height: hreg
-                        }
-                    }*/
+                  scrWins[j].config.constrain = false
                 }
                 me.createWindow(scrWins[j].config.type, scrWins[j], anim);
             }
-            me.needCalcPosition = false;
+            if (me.screens[index].holder) {
+                wreg = Ext.getCmp('centerRegion').getWidth();
+                hreg = Ext.getCmp('centerRegion').getHeight();
+                if (wreg!=me.screens[index].holder[0] || hreg!=me.screens[index].holder[1]) {
+                        me.resizeWindowsToScreen(wreg, hreg, me.screens[index].holder[0], me.screens[index].holder[1])
+                }
+            }
+
+
+          me.needCalcPosition = false;
         }
         me.fireEvent('screen_layout_change',me.currentScreen.layoutType || 0);
 
@@ -587,8 +588,8 @@ Ext.define('top.tools.WindowsMng', {
         }
     },
 
-    resizeHandler:function (view, width, oheight, owidth, eOpts) {
-        this.doLayoutScreen();
+    resizeHandler:function (view, width, height, oheight, owidth, eOpts) {
+        this.resizeWindowsToScreen(width, height, oheight, owidth)
     },
 
     resizeHandlerViewPort:function (view, width, oheight, owidth, eOpts) {
@@ -828,6 +829,43 @@ Ext.define('top.tools.WindowsMng', {
         }
     },
 
+    resizeWindowsToScreen: function(w, h, ow, oh) {
+      var me = this
+      if (!me.currentScreen)return;
+      var ws = me.currentScreen.wins;
+      var cx = Math.round(1000*w/ow)/1000;
+      var cy = Math.round(1000*h/oh)/1000;
+      if (ws) {
+        for (var i = 0; i < ws.length; i++) {
+          var w = ws[i];
+          w.constrain = false
+          var p = w.getPosition();
+          var sz = w.getSize();
+          console.log('pos: %j', p);
+          console.log('size: %j', sz);
+          console.log('cx'+cx+' cy' + cy);
+          //w.setPosition(0,0);
+          //w.setSize(100,100);
+         // setTimeout(function(w, p, sz){
+          //    return function(){
+              var nx = Math.round(p[0] * cx);
+              var ny = Math.round(p[1] * cy);
+              if (ny < 32) ny=32
+              if (nx < 0) nx=0
+
+          w.setPosition(nx, ny - 32)
+              w.setSize(Math.round(sz.width * cx), Math.round(sz.height * cy));
+              console.log('pos=>: %j', w.getPosition());
+              console.log('size=>: ' + w.getSize().width + ' x ' + w.getSize().height);
+                w.hide();
+              w.constrain = true
+                w.show();
+
+          //}}(w,p, sz), 10)
+
+        }
+      }
+    },
     getWSSnapshot:function () {
         var me = this, ssnapshot = [];
 
@@ -835,7 +873,8 @@ Ext.define('top.tools.WindowsMng', {
             return;
         }
         CONTROLLER.fireEvent('ongetsnapshot');
-
+        var region = Ext.getCmp('centerRegion');
+        me.currentScreen.holder=[Ext.getCmp('centerRegion').getWidth(),Ext.getCmp('centerRegion').getHeight() ]
         for (var j = 0; j < this.screens.length; j++) {
             var ws = this.screens[j].wins;
             var wsnapshot = [];
@@ -848,8 +887,7 @@ Ext.define('top.tools.WindowsMng', {
                         var w = ws[i].items.getAt(0);
                         var wBox = ws[i].getBox();
                         var useWBox =  wBox.y > -1000 && wBox.x > -1000;
-                        console.log(this.screens[j].name+'====>'+ws[i].y+' '+ws[i].height+' '+wBox.y+' '+wBox.height)
-                        if (w) {
+                       if (w) {
                             var c= w.controller;
                             w = c && c.getSnapshot ? c.getSnapshot() :	w.getSnapshot ? w.getSnapshot() : null;
                             if (!w) {
@@ -867,9 +905,13 @@ Ext.define('top.tools.WindowsMng', {
                         }
                     }
                 }
-                ssnapshot.push({name:this.screens[j].name, layoutType:this.screens[j].layoutType, windows:wsnapshot});
+              ssnapshot.push({name:this.screens[j].name,
+                  holder: this.screens[j].holder,
+                  layoutType:this.screens[j].layoutType, windows:wsnapshot});
             } else {
-                ssnapshot.push({name:this.screens[j].name, layoutType:this.screens[j].layoutType, windows:this.screens[j].windows});
+                ssnapshot.push({name:this.screens[j].name,
+                  holder: this.screens[j].holder,
+                  layoutType:this.screens[j].layoutType, windows:this.screens[j].windows});
             }
 
         }

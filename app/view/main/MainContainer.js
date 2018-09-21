@@ -10,8 +10,15 @@ Ext.define('top.view.main.MainContainer', {
 		//this.callParent(arguments);
 		//this.repositionFloatingItems();
 	},
-	onResize: function() {
-		//this.callParent(arguments);
+	onResize: function( width, height, oldWidth, oldHeight) {
+		var me = this;
+			//this.callParent(arguments);
 		//this.repositionFloatingItems();
+//    if (oldWidth) {
+  //    me.refreshScroll();
+   // }
+    if (me.hasListeners.resize) {
+      me.fireEvent('resize', me, width, height, oldWidth, oldHeight);
+    }
 	}
 });

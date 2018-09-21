@@ -246,8 +246,10 @@ Be sure to store variables' files in sass/var directory. In your case path shoul
         },
         {
             "path": "js/threadpool.min.js"
+        },
+        {
+            "path": "js/eventsource.min.js"
         }
-
 
 
     ],

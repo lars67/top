@@ -1712,11 +1712,30 @@ Ext.define('top.tools.WindowsMng', {
         var wreg = Ext.getCmp('centerRegion').getWidth() / 2,
             hreg = Ext.getCmp('centerRegion').getHeight() / 2;
         if (me.currentScreen) {
+            me.currentScreen.holder = [
+                Ext.getCmp('centerRegion').getWidth(),
+                Ext.getCmp('centerRegion').getHeight()
+            ];
             for (var j = 0; j < me.currentScreen.wins.length; j++) me.currentScreen.wins[j].hide();
         }
         me.currentScreen = me.screens[index];
         if (me.currentScreen.wins) {
-            for (var j = 0; j < me.currentScreen.wins.length; j++) me.currentScreen.wins[j].show();
+            var wreg, hreg,
+                needResize = false;
+            if (me.currentScreen.holder) {
+                wreg = Ext.getCmp('centerRegion').getWidth();
+                hreg = Ext.getCmp('centerRegion').getHeight();
+                needResize = wreg != me.currentScreen.holder[0] || hreg != me.currentScreen.holder[1];
+            }
+            for (var j = 0; j < me.currentScreen.wins.length; j++) {
+                if (needResize) {
+                    me.currentScreen.wins[j].constrain = false;
+                }
+                me.currentScreen.wins[j].show();
+            }
+            if (needResize) {
+                me.resizeWindowsToScreen(wreg, hreg, me.currentScreen.holder[0], me.currentScreen.holder[1]);
+            }
         } else {
             me.screens[index].wins = [];
             var scrWins = me.screens[index].windows;
@@ -1737,35 +1756,17 @@ Ext.define('top.tools.WindowsMng', {
                     //20;
                     scrWins[j].config.x *= wreg;
                     scrWins[j].config.y *= hreg;
-                } else /*anim = {
-                        from: {
-                            width: 20,
-                            height: 20
-                        },
-                        to:{
-                            width: wreg,
-                            height: hreg
-                        }
-                     }*/
-                {
-                    wreg = scrWins[j].config.width;
-                    hreg = scrWins[j].config.height;
-                    scrWins[j].config.width = wreg;
-                    //20;
-                    scrWins[j].config.height = hreg;
+                } else {
+                    scrWins[j].config.constrain = false;
                 }
-                //20;
-                /*anim = {
-                        from: {
-                            width: 20,
-                            height: 20
-                        },
-                        to:{
-                            width: wreg,
-                            height: hreg
-                        }
-                    }*/
                 me.createWindow(scrWins[j].config.type, scrWins[j], anim);
+            }
+            if (me.screens[index].holder) {
+                wreg = Ext.getCmp('centerRegion').getWidth();
+                hreg = Ext.getCmp('centerRegion').getHeight();
+                if (wreg != me.screens[index].holder[0] || hreg != me.screens[index].holder[1]) {
+                    me.resizeWindowsToScreen(wreg, hreg, me.screens[index].holder[0], me.screens[index].holder[1]);
+                }
             }
             me.needCalcPosition = false;
         }
@@ -1945,8 +1946,8 @@ Ext.define('top.tools.WindowsMng', {
             this.doLayoutScreen();
         }
     },
-    resizeHandler: function(view, width, oheight, owidth, eOpts) {
-        this.doLayoutScreen();
+    resizeHandler: function(view, width, height, oheight, owidth, eOpts) {
+        this.resizeWindowsToScreen(width, height, oheight, owidth);
     },
     resizeHandlerViewPort: function(view, width, oheight, owidth, eOpts) {
         if (!this.currentScreen)  {
@@ -2173,6 +2174,49 @@ Ext.define('top.tools.WindowsMng', {
             });
         }
     },
+    resizeWindowsToScreen: function(w, h, ow, oh) {
+        var me = this;
+        if (!me.currentScreen)  {
+            return;
+        }
+        
+        var ws = me.currentScreen.wins;
+        var cx = Math.round(1000 * w / ow) / 1000;
+        var cy = Math.round(1000 * h / oh) / 1000;
+        if (ws) {
+            for (var i = 0; i < ws.length; i++) {
+                var w = ws[i];
+                w.constrain = false;
+                var p = w.getPosition();
+                var sz = w.getSize();
+                console.log('pos: %j', p);
+                console.log('size: %j', sz);
+                console.log('cx' + cx + ' cy' + cy);
+                //w.setPosition(0,0);
+                //w.setSize(100,100);
+                // setTimeout(function(w, p, sz){
+                //    return function(){
+                var nx = Math.round(p[0] * cx);
+                var ny = Math.round(p[1] * cy);
+                if (ny < 32)  {
+                    ny = 32;
+                }
+                
+                if (nx < 0)  {
+                    nx = 0;
+                }
+                
+                w.setPosition(nx, ny - 32);
+                w.setSize(Math.round(sz.width * cx), Math.round(sz.height * cy));
+                console.log('pos=>: %j', w.getPosition());
+                console.log('size=>: ' + w.getSize().width + ' x ' + w.getSize().height);
+                w.hide();
+                w.constrain = true;
+                w.show();
+            }
+        }
+    },
+    //}}(w,p, sz), 10)
     getWSSnapshot: function() {
         var me = this,
             ssnapshot = [];
@@ -2180,6 +2224,11 @@ Ext.define('top.tools.WindowsMng', {
             return;
         }
         CONTROLLER.fireEvent('ongetsnapshot');
+        var region = Ext.getCmp('centerRegion');
+        me.currentScreen.holder = [
+            Ext.getCmp('centerRegion').getWidth(),
+            Ext.getCmp('centerRegion').getHeight()
+        ];
         for (var j = 0; j < this.screens.length; j++) {
             var ws = this.screens[j].wins;
             var wsnapshot = [];
@@ -2190,6 +2239,8 @@ Ext.define('top.tools.WindowsMng', {
                             return;
                         }
                         var w = ws[i].items.getAt(0);
+                        var wBox = ws[i].getBox();
+                        var useWBox = wBox.y > -1000 && wBox.x > -1000;
                         if (w) {
                             var c = w.controller;
                             w = c && c.getSnapshot ? c.getSnapshot() : w.getSnapshot ? w.getSnapshot() : null;
@@ -2197,10 +2248,10 @@ Ext.define('top.tools.WindowsMng', {
                                 return;
                             }
                             //continue;
-                            w.config.x = ws[i].x;
-                            w.config.y = ws[i].y;
-                            w.config.width = ws[i].width;
-                            w.config.height = ws[i].height;
+                            w.config.x = useWBox ? wBox.x : ws[i].x;
+                            w.config.y = useWBox ? wBox.y - 32 : ws[i].y;
+                            w.config.width = wBox.width;
+                            w.config.height = wBox.height;
                             //  w.config.id = ws[i].id;
                             wsnapshot.push(w);
                         } else {
@@ -2210,12 +2261,14 @@ Ext.define('top.tools.WindowsMng', {
                 }
                 ssnapshot.push({
                     name: this.screens[j].name,
+                    holder: this.screens[j].holder,
                     layoutType: this.screens[j].layoutType,
                     windows: wsnapshot
                 });
             } else {
                 ssnapshot.push({
                     name: this.screens[j].name,
+                    holder: this.screens[j].holder,
                     layoutType: this.screens[j].layoutType,
                     windows: this.screens[j].windows
                 });
@@ -2773,10 +2826,18 @@ Ext.define('top.view.main.MainContainer', {
     onPosition: function() {},
     //this.callParent(arguments);
     //this.repositionFloatingItems();
-    onResize: function() {}
+    onResize: function(width, height, oldWidth, oldHeight) {
+        var me = this;
+        //this.callParent(arguments);
+        //this.repositionFloatingItems();
+        //    if (oldWidth) {
+        //    me.refreshScroll();
+        // }
+        if (me.hasListeners.resize) {
+            me.fireEvent('resize', me, width, height, oldWidth, oldHeight);
+        }
+    }
 });
-//this.callParent(arguments);
-//this.repositionFloatingItems();
 
 Ext.define('top.mixins.BaseWindow', {
     extend: Ext.plugin.Abstract,
@@ -4014,17 +4075,42 @@ Ext.define('top.model.YahooSymbolsModel', {
             c: 13
         },
         {
-            name: 'WeekLow',
+            name: 'High',
             type: 'float',
             align: 'right',
-            yahoo: 'j'
+            yahoo: '',
+            c: 0
         },
         {
-            name: 'WeekHigh',
+            name: 'Low',
             type: 'float',
             align: 'right',
-            yahoo: 'k'
+            yahoo: '',
+            c: 0
         },
+        {
+            name: 'MarketCap',
+            type: 'float',
+            align: 'right',
+            yahoo: '',
+            c: 0
+        },
+        {
+            name: 'PE_Ratio',
+            type: 'float',
+            align: 'right',
+            yahoo: '',
+            c: 0
+        },
+        {
+            name: 'YtdChange',
+            type: 'float',
+            align: 'right',
+            yahoo: '',
+            c: 0
+        },
+        //        {name: 'WeekLow', type: 'float', align:'right', yahoo:'j'},
+        //        {name: 'WeekHigh', type: 'float', align:'right', yahoo:'k'},
         {
             name: 'Dividend',
             type: 'float',
@@ -4090,6 +4176,81 @@ Ext.define('top.tools.YQLRequest', {
  https://query.yahooapis.com/v1/public/yql?q=select%20*%20from%20html%20where%20url%3D%22http%3A%2F%2Fbiz.yahoo.com%2Fp%2Fsum_conameu.html%22%20%0Aand%20xpath%3D%22%2F%2Ftd%2Fa%5B%40href%5D%22&diagnostics=true
  */
 
+Ext.define('top.tools.IEXServerEvents', {
+    constructor: function(par) {
+        Ext.apply(this, par);
+        this.symbolsData = {};
+        this.symbolsChanges = {};
+        this.symbols = '';
+        this.source = null;
+        this.stopped = true;
+    },
+    update: function(symbols) {
+        var me = this;
+        if (symbols == '') {
+            this.stop();
+        } else if (this.symbols !== symbols || this.stopped) {
+            if (!this.stopped) {
+                this.source.close();
+            }
+            this.symbols = symbols;
+            this.source = new EventSource('https://apisse-tops.iextrading.com/1.0/tops?symbols=' + this.symbols);
+            console.log('START EventSource' + this.symbols);
+            this.stopped = false;
+            this.source.onopen = function(event) {
+                console.log('sse onopen' + symbols);
+            };
+            this.source.onmessage = function(event) {
+                console.log('sse ' + event.data);
+                data = JSON.parse(event.data);
+                var changes = [];
+                data.forEach(function(d) {
+                    var symbol = d.symbol;
+                    if (symbol) {
+                        if (me.symbolsData[symbol]) {
+                            var s = {};
+                            var hasChanges = false;
+                            Ext.iterate(d, function(key, value) {
+                                if (value != me.symbolsData[symbol][key]) {
+                                    s[key] = d[key];
+                                    me.symbolsData[symbol] = d[key];
+                                    hasChanges = true;
+                                }
+                            });
+                            if (hasChanges) {
+                                changes.push(s);
+                            }
+                        } else {
+                            me.symbolsData[symbol] = d;
+                            changes.push(d);
+                        }
+                    }
+                });
+                if (changes.length > 0) {
+                    me.callback(changes);
+                }
+            };
+            this.source.onerror = function(event) {
+                console.log('sse onerror');
+            };
+        }
+    },
+    getChanges: function() {
+        var me = this;
+        var c = Object.keys(me.symbolsChanges).map(function(s) {
+                return me.symbolsData[s];
+            });
+        me.symbolsChanges = {};
+        return c || [];
+    },
+    stop: function() {
+        if (!this.stopped) {
+            this.source.close();
+            this.stopped = true;
+        }
+    }
+});
+
 Ext.define('top.tools.DataSource', {
     extend: Ext.util.Observable,
     config: {
@@ -4126,38 +4287,68 @@ Ext.define('top.tools.DataSource', {
         107: 'Name'
     },
     mapIEX: {
+        //GET
         "symbol": "Symbol",
         "companyName": "Name",
         "primaryExchange": "StockExchange",
         //"calculationPrice": "tops",
-        "iexRealtimePrice": "LastTradePrice",
-        "iexRealtimeSize": "LastTradeVolume",
-        //"iexLastUpdated": 1498748839398,
-        //"delayedPrice": 144.41,
-        //"delayedPriceTime": 1498748005359,
-        "previousClose": "Close",
-        "change": "Change",
-        "changePercent": "ChangePercent",
-        //"iexMarketPercent": 0.00948,
-        "iexVolume": "Volume",
-        // "avgTotalVolume": 29623234,
-        "iexBidPrice": "Bid",
-        "iexBidSize": "BidSize",
-        "iexAskPrice": "Ask",
-        "iexAskSize": "AskSize"
+        "open": "Open",
+        "close": "Close",
+        "high": "High",
+        "low": "Low",
+        "marketCap": "MarketCap",
+        "peRatio": "PE_Ratio",
+        "ytdChange": "YtdChange"
     },
+    //"iexRealtimePrice": "LastTradePrice",
+    //"iexRealtimeSize": "LastTradeVolume",
+    //"iexLastUpdated": 1498748839398,
+    //"delayedPrice": 144.41,
+    //"delayedPriceTime": 1498748005359,
+    ///      "previousClose": "Close",
+    ///     "change": "Change",
+    ///      "changePercent": "ChangePercent",
+    //"iexMarketPercent": 0.00948,
+    ///      "iexVolume": "Volume",
+    // "avgTotalVolume": 29623234,
+    ///       "iexBidPrice": "Bid",
+    ///       "iexBidSize": "BidSize",
+    ///       "iexAskPrice": "Ask",
+    ///       "iexAskSize": "AskSize",
     //  "marketCap": 751627174400,
     // "peRatio": 16.86,
     // "week52High": 156.65,
     //"week52Low": 93.63
+    mapIEX2: {
+        "symbol": "Symbol",
+        //"marketPercent":0.00752,
+        "bidPrice": "Bid",
+        "bidSize": "BidSize",
+        "askPrice": "Ask",
+        "askSize": "AskSize",
+        "volume": "Volume",
+        "lastSalePrice": "LastTradePrice",
+        "lastSaleSize": "LastTradeVolume",
+        "lastSaleTime": "LastTradeTime"
+    },
+    //"lastUpdated":1520530831223,
+    //"sector":"healthcareequipmentservic",
+    //"securityType":"commonstock"}]
     constructor: function(config) {
         this.initConfig(config);
+        this.IEXSE = Ext.create('top.tools.IEXServerEvents', {
+            callback: this.updateFromServerEvents.bind(this)
+        });
+        this.symbolsCommon = {};
     },
     lastSymbols: '',
     lastSymbolsYahoo: '',
     lastFixSymbolsLength: 0,
+    keyMap: {},
+    data: {},
     resume: function(symbols, symbolsYahoo, fixSymbols, isNew) {
         //isNew reopen
+        var me = this;
         console.log('DS.RESUME ' + symbols + '| ' + symbolsYahoo + '| ' + fixSymbols.length + '=>' + this.stopped + ' ' + this.processing);
         this.setUrl(symbols);
         this.setUrlYahoo(symbolsYahoo);
@@ -4171,16 +4362,31 @@ Ext.define('top.tools.DataSource', {
         this.lastSymbolsYahoo = symbolsYahoo;
         this.lastFixSymbolsLength = fixSymbols.length;
         if (symbolsChanged) {
-            this.keyMap = {};
-            this.data = [];
+            var ar = symbols.length > 1 ? symbols.substr(1).split('+') : [];
+            ar.forEach(function(s) {
+                var keyIndex = me.getKeyIndex();
+                if (!me.symbolsCommon[s]) {
+                    me.getIEXStaticPart(s).then(function(comData) {
+                        var symbol = comData.Symbol;
+                        /*if (me.data[symbol]) {
+              Ext.apply(me.data[symbol], comData)
+            } else {
+              me.data[symbol]= comData;
+            }*/
+                        me.updateFromServerEvents([
+                            comData
+                        ], true);
+                    });
+                }
+            });
+            /* var ind = me.keyMap[json[keyIndex]];
+                if (ind>=0) {
+                  Ext.apply(me.data, comData);
+                }*/
+            this.IEXSE.update(ar.join(','));
             if (this.timer > 0) {
                 clearTimeout(this.timer);
                 this.timer = 0;
-            }
-            if (!this.processing) {
-                this.processNext();
-            } else {
-                this.needResume = true;
             }
         }
         if (symbolsYahooChanged) {
@@ -4222,6 +4428,123 @@ Ext.define('top.tools.DataSource', {
             });
         }
     },
+    getIEXStaticPart: function(s) {
+        var me = this;
+        return new Ext.Promise(function(resolve, reject) {
+            if (me.symbolsCommon[s]) {
+                resolve(me.symbolsCommon[s]);
+            } else {
+                top.tools.Util.request('https://api.iextrading.com/1.0/stock/' + s + '/quote').then(function(request) {
+                    json = JSON.parse(request.currentTarget.response);
+                    me.symbolsCommon[s] = {};
+                    Ext.iterate(me.mapIEX, function(key, value) {
+                        me.symbolsCommon[s][value] = json[key];
+                    });
+                    me.symbolsCommon[s].iexGet = true;
+                    resolve(me.symbolsCommon[s]);
+                });
+            }
+        }, function() {
+            resolve({});
+        });
+    },
+    updateFromServerEvents: function(changes, skipConvert) {
+        var me = this;
+        console.log('updateFromServerEvents %s %j', skipConvert, changes);
+        function dateToMMDDhhmmss(date) {
+            function pad(num) {
+                num = num + '';
+                return num.length < 2 ? '0' + num : num;
+            }
+            var a = //date.getFullYear() + '/' +
+                pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds());
+            return a;
+        }
+        function mapFromIEX(data) {
+            var row = {
+                    Currency: 'USD',
+                    country: 'United States',
+                    iex: true
+                };
+            Ext.iterate(data, function(key, value) {
+                if ((f = me.mapIEX2[key])) {
+                    row[f] = value;
+                    if (key === 'lastSaleTime') {
+                        row[f] = dateToMMDDhhmmss(new Date(row[f]));
+                        console.log(row[f]);
+                    }
+                }
+            });
+            return row;
+        }
+        me.processing = true;
+        var s = me.getUrl();
+        var symbols = s.length > 1 ? s.substr(1).split('+') : '';
+        var keyIndex = me.getKeyIndex();
+        changes.forEach(function(json) {
+            if (!skipConvert) {
+                json = mapFromIEX(json);
+                json.iexSSE = true;
+            } else {}
+            var symbol = json[keyIndex];
+            if (me.data[symbol] && ((me.data[symbol].iexGet && json.iexSSE) || (json.iexGet && me.data[symbol].iexSSE))) {
+                if (json.iexGet) {
+                    json.Change = Math.round(1000000 * (me.data[symbol].LastTradePrice - json.Close)) / 1000000;
+                    json.ChangePercent = json.Close > 0 ? Math.round(100000 * json.Change / json.Close) / 1000 : 0;
+                } else if (json.LastTradePrice) {
+                    json.Change = Math.round(1000000 * (json.LastTradePrice - me.data[symbol].Close)) / 1000000;
+                    json.ChangePercent = me.data[symbol].Close > 0 ? Math.round(100000 * json.Change / me.data[symbol].Close) / 1000 : 0;
+                }
+            }
+            if (me.lastSymbols && me.lastSymbols.indexOf('+' + json.Symbol) >= 0) {
+                var indData = me.data[symbol],
+                    rowChanges = [];
+                if (indData) {
+                    if (skipConvert) {
+                        Ext.iterate(json, function(key, value) {
+                            var v = json[key];
+                            rowChanges.push([
+                                key,
+                                v,
+                                indData[key]
+                            ]);
+                            indData[key] = v;
+                        });
+                    } else {
+                        Ext.iterate(json, function(key, value) {
+                            //search in fields
+                            var v = indData[key];
+                            if (v != value && (!(isNaN(v) && isNaN(value)) || key === 'LastTradeTime')) {
+                                rowChanges.push([
+                                    key,
+                                    value,
+                                    v
+                                ]);
+                                indData[key] = value;
+                            }
+                        });
+                    }
+                } else {
+                    //key absent, add new key
+                    me.data[symbol] = json;
+                    console.log('N=======> %j', json);
+                    me.processCallback([
+                        json
+                    ], false);
+                }
+                if (rowChanges.length > 0 && me.processCallback && !me.stopped) {
+                    me.processCallback([
+                        {
+                            row: symbol,
+                            data: rowChanges
+                        }
+                    ], true);
+                    console.log('C=======>%s %j', symbol, rowChanges);
+                }
+            }
+        });
+        me.processing = false;
+    },
     processNext: function() {
         var me = this,
             lastRequest = Date.now();
@@ -4232,13 +4555,61 @@ Ext.define('top.tools.DataSource', {
                     iex: true
                 };
             Ext.iterate(data, function(key, value) {
-                if ((f = me.mapIEX[key])) {
+                if ((f = me.mapIEX2[key])) {
                     row[f] = value;
-                } else {}
+                }
             });
             return row;
         }
-        function process() {
+        function process(changes) {
+            me.processing = true;
+            var s = me.getUrl();
+            var symbols = s.length > 1 ? s.substr(1).split('+') : '';
+            var keyIndex = me.getKeyIndex();
+            changes.forEach(function(json) {
+                json = mapFromIEX(json);
+                if (me.lastSymbols && me.lastSymbols.indexOf('+' + json.Symbol) >= 0) {
+                    var ind = me.keyMap[json[keyIndex]],
+                        rowChanges = [];
+                    if (ind >= 0) {
+                        Ext.iterate(me.data[ind], function(key, value) {
+                            //search in fields
+                            if (key.indexOf('delta_') != 0) {
+                                var v = json[key];
+                                if (v != value && !(isNaN(v) && isNaN(value))) {
+                                    rowChanges.push([
+                                        key,
+                                        v,
+                                        me.data[ind][key]
+                                    ]);
+                                    me.data[ind][key] = v;
+                                }
+                            }
+                        });
+                    } else {
+                        //key absent, add new key
+                        if (me.symbolsCommon[json[keyIndex]]) {
+                            Ext.apply(json, me.symbolsCommon[json[keyIndex]]);
+                        }
+                        me.data.push(json);
+                        me.keyMap[json[keyIndex]] = me.data.length - 1;
+                        me.processCallback([
+                            json
+                        ], false);
+                    }
+                    if (rowChanges.length > 0 && me.processCallback && !me.stopped) {
+                        me.processCallback([
+                            {
+                                row: json[keyIndex],
+                                data: rowChanges
+                            }
+                        ], true);
+                    }
+                }
+            });
+            me.processing = false;
+        }
+        function processOld() {
             console.log('$$$DS process() ' + me.processing);
             if (me.processing) {
                 return;
@@ -4307,26 +4678,16 @@ Ext.define('top.tools.DataSource', {
                 next();
             });
         }
-        /* if (me.needResume) {
-                     me.needResume = false;
-                     console.log('need restore done processNext');
-                     me.processNext();
-                     } else {
-                     next();
-                     }*/
         function next() {
             var d = Date.now() - lastRequest,
-                del = SETTINGS.iex.frequencyPrice * 1000;
-            console.log('$$$DS next me.timer=' + me.timer + ' delay=' + d + ' del=' + del);
+                del = 50;
             if (me.stopped || me.timer > 0)  {
                 return;
             }
             
             if (d < del) {
-                console.log('$$$DS start Timer');
                 me.timer = Ext.Function.defer(function() {
                     me.timer = 0;
-                    console.log('$$$DS stop Timer');
                     if (!me.stopped) {
                         process.call(me);
                     }
@@ -4435,7 +4796,7 @@ Ext.define('top.tools.DataSource', {
                     if (!me.stopped) {
                         process.call(me);
                     }
-                }, del - d);
+                }, 3);
             } else {
                 process();
             }
@@ -4663,6 +5024,7 @@ Ext.define('top.tools.DataSource', {
         if (me.timer > 0) {
             clearTimeout(me.timer);
         }
+        this.IEXSE.stop();
         me.data = [];
         me.fixData = [];
         me.keyMap = {};
@@ -4952,11 +5314,11 @@ Ext.define('top.tools.Util', {
                 
                 // fix IE8/9
                 //xhr.withCredentials = true;
-                xhr.timeout = timeout || 5000;
                 xhr.ontimeout = function() {
                     reject();
                 };
                 xhr.open('GET', url, true);
+                xhr.timeout = timeout || 5000;
                 xhr.onload = function(req) {
                     resolve(req);
                 };
@@ -5592,6 +5954,8 @@ Ext.define('top.view.marketgrid.MarketGridController', {
     },
     symbolRenderer: function(val, meta, rec) {
         if (!!rec.data.country) {
+            rec.data.__country = true;
+            rec.data.Symbol = rec.data.Symbol.trim();
             return Ext.String.format('<span style="background:url(' + CONTROLLER.resourcePath + '/Images/Flags/16x16/{1}.png) left center no-repeat;padding-left: 18px;">{0}</span>', val, rec.data.country.replace(" ", "-"));
         } else {
             return Ext.String.format('<span style="padding-left: 18px;">{0}</span>', val);
@@ -5625,9 +5989,12 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     if (ani && delta != 0) {
                         console.log("-> " + nm + " delta= " + delta + " " + metaData.tdCls);
                     }
-                    return value ? parseFloat(value) : '';
+                    value = value ? parseFloat(value) : '';
+                    if (nm === 'ChangePercent' && value) {
+                        value += '%';
+                    }
+                    return value;
                 };
-            //).toFixed(2);
             return fun;
         }
         var columns = [];
@@ -5921,13 +6288,18 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                                         }
                                     }
                                 } else {
-                                    if (rowNode && ind >= 0) {
+                                    if (ar[0] === 'country' && !rec.data.__country) {
+                                        rec.set("Symbol", rowChange.row + ' ');
+                                    } else if (rowNode && ind >= 0) {
                                         td = rowNode.childNodes[0].childNodes[0].childNodes[ind];
                                     }
                                 }
                                 if (td) {
                                     cellInner = td.childNodes[0];
-                                    Ext.fly(cellInner).dom.innerHTML = ar[1] || '';
+                                    var addon = ar[0] === 'ChangePercent' ? '%' : '';
+                                    if (ar[0] !== 'Symbol') {
+                                        Ext.fly(cellInner).dom.innerHTML = ar[1] ? ar[1] + addon : '';
+                                    }
                                 }
                             });
                         }
@@ -5977,13 +6349,9 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             ],
             rec = store.getAt(0);
         function getColumnIndex(dataIndex) {
-            for (var i = 0; i < gridColumns.length; i++) {
-                if (gridColumns[i].dataIndex == dataIndex) {
-                    return i;
-                }
-            }
-            //gridColumns[i].fullColumnIndex;
-            return -1;
+            return gridColumns.findIndex(function(c) {
+                return c.dataIndex === dataIndex;
+            });
         }
         rowNode = view.view.getNode(rec);
         if (rec) {
@@ -6246,7 +6614,6 @@ Ext.define('top.view.marketgrid.MarketGridModel', {
         'BidSize',
         'Ask',
         'AskSize',
-        /* 'LastTradePrice', 'LastTradeVolume', */
         'Open',
         'Close',
         'Volume'
@@ -6274,7 +6641,6 @@ Ext.define('top.view.marketgrid.MarketGridModel', {
                                 hidden: me.visibleColumns.indexOf(nm) < 0,
                                 type: 'string'
                             };
-                        //me.fields[j].type
                         if (Ext.isObject(me.defaultColumnsProp[nm]))  {
                             Ext.apply(col, me.defaultColumnsProp[nm]);
                         }
@@ -12150,7 +12516,7 @@ Ext.define('top.service.Intraday', {
                     var rows = [],
                         hm;
                     json.forEach(function(obj) {
-                        if (obj.high !== 0 || obj.low !== 0 || obj.volume) {
+                        if (obj.high !== -1 && obj.low !== -1 && obj.volume !== 0) {
                             var day = new Date(),
                                 hm = obj.minute.split(':');
                             day.setHours(parseInt(hm[0]));
@@ -12281,7 +12647,7 @@ Ext.define('top.service.Intraday', {
                                     day.getTime()
                                 ];
                             if (row[0] > lastTime) {
-                                if (obj.high !== 0 || obj.low !== 0 || obj.volume) {
+                                if (obj.high !== -1 && obj.low !== -1) {
                                     row.push.apply(row, fieldsIEX.map(function(nm) {
                                         return nm ? parseFloat(obj[nm]) : 0;
                                     }));
@@ -12289,7 +12655,9 @@ Ext.define('top.service.Intraday', {
                             } else {
                                 break;
                             }
-                            rows.unshift(row);
+                            if (row.length > 1) {
+                                rows.unshift(row);
+                            }
                         }
                         rez.add = rows;
                         if (rows.length > 0) {
@@ -12604,6 +12972,9 @@ Ext.define('top.service.Intraday', {
      }, '?format=json&');
      }
      }*/
+/*
+
+ */
 
 /**
  * Created by Victor on 12.07.2015.
@@ -18255,7 +18626,6 @@ Ext.define('top.service.PSService', {
     waitedCalbbacks: [],
     delayedCommands: [],
     messagesTypes1: [],
-    /////////////
     currencies: null,
     reInit: function(callback, loginObj) {
         this.inited = false;
@@ -18286,7 +18656,6 @@ Ext.define('top.service.PSService', {
                         SERVER_TYPE: 'W'
                     });
                 }, function(msg) {
-                    //console.log('$PS:' + msg);
                     me.portfolioUser = (loginObj && loginObj.login) || window.user_login;
                     communicator.close();
                     var xml = $.parseXML(msg);
@@ -18297,7 +18666,6 @@ Ext.define('top.service.PSService', {
                                 ticket: me.ticket,
                                 messageId: 0
                             }, function(response) {
-                                //console.log('$PS:' + response + '\n')
                                 me.requestDone = 0;
                                 me.requestDictionary("trade_types");
                                 me.requestData("portfolios", callback);
@@ -18469,6 +18837,11 @@ Ext.define('top.service.PSService', {
                 params: params,
                 callback: callback
             });
+        }
+    },
+    sendCommands: function(commands, callback) {
+        if (this.communicator) {
+            return this.communicator.sendCommands(commands, callback);
         }
     },
     //USD ->United State
@@ -18740,6 +19113,26 @@ Ext.define('top.service.PSService', {
             
             return idh;
         };
+        this.sendCommands = function(commands, callback) {
+            var ids = [];
+            var coms = commands.map(function(com) {
+                    var params = com.params;
+                    var command = com.command;
+                    if (!params) {
+                        params = {};
+                    }
+                    if (!params.messageId) {
+                        params.messageId = msgID++;
+                    }
+                    if (callback) {
+                        handlers[params.messageId] = callback;
+                        ids.push(params.messageId);
+                    }
+                    return createXMLRequest(command, params);
+                });
+            var idh = sendRequest(coms.join('\n'));
+            return ids;
+        };
         this.close = function() {
             websocket.close();
         };
@@ -18750,7 +19143,6 @@ Ext.define('top.service.PSService', {
             if (websocket.readyState === WebSocket.OPEN) {
                 var mid = findMessageId(xml);
                 var useMsgId = mid || msgID++;
-                //           send(useMsgId, "<commands>\r\n" + xml + "</commands>", flag);
                 send(useMsgId, "<request>" + xml + "</request>", flag);
                 return useMsgId;
             } else {
@@ -19033,6 +19425,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     closing: false,
     gridData: [],
     changes: {},
+    sectorsInfo: {},
     fields: 'position_id type contract currency underlying sector country position contracts invested invested_pc theo_price delta gamma vega speed charm color rho theta marketPrice marketValue marketValue_pc result result_pc basePrice sectorName industryName close adjDelta adjGamma todayResult todayResult_pc'.split(" "),
     floatFields: "invested fee invested_pc fee_pc marketPrice marketValue marketValue_pc result result_pc theo_price delta gamma vega speed charm theta basePrice close adjDelta adjGamma color rho todayResult todayResult_pc".split(" "),
     notSumarizedFields: "fee fee_pc marketPrice basePrice close".split(" "),
@@ -19066,6 +19459,10 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     actualPositions: [],
     init: function() {
         var me = this;
+        me.iexCompanyService = CONTROLLER.getIEXCompanyService();
+        me.dictionarySector = {};
+        me.dictionaryIndustry = {};
+        me.dicId = 0;
         var viewModel = this.getViewModel();
         viewModel.set('portfolioCharts', STRINGS.get('portfolioCharts'));
         viewModel.set('sectorChart', STRINGS.get('sectorChart'));
@@ -19095,7 +19492,9 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     onShowWin: function() {
         var me = this;
         CONTROLLER.getPSService().init(function() {
-            me.startWindow();
+            if (this.view) {
+                me.startWindow();
+            }
         });
     },
     startWindow: function() {
@@ -19190,12 +19589,12 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                 PORTFOLIO_ID: me.portfolio_id,
                 WHAT: 'ALL',
                 REQUEST_TYPE: 0,
+                TIMEOUT: 10,
                 MARKET_PRICE: SETTINGS.portfolio.marketPrice,
                 BASE_PRICE: SETTINGS.portfolio.basePrice
             },
             subParams = Object.assign({}, params, {
-                REQUEST_TYPE: 1,
-                TIMEOUT: 0
+                REQUEST_TYPE: 1
             });
         if (!me.dsPortfolios) {
             me.portfolioContentProcessBinded = me.portfolioContentProcess.bind(me);
@@ -19232,6 +19631,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             me.dsPortfolios.remove(me.dsPortfoliosConfig);
             me.gridData = [];
             me.changes = {};
+            me.sectorsInfo = {};
             me.dsPortfoliosConfig.loadParams = params;
             me.dsPortfoliosConfig.subscribeParams = subParams;
             me.view.setLoading(true);
@@ -19415,81 +19815,105 @@ Ext.define('top.view.portfolio.portfolioContentController', {
      * @param data
      * @param oper
      */
+    fillSectors: function(data, oper) {
+        var me = this,
+            hasSector = 0;
+        var workData = data.filter(function(f) {
+                if (me.sectorsInfo[f.position_id]) {
+                    f = Object.assign(f, me.sectorsInfo[f.position_id]);
+                    hasSector++;
+                }
+                return me.sectorsInfo[f.position_id] || (!!f.underlying && f.type == 1);
+            });
+        console.log('workData.length=' + workData.length);
+        if (hasSector === workData.length) {
+            return Ext.Promise.resolve(data);
+        } else {
+            var reqs = workData.map(function(d) {
+                    if (!d.underlying) {
+                        console.log("??????????????????$$$$$$$$$$$$$$$$$$$$$$$$");
+                    }
+                    return me.iexCompanyService.get(d.underlying);
+                });
+            var deferred = new Ext.Deferred();
+            Ext.Deferred.all(reqs).then(function(datas) {
+                workData.forEach(function(w, i) {
+                    w.sectorName = datas[i].sector || 'No Sector';
+                    w.industryName = datas[i].industry || 'No Industry';
+                    me.sectorsInfo[w.position_id] = {
+                        sectorName: w.sectorName,
+                        industryName: w.industryName
+                    };
+                });
+                console.log(workData);
+                deferred.resolve(workData);
+            }, function(err) {
+                console.log('ERRRRRRRRR' + err);
+                deferred.resolve(data);
+            });
+        }
+        return deferred.promise;
+    },
     portfolioContentProcess: function(data, oper) {
         var me = this;
-        console.log('$oper=' + oper + ':' + JSON.stringify(data));
-        var psService = CONTROLLER.getPSService();
-        Ext.each(data, function(d) {
-            if (d.type == 1 && (!oper || d.op == 1)) {
-                // && d.type==1) { //full data
-                if (d.op == 1 && d.position_id && me.actualPositions.indexOf(d.position_id) < 0) {
-                    me.actualPositions.push(parseInt(d.position_id));
-                }
-                var countryObj = psService.getCountryById(d.country, d.currency);
-                if (countryObj) {
-                    d.countryName = countryObj.name;
-                    d.region = countryObj.region;
-                    d.subRegion = countryObj.sub_region;
-                } else {
-                    d.countryName = 'World';
-                    d.region = '';
-                    d.subRegion = '';
-                }
-                // var sectorObj = me.view.manager.psService.getSectorById(d.sector);
-                if (d.sector) {
-                    if (d.sector.length >= 2) {
-                        var secID = d.sector.length >= 2 ? d.sector.substr(0, 2) : 0,
-                            sec = psService.getSectorById(secID);
-                        d.sectorName = sec ? sec.name : 'No Sector';
-                        d.sectorId = secID;
-                        var indID = d.sector.length >= 4 ? d.sector.substr(0, 4) : -1,
-                            ind = psService.getSectorById(indID);
-                        d.industryName = ind ? ind.name : 'No Industry';
-                        d.industryId = indID;
+        if (!Array.isArray(data)) {
+            data = [];
+            return;
+        }
+        console.log('$$$#1 $oper=' + oper + ':' + JSON.stringify(data));
+        me.fillSectors(data).then(function(data) {
+            var psService = CONTROLLER.getPSService();
+            Ext.each(data, function(d) {
+                if (d.type == 1 && (!oper || d.op == 1)) {
+                    // && d.type==1) { //full data
+                    if (d.op == 1 && d.position_id) {
+                        me.actualPositions.push(parseInt(d.position_id));
                     }
-                } else {
-                    d.sectorName = 'No Sector';
-                    d.industryName = 'No Industry';
-                    if (!countryObj) {
+                    var countryObj = psService.getCountryById(d.country, d.currency);
+                    if (countryObj) {
+                        d.countryName = countryObj.name;
+                        d.region = countryObj.region;
+                        d.subRegion = countryObj.sub_region;
+                    } else {
+                        d.countryName = 'World';
                         d.region = '';
                         d.subRegion = '';
                     }
+                    Ext.each(me.floatFields, function(f) {
+                        d[f] = parseFloat(d[f]);
+                    });
+                    Ext.each(me.intFields, function(f) {
+                        d[f] = parseInt(d[f]);
+                    });
+                } else {
+                    Ext.iterate(d, function(fld, value) {
+                        if (me.floatFields.indexOf(fld) >= 0) {
+                            d[fld] = parseFloat(d[fld]);
+                        } else if (me.intFields.indexOf(fld) >= 0) {
+                            d[fld] = parseInt(d[fld]);
+                        }
+                    });
                 }
-                Ext.each(me.floatFields, function(f) {
-                    d[f] = parseFloat(d[f]);
+            });
+            if (oper) {
+                Ext.each(data, function(d) {
+                    me.appendChanges(d, oper);
                 });
-                Ext.each(me.intFields, function(f) {
-                    d[f] = parseInt(d[f]);
-                });
-            } else // me.calculateToday(d);
-            {
-                Ext.iterate(d, function(fld, value) {
-                    if (me.floatFields.indexOf(fld) >= 0) {
-                        d[fld] = parseFloat(d[fld]);
-                    } else if (me.intFields.indexOf(fld) >= 0) {
-                        d[fld] = parseInt(d[fld]);
+            } else {
+                if (me.view) {
+                    me.view.setLoading(false);
+                    me.gridData = me.getActulaTypes(data);
+                    if (me.view.store) {
+                        //   me.view.store.loadData(data);
+                        if (me.viewparams) {
+                            me.buildGrid();
+                        } else {
+                            me.portfolioGridChanged();
+                        }
                     }
-                });
+                }
             }
         });
-        if (oper) {
-            Ext.each(data, function(d) {
-                me.appendChanges(d, oper);
-            });
-        } else {
-            if (me.view) {
-                me.view.setLoading(false);
-                me.gridData = me.getActulaTypes(data);
-                if (me.view.store) {
-                    //   me.view.store.loadData(data);
-                    if (me.viewparams) {
-                        me.buildGrid();
-                    } else {
-                        me.portfolioGridChanged();
-                    }
-                }
-            }
-        }
     },
     getActulaTypes: function(ar) {
         var me = this;
@@ -19499,7 +19923,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         if (Array.isArray(ar)) {
             ar.map(function(r) {
                 if (r.type == 1) {
-                    me.actualPositions.push(r.position_id);
+                    me.actualPositions.push(parseInt(r.position_id));
                     rez.push(r);
                 } else if (r.type == 10) {
                     me.curbal.push(r);
@@ -19511,14 +19935,14 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     isActualPosition: function(p) {
         return this.actualPositions.indexOf(p) >= 0;
     },
-    checkChanges: function() {
+    /*checkChanges: function () {
         var me = this;
-        me.updateGridTimer = Ext.defer(function() {
+        me.updateGridTimer = Ext.defer(function () {
             me.updateGridTimer = 0;
             me.applyChanges();
             me.checkChanges();
         }, 500);
-    },
+    },*/
     appendChanges: function(d, oper) {
         var me = this;
         var rec = me.changes[d.position_id];
@@ -19538,22 +19962,6 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             me.applyChanges();
         }
     },
-    /* calculateToday: function(d, needBackOnly) {
-        var newVal = [];
-        if (d.marketPrice && d.marketValue && d.close) {
-            newVal[0] = (d.marketPrice - d.close) * d.position;
-            newVal[1] = d.close > 0 ? 100*(d.marketPrice - d.close)/d.close : 0;
-        } else {
-            newVal[0] = NaN;
-            newVal[1] = NaN;
-        }
-        if (needBackOnly) {
-            return newVal;
-        } else {
-            d['resultToday'] = newVal[0];
-            d['resultTodayPercent'] = newVal[1];
-        }
-    },*/
     applyChanges: function() {
         function applyChange(fld, val, rec) {
             var delta = 'delta_' + fld,
@@ -19889,14 +20297,19 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             }
         }
         function addSumRows(keyCSS, groupNames, groupSums, stlObj, groupingBy) {
+            var orderRows = [];
+            var nord = 0,
+                lastOrd = groupNames.length - 1;
             for (var j = 0; j < groupNames.length; j++) {
                 if (groupNames[j] == '' || groupNames[j] == 'No Industry' || groupNames[j] == 'No Sector') {
-                    var noGroup = groupNames.splice(j, 1);
-                    groupNames.push(noGroup[0]);
-                    break;
+                    //   var noGroup = groupNames.splice(j,1);
+                    // groupNames.push(noGroup[0]);
+                    orderRows[lastOrd--] = j;
+                } else {
+                    orderRows[nord++] = j;
                 }
             }
-            Ext.each(groupNames, function(nm, ind) {
+            Ext.each(orderRows, function(ind) {
                 addSumRow(keyCSS, groupNames, groupSums, ind, stlObj, groupingBy);
             });
         }
@@ -20781,13 +21194,21 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
             });
             if (me.chart && me.chart.series && !me.closing) {
                 me.changes = {};
-                me.chartData = me.prepareData(me.data);
-                me.chart.series[0].setData(me.chartData.data);
+                me.prepareData(me.data).then(function(data) {
+                    me.chartData = data;
+                    if (!Array.isArray(me.chartData.data)) {
+                        me.chart.series[0].setData(me.chartData.data);
+                    } else {
+                        me.chartData.data.forEach(function(data, i) {
+                            me.chart.series[i].setData(me.chartData.data[i]);
+                        });
+                    }
+                });
             }
         }
     },
     prepareData: function(data) {
-        return data;
+        return Ext.Promise.resolve(data);
     },
     otherInitialized: function(callback) {
         callback();
@@ -20797,12 +21218,14 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
         if ((this.initialized || recreateChart) && this.hasData && !this.chartInitialized && !me.closing)  {
             me.otherInitialized(function() {
                 me.chartInitialized = true;
-                me.chartData = me.prepareData(me.data);
-                me.createChart(recreateChart);
-                if (this.isWindowed) {
-                    me.portfolioComboInit();
-                    WINDOWSMNG.on('portfolios_row_change', me.portfoliosRow_Change, me);
-                }
+                me.prepareData(me.data).then(function(data) {
+                    me.chartData = data;
+                    me.createChart(recreateChart);
+                    if (this.isWindowed) {
+                        me.portfolioComboInit();
+                        WINDOWSMNG.on('portfolios_row_change', me.portfoliosRow_Change, me);
+                    }
+                });
             });
         }
         
@@ -20943,7 +21366,30 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
     },
     createLineChart: function() {
         var me = this,
-            chartObj = {
+            series = [];
+        if (!Array.isArray(me.chartData.data)) {
+            series.push({
+                type: 'line',
+                name: me.dataName,
+                color: '#ff110c',
+                data: me.chartData.data[0]
+            });
+        } else {
+            me.chartData.data.forEach(function(data, i) {
+                series.push({
+                    type: 'line',
+                    name: me.chartData.dataName ? me.chartData.dataName[i] : '',
+                    color: [
+                        '#ff110c',
+                        '#2032ff',
+                        '#20ff32',
+                        '#ff32ff'
+                    ][i],
+                    data: data
+                });
+            });
+        }
+        var chartObj = {
                 chart: {
                     renderTo: this.containerName,
                     alignTicks: false
@@ -20961,7 +21407,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                     enabled: false
                 },
                 legend: {
-                    enabled: false
+                    enabled: true
                 },
                 xAxis: {
                     id: me.containerName + '_xAxis'
@@ -20977,13 +21423,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                     enabled: false
                 },
                 plotOptions: (me.chartData.hasOwnProperty('plotOptions') ? me.chartData.plotOptions : me.plotOptions),
-                series: [
-                    {
-                        type: 'line',
-                        name: me.dataName,
-                        data: me.chartData.data
-                    }
-                ]
+                series: series
             };
         if (me.chartParams) {
             Ext.apply(chartObj, me.chartParams);
@@ -21022,8 +21462,10 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                 me.chartType = type;
                 me.rgroup.setIconCls(type == 'column' ? 'icon-chart_column' : 'icon-chart_pie');
                 if (me.chartData) {
-                    me.chartData = me.prepareData(me.data);
-                    me.createChart();
+                    me.prepareData(me.data).then(function(data) {
+                        me.chartData = data;
+                        me.createChart();
+                    });
                 }
             };
             me.rgroup = Ext.create({
@@ -21139,7 +21581,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
             me.currentPortfolioRecord = rowObj.record;
         }
     },
-    onCloseFunc: function() {
+    onCloseWin: function() {
         var me = this;
         me.closing = true;
         if (me.up('window') && me.up('window').dd) {
@@ -21227,10 +21669,10 @@ Ext.define('top.view.portfolio.portfolioCurrencyExposure', {
             //}
             chartData[j].y = v * 100 / sumAll;
         }
-        return {
+        return Ext.Promise.resolve({
             data: chartData,
             categories: categories
-        };
+        });
     }
 });
 
@@ -21307,10 +21749,58 @@ Ext.define('top.view.portfolio.portfolioLargestHoldings', {
             chartDataSorted[j].y = chartDataSorted[j].y * 100 / sumAll;
             categories.push(chartDataSorted[j].name);
         }
-        return {
+        return Ext.Promise.resolve({
             data: chartDataSorted,
             categories: categories
+        });
+    }
+});
+
+Ext.define('top.service.IEXCompanyService', {
+    statics: {
+        symbols: {},
+        requested: {}
+    },
+    constructor: function(config) {
+        this.initConfig(config);
+    },
+    request: function(symbol, timeout) {
+        var me = this;
+        var deferred = new Ext.Deferred();
+        var xhr = new XMLHttpRequest();
+        if (!('withCredentials' in xhr))  {
+            xhr = new XDomainRequest();
+        }
+        
+        // fix IE8/9
+        xhr.timeout = timeout || 5000;
+        xhr.ontimeout = function() {
+            deferred.reject({});
         };
+        xhr.open('GET', 'https://api.iextrading.com/1.0/stock/' + symbol + '/company', true);
+        xhr.onload = function(req) {
+            if (req.currentTarget && req.currentTarget.response) {
+                top.service.IEXCompanyService.symbols[symbol] = JSON.parse(req.currentTarget.response);
+                deferred.resolve(top.service.IEXCompanyService.symbols[symbol]);
+            } else {
+                deferred.resolve({});
+            }
+        };
+        xhr.onerror = function() {
+            deferred.reject({});
+        };
+        xhr.send();
+        return deferred.promise;
+    }.bind(this),
+    get: function(symbol) {
+        var me = this;
+        if (top.service.IEXCompanyService.symbols[symbol]) {
+            console.log('Symbol present or requested' + symbol);
+            return top.service.IEXCompanyService.symbols[symbol];
+        } else {
+            top.service.IEXCompanyService.symbols[symbol] = me.request(symbol);
+            return top.service.IEXCompanyService.symbols[symbol];
+        }
     }
 });
 
@@ -21387,11 +21877,12 @@ Ext.define('top.view.portfolio.portfolioCharts', {
                 },
                 {
                     text: STRINGS.get('Region')
-                },
-                {
-                    text: STRINGS.get('Sector')
                 }
             ],
+            /*,
+                {
+                    text: STRINGS.get('Sector')
+                }*/
             listeners: {
                 toggle: function(container, button, pressed) {
                     if (pressed) {
@@ -21466,8 +21957,10 @@ Ext.define('top.view.portfolio.portfolioCharts', {
         //  me.createChart(true);
         // }
         {
-            me.chartData = me.prepareData(me.data);
-            me.createChart(true);
+            me.prepareData(me.data).then(function(data) {
+                me.chartData = data;
+                me.createChart(true);
+            });
         }
     }
 });
@@ -21516,6 +22009,266 @@ Ext.define('top.view.portfolio.perfomanceChart', {
                 }
             }
         };*/
+
+Ext.define('top.view.portfolio.portfolioSectorChart', {
+    extend: top.view.portfolio.portfolioBaseChart,
+    alias: 'widget.portfoliosectorchart',
+    getWinConfig: function(par) {
+        var parentGetWinConfig = top.view.portfolio.portfolioBaseChart.prototype.getWinConfig;
+        var obj = parentGetWinConfig.call(this, par);
+        obj.title = 'Portfolio Sector';
+        return obj;
+    },
+    getSnapshot: function() {
+        var cfg = {};
+        cfg.portfolio_id = this.portfolio_id;
+        cfg.record = this.record;
+        cfg.chartType = this.chartType;
+        cfg.isDynamic = this.isDynamic;
+        Ext.apply(cfg, {
+            config: {
+                type: this.$className
+            }
+        });
+        return cfg;
+    },
+    initComponent: function() {
+        var me = this;
+        me.currentSector = -1;
+        me.iexCompanyService = CONTROLLER.getIEXCompanyService();
+        top.view.portfolio.portfolioBaseChart.numb++;
+        var rnd = top.view.portfolio.portfolioBaseChart.numb;
+        me.containerName = 'pfSectorCharContainer_' + rnd;
+        me.topbarName = 'pfSectorCharTbar_' + rnd;
+        me.dataName = STRINGS.get('sectorChart');
+        me.widgetName = 'portfoliosectorchart';
+        me.sectorPath = [
+            {
+                name: "All",
+                sector: ""
+            }
+        ];
+        me.H = 50;
+        me.dictionarySector = {};
+        me.dictionaryIndustry = {};
+        me.dicId = 0;
+        me.bbar = {
+            itemId: 'pathNavigator',
+            items: [
+                {
+                    text: '',
+                    itemId: 'pfc_level0',
+                    scope: this,
+                    maxWidth: 120,
+                    handler: this.levelHandler
+                },
+                {
+                    text: ' > ',
+                    plain: true,
+                    disabled: true,
+                    itemId: 'pfc_sep0'
+                },
+                {
+                    text: '',
+                    scope: this,
+                    itemId: 'pfc_level1',
+                    maxWidth: 130,
+                    handler: this.levelHandler
+                },
+                {
+                    text: ' > ',
+                    plain: true,
+                    disabled: true,
+                    visible: false,
+                    itemId: 'pfc_sep1'
+                },
+                {
+                    text: '',
+                    scope: this,
+                    itemId: 'pfc_level2',
+                    maxWidth: 130,
+                    visible: false,
+                    handler: this.levelHandler
+                },
+                {
+                    text: ' > ',
+                    plain: true,
+                    disabled: true,
+                    visible: false,
+                    itemId: 'pfc_sep2'
+                },
+                {
+                    text: '',
+                    scope: this,
+                    maxWidth: 80,
+                    itemId: 'pfc_level3',
+                    visible: false,
+                    handler: this.levelHandler
+                }
+            ]
+        };
+        top.view.portfolio.portfolioSectorChart.superclass.initComponent.call(me);
+        me.chartParams = {
+            tooltip: {
+                formatter: function() {
+                    return '<b>' + this.point.name + '</b> : ' + this.point.value + ' (' + this.point.y.toFixed(2) + '%)';
+                }
+            }
+        };
+    },
+    prepareData: function(data) {
+        var me = this,
+            workData;
+        levelLen = 0;
+        me.fillPath();
+        var deferred = new Ext.Deferred();
+        if (parseInt(me.currentSector) >= 0) {
+            var sectorParent = me.currentSector;
+            workData = _.filter(data, function(obj) {
+                var si = obj.sector;
+                return si && (si.indexOf(sectorParent) >= 0);
+            });
+            levelLen = me.currentSector.length + 2;
+            deferred.resolve(me.groupData(workData, levelLen));
+        } else {
+            //Iex
+            workData = data.filter(function(f) {
+                return !!f.underlying && f.type == 1;
+            });
+            var reqs = workData.map(function(d) {
+                    return me.iexCompanyService.get(d.underlying);
+                });
+            Ext.Deferred.all(reqs).then(function(datas) {
+                workData.forEach(function(w, i) {
+                    if (!me.dictionaryIndustry[datas[i].industry]) {
+                        me.dictionaryIndustry[datas[i].industry] = String("0" + me.dicId++).slice(-2);
+                    }
+                    if (!me.dictionarySector[datas[i].sector]) {
+                        me.dictionarySector[datas[i].sector] = String("0" + me.dicId++).slice(-2);
+                    }
+                    w.sector = me.dictionarySector[datas[i].sector] + me.dictionaryIndustry[datas[i].industry];
+                    console.log(i + ' :' + datas[i].sector + '  ' + datas[i].industry + ' ' + w.sector);
+                });
+                console.log(workData);
+                workData = _.filter(data, function(obj) {
+                    return !!obj.sector;
+                });
+                levelLen = 2;
+                deferred.resolve(me.groupData(workData, levelLen));
+            }, function(err) {
+                console.log('ERRRRRRRRR' + err);
+                deferred.resolve([]);
+            });
+        }
+        return deferred.promise;
+    },
+    groupData: function(workData, levelLen) {
+        var sumAll = 0;
+        me = this;
+        var groupedData = _.groupBy(workData, function(obj) {
+                return obj.sector.substring(0, levelLen);
+            });
+        //UnderlyingID;
+        function findName(obj, val) {
+            var keys = Object.keys(obj);
+            keys.some(function(k) {
+                var yes = obj[k] === val;
+                if (yes) {
+                    trg = k;
+                }
+                return yes;
+            });
+            return trg;
+        }
+        chartData = [];
+        var categories = [];
+        for (var cur in groupedData) {
+            var ar = groupedData[cur];
+            var sum = 0;
+            for (var j = 0; j < ar.length; j++) sum += Math.abs(parseFloat(ar[j].invested));
+            sumAll += sum;
+            var realSectorId = cur.substring(0, levelLen);
+            //var sec = CONTROLLER.getPSService().getSectorById(realSectorId);
+            var realName = levelLen == 2 ? findName(me.dictionarySector, realSectorId) : findName(me.dictionaryIndustry, realSectorId.slice(-2));
+            chartData.push({
+                name: realName,
+                y: sum,
+                value: sum,
+                sector: realSectorId
+            });
+            categories.push(realName);
+        }
+        for (var j = 0; j < chartData.length; j++) chartData[j].y = 100 * chartData[j].y / sumAll;
+        var plotOptions = {
+                column: {
+                    colorByPoint: true,
+                    cursor: 'pointer'
+                },
+                pie: {
+                    allowPointSelect: true,
+                    cursor: 'pointer'
+                },
+                series: {
+                    cursor: 'pointer',
+                    point: {
+                        events: {
+                            click: function() {
+                                if (me.currentSector != this.sector) {
+                                    me.currentSector = this.sector;
+                                    me.sectorPath.push({
+                                        name: this.name,
+                                        sector: this.sector
+                                    });
+                                    me.prepareData.call(me, me.data).then(function(data) {
+                                        me.chartData = data;
+                                        me.createChart.call(me);
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+        return {
+            data: chartData,
+            categories: categories,
+            plotOptions: plotOptions
+        };
+    },
+    fillPath: function() {
+        var me = this,
+            nav = me.getComponent('pathNavigator');
+        if (me.sectorPath.length <= 4) {
+            for (var j = 0; j < me.sectorPath.length; j++) {
+                var c = nav.getComponent('pfc_level' + j);
+                c.setText(me.sectorPath[j].name);
+                c.setTooltip(me.sectorPath[j].name);
+                c.setVisible(true);
+            }
+            // if(j== me.sectorPath.length-1) c.s
+            for (var j = 0; j < 3; j++) {
+                var s = nav.getComponent('pfc_sep' + j);
+                s.setVisible(j < me.sectorPath.length - 1);
+            }
+            var je = me.sectorPath.length;
+            while (je < 4) {
+                var c = nav.getComponent('pfc_level' + je);
+                c.setVisible(false);
+                je++;
+            }
+        }
+    },
+    levelHandler: function(item, e) {
+        var me = this;
+        var ind = parseInt(item.itemId.substr(-1));
+        this.sectorPath.splice(ind + 1, me.sectorPath.length - ind - 1);
+        me.currentSector = me.sectorPath[me.sectorPath.length - 1].sector;
+        me.prepareData.call(me, me.data).then(function(data) {
+            me.chartData = data;
+            me.createChart.call(me);
+        });
+    }
+});
 
 Ext.define('top.view.portfolio.portfolioManagerController', {
     extend: Ext.app.ViewController,
@@ -23162,6 +23915,258 @@ Ext.define("top.view.portfolio.portfolioManager", {
     }
 });
 
+Ext.define('top.view.tools.ImportTrades', {
+    extend: Ext.window.Window,
+    title: 'Import Trades from file',
+    bodyPadding: 5,
+    scrollable: false,
+    closable: true,
+    layout: 'fit',
+    width: 320,
+    height: 170,
+    sendTrade: function(record, portfolio_id, currency) {
+        var isShort = record.Side === 'SHORT';
+        trades = [
+            {
+                side: isShort ? 'S' : 'B',
+                price: record['Avg Price Open'],
+                volume: record['Qty Open'],
+                data: record['Open Time ET']
+            },
+            {
+                side: isShort ? 'B' : 'S',
+                price: record['Avg Price Closed'],
+                volume: record['Qty Closed'],
+                data: record['Closed Time ET']
+            }
+        ];
+        for (var i = 0; i < 2; i++) {
+            CONTROLLER.getPSService().sendCommand('Add_TRADE', {
+                PORTFOLIO_ID: portfolio_id,
+                TYPE: 1,
+                SYMBOL: record.Symbol,
+                CURRENCY: 'USD',
+                SIDE: trades[i].side,
+                PRICE: trades[i].price,
+                VOLUME: trades[i].volume,
+                TRADE_TIME: trades[i].date,
+                FEE: 2
+            }, {
+                one: true,
+                handler: function(data, id, rez) {
+                    if (Array.isArray(data)) {
+                        CONTROLLER.showNotification('', 'Trade', '<b>Order was sent successfully</b>', 3000);
+                    }
+                }
+            });
+        }
+    },
+    prepareCommandPair: function(record, portfolio_id, currency) {
+        var isShort = record.Side === 'SHORT';
+        trades = [
+            {
+                side: isShort ? 'S' : 'B',
+                price: record['Avg Price Open'],
+                volume: record['Qty Open'],
+                data: record['Open Time ET']
+            },
+            {
+                side: isShort ? 'B' : 'S',
+                price: record['Avg Price Closed'],
+                volume: record['Qty Closed'],
+                data: record['Closed Time ET']
+            }
+        ];
+        var commands = [];
+        for (var i = 0; i < 2; i++) {
+            commands.push({
+                command: 'Add_TRADE',
+                params: {
+                    PORTFOLIO_ID: portfolio_id,
+                    TYPE: 1,
+                    SYMBOL: record.Symbol,
+                    CURRENCY: 'USD',
+                    SIDE: trades[i].side,
+                    PRICE: trades[i].price,
+                    VOLUME: trades[i].volume,
+                    TRADE_TIME: trades[i].data,
+                    FEE: 2
+                }
+            });
+        }
+        return commands;
+    },
+    initComponent: function(arguments) {
+        me = this;
+        var cbPortfolios = Ext.create({
+                xtype: 'combobox',
+                fieldLabel: 'Portfolio',
+                name: 'portfolios',
+                displayField: 'name',
+                labelWidth: 100,
+                width: 300,
+                valueField: 'portfolio_id',
+                store: {
+                    fields: [
+                        'portfolio_id',
+                        'name',
+                        'portfolio_type'
+                    ],
+                    data: []
+                },
+                allowBlank: false,
+                typeAhead: true,
+                queryMode: 'local'
+            });
+        var currency = Ext.create({
+                xtype: 'textfield',
+                name: 'textfield1',
+                fieldLabel: 'Currency',
+                labelWidth: 100,
+                allowBlank: false,
+                width: 300,
+                value: 'USD'
+            });
+        me.items = [
+            {
+                xtype: 'form',
+                width: 300,
+                items: [
+                    cbPortfolios,
+                    {
+                        xtype: 'filefield',
+                        name: 'fileimport',
+                        fieldLabel: 'Import File',
+                        labelWidth: 100,
+                        allowBlank: false,
+                        buttonText: 'Select file',
+                        width: 300
+                    },
+                    currency,
+                    {
+                        buttons: [
+                            {
+                                text: 'Import',
+                                handler: function() {
+                                    var form = this.up('form').getForm(),
+                                        window = this.up('window');
+                                    if (form.isValid()) {
+                                        var fileReader = new FileReader(),
+                                            file = form.getFields().items[1].el.down('input[type=file]').dom.files[0];
+                                        fileReader.addEventListener("load", function(event) {
+                                            var txt = event.target.result.trim();
+                                            lines = txt.replace(/\"/g, "").replace(/\r/g, "").split("\n");
+                                            var titles = lines[0].split(","),
+                                                rec,
+                                                recs = [],
+                                                par, par2;
+                                            var commands = [];
+                                            for (var j = 1; j < lines.length; j++) {
+                                                rec = lines[j].split(",");
+                                                if (rec.length === titles.length) {
+                                                    par = {};
+                                                    for (var i = 0; i < rec.length; i++) {
+                                                        par[titles[i]] = rec[i].trim();
+                                                    }
+                                                    //    console.log("%j ", par);
+                                                    // me.sendTrade(par, cbPortfolios.selection.data.portfolio_id,  currency.value)
+                                                    commands = commands.concat(me.prepareCommandPair(par, cbPortfolios.selection.data.portfolio_id, currency.value));
+                                                }
+                                            }
+                                            var nord = lines.length * 2;
+                                            CONTROLLER.showNotification('', 'Trade', '<b>Start importing ' + nord + ' trades</b>', 1000);
+                                            var badReqs = [];
+                                            var goodReqs = 0;
+                                            var left = nord;
+                                            var processingWindow;
+                                            var allreqs = CONTROLLER.getPSService().sendCommands(commands, {
+                                                    one: true,
+                                                    handler: function(data, id, rez) {
+                                                        left--;
+                                                        console.log('-------------->' + left);
+                                                        if (!processingWindow) {
+                                                            processingWindow = CONTROLLER.showNotification('', 'Trade', 'Send ' + nord + ' Trades', 50000);
+                                                        } else {
+                                                            processingWindow.update('Sent  Trades: <b><span style="color:#0a0;">' + goodReqs + '</span> successfully,<span style="color:#a00;">' + badReqs.length + ' with problem</span> </b>');
+                                                            processingWindow.show();
+                                                        }
+                                                        if (Array.isArray(data)) {
+                                                            goodReqs++;
+                                                        } else {
+                                                            badReqs.push(data);
+                                                        }
+                                                    }
+                                                });
+                                            window.close();
+                                        });
+                                        fileReader.readAsText(file);
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        ];
+        me.callParent(arguments);
+        CONTROLLER.getPSService().sendCommand('PORTFOLIOS', {}, {
+            one: true,
+            decode: true,
+            handler: function(data) {
+                cbPortfolios.store.loadData(data);
+                cbPortfolios.setValue(SETTINGS.portfolio.defaultPortfolio || data[0].portfolio_id);
+            }
+        });
+    }
+});
+/*
+ vg Price Closed
+ :
+ "14.9800"
+ Avg Price Open
+ :
+ "15.0174"
+ Closed Time ET
+ :
+ "2014-08-11 10:28:58"
+ DD $
+ :
+ "-153.12"
+ DD Quant
+ :
+ "248"
+ DD Time ET
+ :
+ "2014-08-01 12:13:00"
+ DD Worst Price
+ :
+ "14.4000"
+ DD as %
+ :
+ "-0.56"
+ Descrip
+ :
+ "VISHAY INTERTECHNOLOGY"
+ Open Time ET
+ :
+ "2014-07-21 09:36:37"
+ Qty Closed
+ :
+ "248"
+ Qty Open
+ :
+ "248"
+ Side
+ :
+ "LONG"
+ Symbol
+ :
+ "VSH"
+ Trade P/L
+ :
+ "-14.00"
+ */
+
 Ext.define('top.view.main.Main', {
     extend: Ext.container.Container,
     xtype: 'app-main',
@@ -23170,6 +24175,29 @@ Ext.define('top.view.main.Main', {
     layout: 'border',
     cls: 'body_bkg',
     ui: 'navigation',
+    afterRender: function() {
+        this.callParent();
+        // always!!
+        this.bindKeyMap();
+    },
+    bindKeyMap: function() {
+        var me = this;
+        if (me.keyMap) {
+            me.keyMap.enable();
+            return;
+        }
+        me.keyMap = Ext.create('Ext.util.KeyMap', Ext.getBody(), {
+            scope: me,
+            key: 120,
+            //Ext.EventObject.F9,
+            ctrl: true,
+            fn: function() {
+                var imp = Ext.create('top.view.tools.ImportTrades', {});
+                imp.show();
+            },
+            defaultEventAction: "stopEvent"
+        });
+    },
     initComponent: function() {
         me = this;
         function getStr(key) {
@@ -25074,6 +26102,54 @@ Ext.define('top.controller.MainController', {
     },
     onLaunch: function() {
         console.log('$$$onLaunch');
+        if (!Array.prototype.find) {
+            Object.defineProperty(Array.prototype, 'find', {
+                value: function(predicate) {
+                    if (this == null) {
+                        throw new TypeError('this is null or not defined');
+                    }
+                    var obj = Object(this);
+                    var len = obj.length >>> 0;
+                    if (typeof predicate !== 'function') {
+                        throw new TypeError('predicate must be a function');
+                    }
+                    var thisArg = arguments[1];
+                    var index = 0;
+                    while (index < len) {
+                        var iValue = obj[index];
+                        if (predicate.call(thisArg, iValue, index, obj)) {
+                            return iValue;
+                        }
+                        index++;
+                    }
+                    return undefined;
+                }
+            });
+        }
+        if (typeof Object.assign != 'function') {
+            Object.assign = function(target, varArgs) {
+                // .length of function is 2
+                'use strict';
+                if (target == null) {
+                    // TypeError if undefined or null
+                    throw new TypeError('Cannot convert undefined or null to object');
+                }
+                var to = Object(target);
+                for (var index = 1; index < arguments.length; index++) {
+                    var nextSource = arguments[index];
+                    if (nextSource != null) {
+                        // Skip over if undefined or null
+                        for (var nextKey in nextSource) {
+                            // Avoid bugs when hasOwnProperty is shadowed
+                            if (Object.prototype.hasOwnProperty.call(nextSource, nextKey)) {
+                                to[nextKey] = nextSource[nextKey];
+                            }
+                        }
+                    }
+                }
+                return to;
+            };
+        }
     },
     showView: function(cls) {
         console.log('showView ' + cls);
@@ -25135,10 +26211,10 @@ Ext.define('top.controller.MainController', {
         var isNotApp = !!this.controlInitialized;
         // rreact var isNotAppSettings = {user:'victor', pwd:'victor', resourcePath: '/top', dataPath:'/top/data'}
         var isNotAppSettings = {
-                user: 'lars',
-                pwd: 'test46',
-                resourcePath: '/top',
-                dataPath: '/top/data'
+                user: 'Lars',
+                pwd: 'test45',
+                resourcePath: '/portfolios/top',
+                dataPath: '/portfolios/top/data'
             };
         console.log('$$$Main init()');
         var me = this,
@@ -25294,7 +26370,7 @@ Ext.define('top.controller.MainController', {
         this.showNotification(data, data.isNew ? 'New order' : 'Update', "<div>" + data.srcImg + "<br>" + ctx + "</div>");
     },
     showNotification: function(o, t, ctx, delay) {
-        Ext.create('top.ux.window.Notification', {
+        return Ext.create('top.ux.window.Notification', {
             title: t,
             position: 'br',
             iconCls: 'ux-notification-icon-information',
@@ -25340,6 +26416,13 @@ Ext.define('top.controller.MainController', {
             me.psService.init(callback || function() {});
         }
         return me.psService;
+    },
+    getIEXCompanyService: function() {
+        var me = this;
+        if (!me.iexCompanyService) {
+            me.iexCompanyService = Ext.create('top.service.IEXCompanyService');
+        }
+        return me.iexCompanyService;
     },
     reloginPSService: function(loginObj) {
         console.log('reloginPSService, %j', loginObj);
@@ -26893,10 +27976,10 @@ Ext.define('top.view.portfolio.helper', {
                 }
             },
             /*  yAxis: {
-                    title: {
-                        text: '%'
-                    }
-                },*/
+                 title: {
+                 text: '%'
+                 }
+                 },*/
             tooltip: {
                 formatter: function() {
                     return (Highcharts.dateFormat('%m-%d-%y', new Date(this.point.x))) + ':' + Highcharts.numberFormat(this.point.y, 2);
@@ -26906,37 +27989,99 @@ Ext.define('top.view.portfolio.helper', {
         requestData: function() {
             var me = this,
                 isNotFirst = false,
+                pid = me.actualID(),
+                promises = [],
                 params = {
-                    PORTFOLIO_ID: me.actualID(),
+                    PORTFOLIO_ID: pid,
                     WHAT: '7'
                 };
             me.setLoading(true);
+            var currentPortfolio = CONTROLLER.psService.portfolios.find(function(p) {
+                    return p.portfolio_id == pid;
+                });
+            var deferred = new Ext.Deferred();
+            promises.push(deferred.promise);
             CONTROLLER.getPSService().sendCommand('PORTFOLIO_HISTORY', params, {
                 one: true,
                 decode: true,
                 handler: function(data) {
-                    me.setLoading(false);
-                    me.hasData = true;
-                    me.data = data;
-                    me.initData(true);
+                    // me.setLoading(false);
+                    deferred.resolve(data);
                 }
             });
-        },
-        prepareData: function(data) {
-            var first = null;
-            var chartData = (data && data.map(function(r) {
-                    var d = new Date(r.date);
-                    if (!first && (v = parseInt(data[0].market_value))) {
-                        first = 100 / v;
+            //me.hasData = true;
+            //me.data = data;
+            //me.initData(true);
+            me.betaBase = betaBase = currentPortfolio && currentPortfolio['beta_base'];
+            me.portfolioName = currentPortfolio && currentPortfolio['name'];
+            var deferredInstrument = new Ext.Deferred();
+            promises.push(deferredInstrument.promise);
+            if (betaBase) {
+                CONTROLLER.getPSService().sendCommand('INSTRUMENT_HISTORY', {
+                    INSTRUMENT: betaBase
+                }, {
+                    one: true,
+                    decode: true,
+                    handler: function(data) {
+                        deferredInstrument.resolve(data);
                     }
-                    return [
-                        d.getTime(),
-                        first ? parseInt(r.market_value) * first : 0
-                    ];
-                })) || [];
-            return {
-                data: chartData
-            };
+                });
+            }
+            Ext.Deferred.all(promises).then(function(datas) {
+                me.setLoading(false);
+                me.hasData = true;
+                me.data = datas;
+                me.initData(true);
+            });
+        },
+        prepareData: function(datas) {
+            var first = null,
+                datai, dataStart,
+                me = this;
+            var chartData = datas && datas.map(function(data, i) {
+                    datai = [];
+                    if (i == 1) {
+                        data = data.reverse();
+                        first = null;
+                        var istart = -1,
+                            start = data.find(function(r, i) {
+                                istart = i;
+                                return (new Date(r.date)).getTime() > dataStart;
+                            });
+                        if (istart > 0) {
+                            datai = data.slice(istart).map(function(r, j) {
+                                var d = new Date(r.date);
+                                if (!first && (v = parseInt(r.adj_close))) {
+                                    first = 100 / v;
+                                }
+                                return [
+                                    d.getTime(),
+                                    first ? parseInt(r.adj_close) * first : 0
+                                ];
+                            });
+                        }
+                    } else {
+                        datai = (data && data.map(function(r, i) {
+                            var d = new Date(r.date);
+                            if (!first && (v = parseInt(data[i].market_value))) {
+                                first = 100 / v;
+                                dataStart = d.getTime();
+                            }
+                            return [
+                                d.getTime(),
+                                first ? parseInt(r.market_value) * first : 0
+                            ];
+                        })) || [];
+                    }
+                    return datai;
+                }) || [];
+            return Ext.Promise.resolve({
+                data: chartData,
+                dataName: [
+                    me.portfolioName,
+                    me.betaBase
+                ]
+            });
         }
     },
     currencyExposure: {
@@ -26967,10 +28112,10 @@ Ext.define('top.view.portfolio.helper', {
                 //}
                 chartData[j].y = v * 100 / sumAll;
             }
-            return {
+            return Ext.Promise.resolve({
                 data: chartData,
                 categories: categories
-            };
+            });
         },
         chartParams: {
             tooltip: {
@@ -27025,10 +28170,10 @@ Ext.define('top.view.portfolio.helper', {
                 chartDataSorted[j].y = chartDataSorted[j].y * 100 / sumAll;
                 categories.push(chartDataSorted[j].name);
             }
-            return {
+            return Ext.Promise.resolve({
                 data: chartDataSorted,
                 categories: categories
-            };
+            });
         }
     },
     applyRegion: function() {
@@ -27143,11 +28288,11 @@ Ext.define('top.view.portfolio.helper', {
                             }
                         }
                     };
-                return {
+                return Ext.Promise.resolve({
                     data: chartData,
                     categories: categories,
                     plotOptions: plotOptions
-                };
+                });
             },
             fillPath: function() {
                 var me = this,
@@ -27177,8 +28322,10 @@ Ext.define('top.view.portfolio.helper', {
                 this.regionPath.splice(ind + 1, me.regionPath.length - ind - 1);
                 me.currentRegionPart = me.regionPath[me.regionPath.length - 1].item;
                 me.currentRegionValue = me.regionPath[me.regionPath.length - 1].value;
-                me.chartData = me.prepareData.call(me, me.data);
-                me.createChart.call(me);
+                me.prepareData.call(me, me.data).then(function(data) {
+                    me.chartData = data;
+                    me.createChart.call(me);
+                });
             },
             bbarObj: {
                 itemId: 'pathRegionNavigator',
@@ -27229,6 +28376,9 @@ Ext.define('top.view.portfolio.helper', {
                 }
             ],
             H: 60,
+            dictionarySector: {},
+            dictionaryIndustry: {},
+            dicId: 0,
             bbarObj: {
                 itemId: 'pathNavigator',
                 dock: 'bottom',
@@ -27238,7 +28388,7 @@ Ext.define('top.view.portfolio.helper', {
                         text: '',
                         itemId: 'pfc_level0',
                         scope: this,
-                        maxWidth: 70,
+                        maxWidth: 100,
                         handler: this.levelHandler
                     },
                     {
@@ -27251,7 +28401,7 @@ Ext.define('top.view.portfolio.helper', {
                         text: '',
                         scope: this,
                         itemId: 'pfc_level1',
-                        maxWidth: 80,
+                        maxWidth: 130,
                         handler: this.levelHandler
                     },
                     {
@@ -27264,7 +28414,7 @@ Ext.define('top.view.portfolio.helper', {
                         text: '',
                         scope: this,
                         itemId: 'pfc_level2',
-                        maxWidth: 80,
+                        maxWidth: 130,
                         handler: this.levelHandler
                     },
                     {
@@ -27291,44 +28441,71 @@ Ext.define('top.view.portfolio.helper', {
             },
             prepareData: function(data) {
                 var me = this,
-                    //   dataHolder = top.app.getController("Main").dataHolder,
-                    sumAll = 0,
                     workData;
                 levelLen = 0;
+                if (!me.iexCompanyService) {
+                    me.iexCompanyService = Ext.create('top.service.IEXCompanyService');
+                }
                 me.fillPath();
-                /* if (data && data.length > 0 && !data[0].sector){
-
-
-                     Ext.each(data, function(d, i){
-                     var und = dataHolder.underlyingMap[d.UnderlyingId];
-                     if(und){
-                     d.SectorId = und.SectorId;
-                     } else {
-                     d.SectorId ="0";
-                     }
-                     });
-                     }*/
+                var deferred = new Ext.Deferred();
                 if (parseInt(me.currentSector) >= 0) {
                     var sectorParent = me.currentSector;
                     workData = _.filter(data, function(obj) {
                         var si = obj.sector;
-                        //if (si)
                         return si && (si.indexOf(sectorParent) >= 0);
                     });
-                    //else
-                    // return true;
                     levelLen = me.currentSector.length + 2;
+                    deferred.resolve(me.groupData(workData, levelLen));
                 } else {
-                    workData = _.filter(data, function(obj) {
-                        return !!obj.sector;
+                    //Iex
+                    workData = data.filter(function(f) {
+                        return !!f.underlying;
                     });
-                    //workData = data;
-                    levelLen = 2;
+                    var reqs = workData.map(function(d) {
+                            return me.iexCompanyService.get(d.underlying);
+                        });
+                    Ext.Deferred.all(reqs).then(function(datas) {
+                        workData.forEach(function(w, i) {
+                            if (!me.dictionaryIndustry[datas[i].industry]) {
+                                me.dictionaryIndustry[datas[i].industry] = String("0" + me.dicId++).slice(-2);
+                            }
+                            if (!me.dictionarySector[datas[i].sector]) {
+                                me.dictionarySector[datas[i].sector] = String("0" + me.dicId++).slice(-2);
+                            }
+                            w.sector = me.dictionarySector[datas[i].sector] + me.dictionaryIndustry[datas[i].industry];
+                            console.log(i + ' :' + datas[i].sector + '  ' + datas[i].industry + ' ' + w.sector);
+                        });
+                        console.log(workData);
+                        workData = _.filter(data, function(obj) {
+                            return !!obj.sector;
+                        });
+                        levelLen = 2;
+                        deferred.resolve(me.groupData(workData, levelLen));
+                    }, function(err) {
+                        console.log('ERRRRRRRRR' + err);
+                        deferred.resolve([]);
+                    });
                 }
+                return deferred.promise;
+            },
+            groupData: function(workData, levelLen) {
+                var sumAll = 0;
+                me = this;
                 var groupedData = _.groupBy(workData, function(obj) {
                         return obj.sector.substring(0, levelLen);
                     });
                 //UnderlyingID;
+                function findName(obj, val) {
+                    var keys = Object.keys(obj);
+                    keys.some(function(k) {
+                        var yes = obj[k] === val;
+                        if (yes) {
+                            trg = k;
+                        }
+                        return yes;
+                    });
+                    return trg;
+                }
                 chartData = [];
                 var categories = [];
                 for (var cur in groupedData) {
@@ -27337,8 +28514,8 @@ Ext.define('top.view.portfolio.helper', {
                     for (var j = 0; j < ar.length; j++) sum += Math.abs(parseFloat(ar[j].invested));
                     sumAll += sum;
                     var realSectorId = cur.substring(0, levelLen);
-                    var sec = CONTROLLER.getPSService().getSectorById(realSectorId);
-                    var realName = sec ? sec.name : '';
+                    //var sec = CONTROLLER.getPSService().getSectorById(realSectorId);
+                    var realName = levelLen == 2 ? findName(me.dictionarySector, realSectorId) : findName(me.dictionaryIndustry, realSectorId.slice(-2));
                     chartData.push({
                         name: realName,
                         y: sum,
@@ -27368,8 +28545,10 @@ Ext.define('top.view.portfolio.helper', {
                                                 name: this.name,
                                                 sector: this.sector
                                             });
-                                            me.chartData = me.prepareData.call(me, me.data);
-                                            me.createChart.call(me);
+                                            me.prepareData.call(me, me.data).then(function(data) {
+                                                me.chartData = data;
+                                                me.createChart.call(me);
+                                            });
                                         }
                                     }
                                 }
@@ -27412,8 +28591,10 @@ Ext.define('top.view.portfolio.helper', {
                 var ind = parseInt(item.itemId.substr(-1));
                 this.sectorPath.splice(ind + 1, me.sectorPath.length - ind - 1);
                 me.currentSector = me.sectorPath[me.sectorPath.length - 1].sector;
-                me.chartData = me.prepareData.call(me, me.data);
-                me.createChart.call(me);
+                me.chartData = me.prepareData.call(me, me.data).then(function(data) {
+                    me.data = data;
+                    me.createChart.call(me);
+                });
             }
         };
     },
@@ -27615,11 +28796,11 @@ Ext.define('top.view.portfolio.portfolioRegionChart', {
                     }
                 }
             };
-        return {
+        return Ext.Promise.resolve({
             data: chartData,
             categories: categories,
             plotOptions: plotOptions
-        };
+        });
     },
     fillPath: function() {
         var me = this,
@@ -27647,230 +28828,6 @@ Ext.define('top.view.portfolio.portfolioRegionChart', {
         this.regionPath.splice(ind + 1, me.regionPath.length - ind - 1);
         me.currentRegionPart = me.regionPath[me.regionPath.length - 1].item;
         me.currentRegionValue = me.regionPath[me.regionPath.length - 1].value;
-        me.chartData = me.prepareData.call(me, me.data);
-        me.createChart.call(me);
-    }
-});
-
-Ext.define('top.view.portfolio.portfolioSectorChart', {
-    extend: top.view.portfolio.portfolioBaseChart,
-    alias: 'widget.portfoliosectorchart',
-    getWinConfig: function(par) {
-        var parentGetWinConfig = top.view.portfolio.portfolioBaseChart.prototype.getWinConfig;
-        var obj = parentGetWinConfig.call(this, par);
-        obj.title = 'Portfolio Sector';
-        return obj;
-    },
-    getSnapshot: function() {
-        var cfg = {};
-        cfg.portfolio_id = this.portfolio_id;
-        cfg.record = this.record;
-        cfg.chartType = this.chartType;
-        cfg.isDynamic = this.isDynamic;
-        Ext.apply(cfg, {
-            config: {
-                type: this.$className
-            }
-        });
-        return cfg;
-    },
-    initComponent: function() {
-        var me = this;
-        me.currentSector = -1;
-        top.view.portfolio.portfolioBaseChart.numb++;
-        var rnd = top.view.portfolio.portfolioBaseChart.numb;
-        me.containerName = 'pfSectorCharContainer_' + rnd;
-        me.topbarName = 'pfSectorCharTbar_' + rnd;
-        me.dataName = STRINGS.get('sectorChart');
-        me.widgetName = 'portfoliosectorchart';
-        me.sectorPath = [
-            {
-                name: "All",
-                sector: ""
-            }
-        ];
-        me.H = 50;
-        me.bbar = {
-            itemId: 'pathNavigator',
-            items: [
-                {
-                    text: '',
-                    itemId: 'pfc_level0',
-                    scope: this,
-                    maxWidth: 120,
-                    handler: this.levelHandler
-                },
-                {
-                    text: ' > ',
-                    plain: true,
-                    disabled: true,
-                    itemId: 'pfc_sep0'
-                },
-                {
-                    text: '',
-                    scope: this,
-                    itemId: 'pfc_level1',
-                    maxWidth: 120,
-                    handler: this.levelHandler
-                },
-                {
-                    text: ' > ',
-                    plain: true,
-                    disabled: true,
-                    itemId: 'pfc_sep1'
-                },
-                {
-                    text: '',
-                    scope: this,
-                    itemId: 'pfc_level2',
-                    maxWidth: 120,
-                    handler: this.levelHandler
-                },
-                {
-                    text: ' > ',
-                    plain: true,
-                    disabled: true,
-                    itemId: 'pfc_sep2'
-                },
-                {
-                    text: '',
-                    scope: this,
-                    maxWidth: 80,
-                    itemId: 'pfc_level3',
-                    handler: this.levelHandler
-                }
-            ]
-        };
-        top.view.portfolio.portfolioSectorChart.superclass.initComponent.call(me);
-        me.chartParams = {
-            tooltip: {
-                formatter: function() {
-                    return '<b>' + this.point.name + '</b> : ' + this.point.value + ' (' + this.point.y.toFixed(2) + '%)';
-                }
-            }
-        };
-    },
-    prepareData: function(data) {
-        var me = this,
-            //   dataHolder = top.app.getController("Main").dataHolder,
-            sumAll = 0,
-            workData;
-        levelLen = 0;
-        me.fillPath();
-        /* if (data && data.length > 0 && !data[0].sector){
-
-
-            Ext.each(data, function(d, i){
-                var und = dataHolder.underlyingMap[d.UnderlyingId];
-                if(und){
-                    d.SectorId = und.SectorId;
-               } else {
-                    d.SectorId ="0";
-                }
-            });
-        }*/
-        if (parseInt(me.currentSector) >= 0) {
-            var sectorParent = me.currentSector;
-            workData = _.filter(data, function(obj) {
-                var si = obj.sector;
-                //if (si)
-                return si && (si.indexOf(sectorParent) >= 0);
-            });
-            //else
-            // return true;
-            levelLen = me.currentSector.length + 2;
-        } else {
-            workData = _.filter(data, function(obj) {
-                return !!obj.sector;
-            });
-            //workData = data;
-            levelLen = 2;
-        }
-        var groupedData = _.groupBy(workData, function(obj) {
-                return obj.sector.substring(0, levelLen);
-            });
-        //UnderlyingID;
-        chartData = [];
-        var categories = [];
-        for (var cur in groupedData) {
-            var ar = groupedData[cur];
-            var sum = 0;
-            for (var j = 0; j < ar.length; j++) sum += Math.abs(parseFloat(ar[j].invested));
-            sumAll += sum;
-            var realSectorId = cur.substring(0, levelLen);
-            var sec = CONTROLLER.getPSService().getSectorById(realSectorId);
-            var realName = sec ? sec.name : '';
-            chartData.push({
-                name: realName,
-                y: sum,
-                value: sum,
-                sector: realSectorId
-            });
-            categories.push(realName);
-        }
-        for (var j = 0; j < chartData.length; j++) chartData[j].y = 100 * chartData[j].y / sumAll;
-        var plotOptions = {
-                column: {
-                    colorByPoint: true,
-                    cursor: 'pointer'
-                },
-                pie: {
-                    allowPointSelect: true,
-                    cursor: 'pointer'
-                },
-                series: {
-                    cursor: 'pointer',
-                    point: {
-                        events: {
-                            click: function() {
-                                if (me.currentSector != this.sector) {
-                                    me.currentSector = this.sector;
-                                    me.sectorPath.push({
-                                        name: this.name,
-                                        sector: this.sector
-                                    });
-                                    me.chartData = me.prepareData.call(me, me.data);
-                                    me.createChart.call(me);
-                                }
-                            }
-                        }
-                    }
-                }
-            };
-        return {
-            data: chartData,
-            categories: categories,
-            plotOptions: plotOptions
-        };
-    },
-    fillPath: function() {
-        var me = this,
-            nav = me.getComponent('pathNavigator');
-        if (me.sectorPath.length <= 4) {
-            for (var j = 0; j < me.sectorPath.length; j++) {
-                var c = nav.getComponent('pfc_level' + j);
-                c.setText(me.sectorPath[j].name);
-                c.setTooltip(me.sectorPath[j].name);
-                c.setVisible(true);
-            }
-            // if(j== me.sectorPath.length-1) c.s
-            for (var j = 0; j < 3; j++) {
-                var s = nav.getComponent('pfc_sep' + j);
-                s.setVisible(j < me.sectorPath.length - 1);
-            }
-            var je = me.sectorPath.length;
-            while (je < 4) {
-                var c = nav.getComponent('pfc_level' + je);
-                c.setVisible(false);
-                je++;
-            }
-        }
-    },
-    levelHandler: function(item, e) {
-        var me = this;
-        var ind = parseInt(item.itemId.substr(-1));
-        this.sectorPath.splice(ind + 1, me.sectorPath.length - ind - 1);
-        me.currentSector = me.sectorPath[me.sectorPath.length - 1].sector;
         me.chartData = me.prepareData.call(me, me.data);
         me.createChart.call(me);
     }

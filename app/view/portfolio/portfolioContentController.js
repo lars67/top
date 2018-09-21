@@ -168,7 +168,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     prepareData: function () {
         var me = this,
             isNotFirst = false,
-            params = {PORTFOLIO_ID: me.portfolio_id, WHAT: 'ALL', REQUEST_TYPE: 0,
+            params = {PORTFOLIO_ID: me.portfolio_id, WHAT: 'ALL', REQUEST_TYPE: 0, TIMEOUT:10,
                 MARKET_PRICE: SETTINGS.portfolio.marketPrice, BASE_PRICE: SETTINGS.portfolio.basePrice  },
             subParams = Object.assign({}, params, {REQUEST_TYPE: 1});
         if (!me.dsPortfolios) {

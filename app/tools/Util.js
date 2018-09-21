@@ -267,11 +267,11 @@ Ext.define('top.tools.Util', {
                 var xhr = new XMLHttpRequest();
                 if (!('withCredentials' in xhr)) xhr = new XDomainRequest(); // fix IE8/9
                 //xhr.withCredentials = true;
-                xhr.timeout = timeout || 5000;
                 xhr.ontimeout = function () {
                     reject();
                 }
                 xhr.open('GET', url, true);
+                xhr.timeout = timeout || 5000;
                 xhr.onload = function (req) {
                     resolve(req);
                 }

@@ -37,6 +37,61 @@ Ext.define('top.controller.MainController', {
     },
     onLaunch: function () {
         console.log('$$$onLaunch');
+      if (!Array.prototype.find) {
+        Object.defineProperty(Array.prototype, 'find', {
+          value: function (predicate) {
+
+            if (this == null) {
+              throw new TypeError('this is null or not defined');
+            }
+
+            var obj = Object(this);
+            var len = obj.length >>> 0;
+
+            if (typeof predicate !== 'function') {
+              throw new TypeError('predicate must be a function');
+            }
+
+            var thisArg = arguments[1];
+
+            var index = 0;
+
+            while (index < len) {
+              var iValue = obj[index];
+              if (predicate.call(thisArg, iValue, index, obj)) {
+                return iValue;
+              }
+              index++;
+            }
+
+            return undefined;
+          }
+        });
+      }
+      if (typeof Object.assign != 'function') {
+        Object.assign = function(target, varArgs) { // .length of function is 2
+          'use strict';
+          if (target == null) { // TypeError if undefined or null
+            throw new TypeError('Cannot convert undefined or null to object');
+          }
+
+          var to = Object(target);
+
+          for (var index = 1; index < arguments.length; index++) {
+            var nextSource = arguments[index];
+
+            if (nextSource != null) { // Skip over if undefined or null
+              for (var nextKey in nextSource) {
+                // Avoid bugs when hasOwnProperty is shadowed
+                if (Object.prototype.hasOwnProperty.call(nextSource, nextKey)) {
+                  to[nextKey] = nextSource[nextKey];
+                }
+              }
+            }
+          }
+          return to;
+        };
+      }
 
     },
 
@@ -105,7 +160,7 @@ Ext.define('top.controller.MainController', {
     init: function(application) {
         var isNotApp = !!this.controlInitialized;
         // rreact var isNotAppSettings = {user:'victor', pwd:'victor', resourcePath: '/top', dataPath:'/top/data'}
-        var isNotAppSettings = {user:'lars', pwd:'test46', resourcePath: '/top', dataPath:'/top/data'}
+        var isNotAppSettings = {user:'Lars', pwd:'test45', resourcePath: '/portfolios/top', dataPath:'/portfolios/top/data'}
         console.log('$$$Main init()');
 
             var me = this, session = this.session = new Ext.data.Session();

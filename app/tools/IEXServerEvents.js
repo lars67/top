@@ -13,7 +13,7 @@ Ext.define('top.tools.IEXServerEvents', {
     var me = this;
     if ( symbols==''){
         this.stop();
-    } else  if (this.symbols !== symbols) {
+    } else  if (this.symbols !== symbols || this.stopped) {
       if (!this.stopped) {
         this.source.close();
       }
