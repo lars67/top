@@ -245,7 +245,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                     iconCls:'icon-portfolio',
                     text:STRINGS.get('Perfomance Chart'),
                     handler:function (widget, event) {
-                        WINDOWSMNG.createOneWindow('top.view.portfolio.perfomanceChart', {portfolio_id:me.treeContextRecordData.data.portfolio_id,  record:me.treeContextRecordData.data});
+                        WINDOWSMNG.createWindow('top.view.portfolio.perfomanceChart', {portfolio_id:me.treeContextRecordData.data.portfolio_id,  record:me.treeContextRecordData.data});
                     }
                 }),
                 Ext.create('Ext.Action', {

@@ -159,8 +159,8 @@ Ext.define('top.controller.MainController', {
 
     init: function(application) {
         var isNotApp = !!this.controlInitialized;
-        // rreact var isNotAppSettings = {user:'victor', pwd:'victor', resourcePath: '/top', dataPath:'/top/data'}
-        var isNotAppSettings = {user:'Lars', pwd:'test45', resourcePath: '/portfolios/top', dataPath:'/portfolios/top/data'}
+        var isNotAppSettings = {user:'Lars', pwd:'test45', resourcePath: '/top', dataPath:'/top/data'}
+ //        var isNotAppSettings = {user:'Lars', pwd:'test45', resourcePath: '/portfolios/top', dataPath:'/portfolios/top/data'}
         console.log('$$$Main init()');
 
             var me = this, session = this.session = new Ext.data.Session();
@@ -376,6 +376,9 @@ Ext.define('top.controller.MainController', {
       if (!me.psService && SETTINGS.portfolioServer) {
           me.psService = Ext.create('top.service.PSService');
           me.psService.init(callback || function(){});
+      }
+      if (callback) {
+        callback(me.psService)
       }
       return me.psService;
     },

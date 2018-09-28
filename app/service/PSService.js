@@ -373,14 +373,28 @@ Ext.define('top.service.PSService', {
             });
             return ar;
         }
+      function handleCodePoints(array) {
+        var CHUNK_SIZE = 0x8000; // arbitrary number here, not too small, not too big
+        var index = 0;
+        var length = array.length;
+        var result = '';
+        var slice;
+        while (index < length) {
+          slice = array.slice(index, Math.min(index + CHUNK_SIZE, length)); // `Math.min` is not really necessary here I think
+          result += String.fromCharCode.apply(null, slice);
+          index += CHUNK_SIZE;
+        }
+        return result;
+      }
 
-        function onMessage(evt) {
+
+      function onMessage(evt) {
             toLog("$ MESSAGE");
             //  if (evt.data instanceof ArrayBuffer) {
             //    sbuffer += ab2str(evt.data);
             //  }
             var bar = new Uint8Array(evt.data);
-            sbuffer += String.fromCharCode.apply(null, bar).trim();
+            sbuffer += handleCodePoints(bar);//String.fromCharCode.apply(null, bar).trim();
 
             //sbuffer += evt.data;
             //console.log('$PS: onMessage '+sbuffer);
@@ -464,20 +478,25 @@ Ext.define('top.service.PSService', {
             return null;
         }
 
-        function findResponse(s) {
-            var i1 = s.indexOf('<response'),
-                i2 = s.indexOf('<msg'),
-                ic = s.indexOf('<![CDATA['),
-                ic2 = s.indexOf(']]>');
-            if (ic > 0 && ic2 > 0) {
-                return [2, s.indexOf('</response>', ic) + 11, s.match(/<response[^\/>]*><!\[CDATA\[((.|\n|\r)*)]]><\/response>/gmi)]
-            } else if (i1 >= 0 && (i2 < 0 || i1 < i2)) {
-                return findResp(s, reRespons[0][0], reRespons[0][1], reRespons[0][2], 11)
-            } else if (i2 >= 0 && (i1 < 0 || i2 < i1)) {
-                return findResp(s, reRespons[1][0], reRespons[1][1], reRespons[1][2], 6)
-            }
-            return null;
+      function findResponse(s) {
+        var i1 = s.indexOf('<response'),
+           i2 = s.indexOf('<msg'),
+           ic = s.indexOf('<![CDATA['),
+           ic2 = s.indexOf(']]>');
+        if (ic > 0 && ic2 > 0) {
+          var re = s.match(/<response[^\/>]*>[^<]*<!\[CDATA\[((.|\n|\r)*)]]>[^<]*<\/response>/gmi)
+          if (!Array.isArray(re) || re.length !== 2){
+            const r2 = s.indexOf('</response>');
+            re = [s, s];
+          }
+          return [2, s.indexOf('</response>', ic) + 11, re];
+        } else if (i1 >= 0 && (i2 < 0 || i1 < i2)) {
+          return findResp(s, reRespons[0][0], reRespons[0][1], reRespons[0][2], 11);
+        } else if (i2 >= 0 && (i1 < 0 || i2 < i1)) {
+          return findResp(s, reRespons[1][0], reRespons[1][1], reRespons[1][2], 6);
         }
+        return null;
+      }
 
         function findMessageId(mes) {
             var m = mes.match(/messageid="([^"]*)"/i);

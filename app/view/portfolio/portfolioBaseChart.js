@@ -57,13 +57,10 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                 this.setChartSize();
         }, me);
 
-        if (CONTROLLER.psService) {
-            CONTROLLER.psService.init(function () {
-                me.portfolios = CONTROLLER.psService.portfolios;
-                me.requestData();
-            })
-        }
-
+       CONTROLLER.getPSService().init(function () {
+         me.portfolios = CONTROLLER.psService.portfolios;
+         me.requestData();
+       });
 
         me.plotOptions = {
             column: {
@@ -123,6 +120,12 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
             this.record.portfolio_id : this.portfolio_id;
     },
 
+    setTitle: function(name) {
+      var w = this.up ? this.up('window') : this.view.up('window');
+      if (w){
+        w.setTitle(name);
+      }
+    },
     requestData: function () {
         var me = this,
             isNotFirst = false,

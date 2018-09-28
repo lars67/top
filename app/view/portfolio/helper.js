@@ -4,7 +4,10 @@ Ext.define('top.view.portfolio.helper', {
             chartType: 'line',
             H: 30,
             chartParams: {
-                xAxis: {
+              legend: {
+                enabled: false
+              },
+              xAxis: {
                     type: 'datetime',
                     dateTimeLabelFormats: { // don't display the dummy year
                         month: '%e. %b',
@@ -21,7 +24,8 @@ Ext.define('top.view.portfolio.helper', {
                  },*/
                 tooltip: {
                     formatter: function () {
-                        return (Highcharts.dateFormat('%m-%d-%y', new Date(this.point.x))) + ':' + Highcharts.numberFormat(this.point.y, 2);
+                        return 'Value:' + this.point.y
+                           + '<br>Close:' + this.point.options.close
                     }
                 }
             },
@@ -32,33 +36,20 @@ Ext.define('top.view.portfolio.helper', {
                     pid = me.actualID(),
 
                     promises = [],
-                    params = {PORTFOLIO_ID: pid, WHAT: '7'};
+                    params = {PORTFOLIO_ID: pid, WHAT: 'All'};
                 me.setLoading(true);
-                var currentPortfolio = CONTROLLER.psService.portfolios.find(function (p) {
+                var currentPortfolio = me.currentPortfolio = CONTROLLER.psService.portfolios.find(function (p) {
                     return p.portfolio_id == pid
                 })
                 var deferred = new Ext.Deferred();
+
                 promises.push(deferred.promise);
-                CONTROLLER.getPSService().sendCommand('PORTFOLIO_HISTORY', params, {
+                CONTROLLER.getPSService().sendCommand('PORTFOLIO_HISTORY_CHARTS', params, {
                     one: true, decode: true, handler: function (data) {
-                        // me.setLoading(false);
                         deferred.resolve(data);
-                        //me.hasData = true;
-                        //me.data = data;
-                        //me.initData(true);
                     }
                 });
-                me.betaBase =  betaBase = currentPortfolio && currentPortfolio['beta_base'];
-                me.portfolioName = currentPortfolio && currentPortfolio['name'];
-                var deferredInstrument = new Ext.Deferred();
-                promises.push(deferredInstrument.promise);
-                if (betaBase) {
-                    CONTROLLER.getPSService().sendCommand('INSTRUMENT_HISTORY', {INSTRUMENT: betaBase}, {
-                        one: true, decode: true, handler: function (data) {
-                            deferredInstrument.resolve(data);
-                        }
-                    });
-                }
+
                 Ext.Deferred.all(promises).then(
                     function (datas) {
                         me.setLoading(false);
@@ -69,45 +60,48 @@ Ext.define('top.view.portfolio.helper', {
 
             },
 
-
+/*
+ BIR: "0.333"
+ BI_MV: "2000075.157"
+ MV: "14313.067"
+ PR: "0.528"
+ P_MV: "2000075.157"
+ cash: "0"
+ close: "239.6087"
+ corr: "0"
+ date: "2017-06-02"
+ div: "0"
+ fee: "12"
+ high: "239.7853"
+ inv: "14225.91"
+ low: "238.539"
+ net_res: "75.157"
+ open: "238.8727"
+ res: "87.157"
+ tot_inv: "14237.91"
+ */
             prepareData: function (datas) {
                 var first = null,
                     datai,
                     dataStart,
-                    me=this;
-                var chartData = datas && datas.map(function (data, i) {
-                        datai = [];
-                        if (i == 1) {
-                            data = data.reverse();
-                            first = null
-                            var istart = -1,
-                                start = data.find(function (r, i) {
-                                    istart = i;
-                                    return (new Date(r.date)).getTime() > dataStart;
-                                })
-                            if (istart > 0) {
-                                datai = data.slice(istart).map(function (r, j) {
-                                    var d = new Date(r.date);
-                                    if (!first && ( v = parseInt(r.adj_close))) {
-                                        first = 100 / v;
-                                    }
-                                    return [d.getTime(), first ? parseInt(r.adj_close) * first : 0];
-                                })
-                            }
-                        } else {
-                            datai = (data && data.map(function (r, i) {
-                                    var d = new Date(r.date);
-                                    if (!first && ( v = parseInt(data[i].market_value))) {
-                                        first = 100 / v;
-                                        dataStart = d.getTime();
-                                    }
-                                    return [d.getTime(), first ? parseInt(r.market_value) * first : 0];
-                                })) || [];
-                        }
-                        return datai
-                    }) || [];
-                return Ext.Promise.resolve({data: chartData, dataName:[me.portfolioName, me.betaBase]})
-            }
+                    me=this,
+                    fields = ['P_MV', 'BI_MV'],
+                    data = datas[0],
+                    dataFields = [[], []];
+                var chartData = [];
+                if (data){
+                  data.forEach(function (r, i) {
+                      var d = new Date(r.date);
+                      d = Number(d.getTime())
+                      dataFields[0].push({x:d, y:Number(r.P_MV), close:Number(r.close)});
+                      dataFields[1].push({x:d, y:Number(r.BI_MV), close:Number(r.close)});
+                    })
+                  }
+                  me.setTitle.call(me, 'Portfolio Perfomance '+me.currentPortfolio.name);
+
+              return Ext.Promise.resolve({data: dataFields, dataName:['P_MV', 'BI_MV']})
+            },
+
         },
 
 
