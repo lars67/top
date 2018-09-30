@@ -4,7 +4,7 @@ Ext.define('top.view.order.orderWinModel', {
 	data: {
 		name: 'Radarlite',
 		tif : '0',
-		type : ' ',
+		type : '1',
 		state: '2',
 		note : '',
 		fee: 2,

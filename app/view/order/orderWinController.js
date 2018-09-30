@@ -73,6 +73,7 @@ Ext.define('top.view.order.orderWinController', {
                     exs = me.record.security.exchange;
                 }
                 viewModel.set('exchange', exs+' '+ me.record.security.server);
+                viewModel.set('type', '1');//set default market
             }
             viewModel.set('labelOrderType', STRINGS.get("orderType"));
 
@@ -229,7 +230,7 @@ Ext.define('top.view.order.orderWinController', {
                     PORTFOLIO_ID: portfolio.value,
                     TYPE: me.lookupReference('orderType').getValue(),
                     SYMBOL: me.record.Symbol,
-                    CURRENCY: me.record.Currency,// || portfolio.currency,
+                    CURRENCY: me.record.Currency || 'USD',// || portfolio.currency,
                     SIDE: buyOrSell,
                     PRICE: $("#ow_price-inputEl").val(),
                     VOLUME: $("#ow_vol-inputEl").val(),

@@ -21,15 +21,15 @@
  "fix":{
   servers:[
    {
-    name:"UBS",
-    senderCompID:"UBS",
-    targetCompID:"Fats Fast Market",
+    name:"CITI",
+    senderCompID:"CITI",
+    targetCompID:"FastMarket",
     fixVersion:"FIX.4.4",
-    url:"ws://5.9.55.75:3003",
-    active : true
+    url:"ws://144.76.109.66:2005",
+    active : false
    }
   ],
-  markets: ["XVIE"],//,"XCOP", "SMART"]
+  markets: ["XVIE"],
   ordersDefault: {
    color:"000000",
    bkg: "FFFFFF",

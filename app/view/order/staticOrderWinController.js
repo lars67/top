@@ -157,8 +157,9 @@ Ext.define('top.view.order.staticOrderWinController', {
         buyOrSell = me.isSell ? "S" : "B";
     viewModel = me.getViewModel(),
         exs = viewModel.get('exchange'),
-        secObj = me.lookupReference('exchange').selection.data ||
+        secObj =  me.lookupReference('exchange').selection && me.lookupReference('exchange').selection.data ||
             me.record.security;
+
     if (secObj.exchange && me.record.security && !secObj.server){//default pair exs server
       secObj = me.lookupReference('exchange').store.data.findBy(function(item){
         return item.data.exchange +' ' +item.data.server == secObj.exchange;

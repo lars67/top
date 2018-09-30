@@ -2,7 +2,7 @@
   "port": 5033,
   "portSSL" : 5034,
   "allowedUrls":["http://5.9.55.75:5555", "http://localhost:1841",
-    "http://localhost:5555", "http://top:8088", "http://optop:8088", "http://top:5033", "http://localhost:3000"],
+    "http://localhost:5555", "http://127.0.0.1:8089", "http://localhost:8089", "http://top:8089", "http://optop:8088", "http://top:5033", "http://localhost:3000"],
   "host" : "http://top:5033",
   "email" : {
     "from": "register@softcapital.com",

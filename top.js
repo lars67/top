@@ -18972,13 +18972,29 @@ Ext.define('top.service.PSService', {
             });
             return ar;
         }
+        function handleCodePoints(array) {
+            var CHUNK_SIZE = 32768;
+            // arbitrary number here, not too small, not too big
+            var index = 0;
+            var length = array.length;
+            var result = '';
+            var slice;
+            while (index < length) {
+                slice = array.slice(index, Math.min(index + CHUNK_SIZE, length));
+                // `Math.min` is not really necessary here I think
+                result += String.fromCharCode.apply(null, slice);
+                index += CHUNK_SIZE;
+            }
+            return result;
+        }
         function onMessage(evt) {
             toLog("$ MESSAGE");
             //  if (evt.data instanceof ArrayBuffer) {
             //    sbuffer += ab2str(evt.data);
             //  }
             var bar = new Uint8Array(evt.data);
-            sbuffer += String.fromCharCode.apply(null, bar).trim();
+            sbuffer += handleCodePoints(bar);
+            //String.fromCharCode.apply(null, bar).trim();
             //sbuffer += evt.data;
             //console.log('$PS: onMessage '+sbuffer);
             var iofs = 0;
@@ -19077,10 +19093,18 @@ Ext.define('top.service.PSService', {
                 ic = s.indexOf('<![CDATA['),
                 ic2 = s.indexOf(']]>');
             if (ic > 0 && ic2 > 0) {
+                var re = s.match(/<response[^\/>]*>[^<]*<!\[CDATA\[((.|\n|\r)*)]]>[^<]*<\/response>/gmi);
+                if (!Array.isArray(re) || re.length !== 2) {
+                    var r2 = s.indexOf('</response>');
+                    re = [
+                        s,
+                        s
+                    ];
+                }
                 return [
                     2,
                     s.indexOf('</response>', ic) + 11,
-                    s.match(/<response[^\/>]*><!\[CDATA\[((.|\n|\r)*)]]><\/response>/gmi)
+                    re
                 ];
             } else if (i1 >= 0 && (i2 < 0 || i1 < i2)) {
                 return findResp(s, reRespons[0][0], reRespons[0][1], reRespons[0][2], 11);
@@ -20974,12 +20998,10 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
             }
             
         }, me);
-        if (CONTROLLER.psService) {
-            CONTROLLER.psService.init(function() {
-                me.portfolios = CONTROLLER.psService.portfolios;
-                me.requestData();
-            });
-        }
+        CONTROLLER.getPSService().init(function() {
+            me.portfolios = CONTROLLER.psService.portfolios;
+            me.requestData();
+        });
         me.plotOptions = {
             column: {
                 colorByPoint: true,
@@ -21034,6 +21056,12 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
     },
     actualID: function() {
         return this.record ? this.record.portfolio_id : this.portfolio_id;
+    },
+    setTitle: function(name) {
+        var w = this.up ? this.up('window') : this.view.up('window');
+        if (w) {
+            w.setTitle(name);
+        }
     },
     requestData: function() {
         var me = this,
@@ -22522,7 +22550,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                     iconCls: 'icon-portfolio',
                     text: STRINGS.get('Perfomance Chart'),
                     handler: function(widget, event) {
-                        WINDOWSMNG.createOneWindow('top.view.portfolio.perfomanceChart', {
+                        WINDOWSMNG.createWindow('top.view.portfolio.perfomanceChart', {
                             portfolio_id: me.treeContextRecordData.data.portfolio_id,
                             record: me.treeContextRecordData.data
                         });
@@ -26209,7 +26237,7 @@ Ext.define('top.controller.MainController', {
     },
     init: function(application) {
         var isNotApp = !!this.controlInitialized;
-        // rreact var isNotAppSettings = {user:'victor', pwd:'victor', resourcePath: '/top', dataPath:'/top/data'}
+        //     var isNotAppSettings = {user:'Lars', pwd:'test45', resourcePath: '/top', dataPath:'/top/data'}
         var isNotAppSettings = {
                 user: 'Lars',
                 pwd: 'test45',
@@ -26414,6 +26442,9 @@ Ext.define('top.controller.MainController', {
         if (!me.psService && SETTINGS.portfolioServer) {
             me.psService = Ext.create('top.service.PSService');
             me.psService.init(callback || function() {});
+        }
+        if (callback) {
+            callback(me.psService);
         }
         return me.psService;
     },
@@ -27964,6 +27995,9 @@ Ext.define('top.view.portfolio.helper', {
         chartType: 'line',
         H: 30,
         chartParams: {
+            legend: {
+                enabled: false
+            },
             xAxis: {
                 type: 'datetime',
                 dateTimeLabelFormats: {
@@ -27982,7 +28016,7 @@ Ext.define('top.view.portfolio.helper', {
                  },*/
             tooltip: {
                 formatter: function() {
-                    return (Highcharts.dateFormat('%m-%d-%y', new Date(this.point.x))) + ':' + Highcharts.numberFormat(this.point.y, 2);
+                    return 'Value:' + this.point.y + '<br>Close:' + this.point.options.close;
                 }
             }
         },
@@ -27993,40 +28027,21 @@ Ext.define('top.view.portfolio.helper', {
                 promises = [],
                 params = {
                     PORTFOLIO_ID: pid,
-                    WHAT: '7'
+                    WHAT: 'All'
                 };
             me.setLoading(true);
-            var currentPortfolio = CONTROLLER.psService.portfolios.find(function(p) {
+            var currentPortfolio = me.currentPortfolio = CONTROLLER.psService.portfolios.find(function(p) {
                     return p.portfolio_id == pid;
                 });
             var deferred = new Ext.Deferred();
             promises.push(deferred.promise);
-            CONTROLLER.getPSService().sendCommand('PORTFOLIO_HISTORY', params, {
+            CONTROLLER.getPSService().sendCommand('PORTFOLIO_HISTORY_CHARTS', params, {
                 one: true,
                 decode: true,
                 handler: function(data) {
-                    // me.setLoading(false);
                     deferred.resolve(data);
                 }
             });
-            //me.hasData = true;
-            //me.data = data;
-            //me.initData(true);
-            me.betaBase = betaBase = currentPortfolio && currentPortfolio['beta_base'];
-            me.portfolioName = currentPortfolio && currentPortfolio['name'];
-            var deferredInstrument = new Ext.Deferred();
-            promises.push(deferredInstrument.promise);
-            if (betaBase) {
-                CONTROLLER.getPSService().sendCommand('INSTRUMENT_HISTORY', {
-                    INSTRUMENT: betaBase
-                }, {
-                    one: true,
-                    decode: true,
-                    handler: function(data) {
-                        deferredInstrument.resolve(data);
-                    }
-                });
-            }
             Ext.Deferred.all(promises).then(function(datas) {
                 me.setLoading(false);
                 me.hasData = true;
@@ -28034,52 +28049,62 @@ Ext.define('top.view.portfolio.helper', {
                 me.initData(true);
             });
         },
+        /*
+ BIR: "0.333"
+ BI_MV: "2000075.157"
+ MV: "14313.067"
+ PR: "0.528"
+ P_MV: "2000075.157"
+ cash: "0"
+ close: "239.6087"
+ corr: "0"
+ date: "2017-06-02"
+ div: "0"
+ fee: "12"
+ high: "239.7853"
+ inv: "14225.91"
+ low: "238.539"
+ net_res: "75.157"
+ open: "238.8727"
+ res: "87.157"
+ tot_inv: "14237.91"
+ */
         prepareData: function(datas) {
             var first = null,
                 datai, dataStart,
-                me = this;
-            var chartData = datas && datas.map(function(data, i) {
-                    datai = [];
-                    if (i == 1) {
-                        data = data.reverse();
-                        first = null;
-                        var istart = -1,
-                            start = data.find(function(r, i) {
-                                istart = i;
-                                return (new Date(r.date)).getTime() > dataStart;
-                            });
-                        if (istart > 0) {
-                            datai = data.slice(istart).map(function(r, j) {
-                                var d = new Date(r.date);
-                                if (!first && (v = parseInt(r.adj_close))) {
-                                    first = 100 / v;
-                                }
-                                return [
-                                    d.getTime(),
-                                    first ? parseInt(r.adj_close) * first : 0
-                                ];
-                            });
-                        }
-                    } else {
-                        datai = (data && data.map(function(r, i) {
-                            var d = new Date(r.date);
-                            if (!first && (v = parseInt(data[i].market_value))) {
-                                first = 100 / v;
-                                dataStart = d.getTime();
-                            }
-                            return [
-                                d.getTime(),
-                                first ? parseInt(r.market_value) * first : 0
-                            ];
-                        })) || [];
-                    }
-                    return datai;
-                }) || [];
+                me = this,
+                fields = [
+                    'P_MV',
+                    'BI_MV'
+                ],
+                data = datas[0],
+                dataFields = [
+                    [],
+                    []
+                ];
+            var chartData = [];
+            if (data) {
+                data.forEach(function(r, i) {
+                    var d = new Date(r.date);
+                    d = Number(d.getTime());
+                    dataFields[0].push({
+                        x: d,
+                        y: Number(r.P_MV),
+                        close: Number(r.close)
+                    });
+                    dataFields[1].push({
+                        x: d,
+                        y: Number(r.BI_MV),
+                        close: Number(r.close)
+                    });
+                });
+            }
+            me.setTitle.call(me, 'Portfolio Perfomance ' + me.currentPortfolio.name);
             return Ext.Promise.resolve({
-                data: chartData,
+                data: dataFields,
                 dataName: [
-                    me.portfolioName,
-                    me.betaBase
+                    'P_MV',
+                    'BI_MV'
                 ]
             });
         }
