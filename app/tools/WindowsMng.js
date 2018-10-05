@@ -164,22 +164,12 @@ Ext.define('top.tools.WindowsMng', {
         me.fillMenuWorkspace();
 
         window.addEventListener("beforeunload", function (event) {
-            console.log('$$$$$beforeunload');
-
-            var snapshot, msg = STRINGS.get("workspaceAreModified") + " " + STRINGS.get("quitWithoutSaving");
+          /* var snapshot, msg = STRINGS.get("workspaceAreModified") + " " + STRINGS.get("quitWithoutSaving");
             CONTROLLER.fireEvent('beforeunload');
             snapshot = me.getWSSnapshot();
             top.service.SymbolSector.save();
-            //if (snapshot != me.currentWS) {
-                //setTimeout(function () {
-                    me.saveInLocalStorage(null, snapshot);
-               //}, 0);
-                //event.returnValue = msg;
-                //return msg;
-            //} else {
-            //    console.log('sssssssssssssss');
-           // }
-                return null;
+            me.saveInLocalStorage(null, snapshot);
+            return null;*/
         });
 
 
