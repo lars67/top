@@ -164,12 +164,12 @@ Ext.define('top.tools.WindowsMng', {
         me.fillMenuWorkspace();
 
         window.addEventListener("beforeunload", function (event) {
-          /* var snapshot, msg = STRINGS.get("workspaceAreModified") + " " + STRINGS.get("quitWithoutSaving");
+           var snapshot, msg = STRINGS.get("workspaceAreModified") + " " + STRINGS.get("quitWithoutSaving");
             CONTROLLER.fireEvent('beforeunload');
             snapshot = me.getWSSnapshot();
             top.service.SymbolSector.save();
             me.saveInLocalStorage(null, snapshot);
-            return null;*/
+            return null;
         });
 
 
@@ -856,17 +856,20 @@ Ext.define('top.tools.WindowsMng', {
         }
       }
     },
-    getWSSnapshot:function () {
+    getWSSnapshot:function (withConfig) {
         var me = this, ssnapshot = [];
-
+        var currentWS;
         if(	!me.wsScreenLoaded){
             return;
         }
         CONTROLLER.fireEvent('ongetsnapshot');
         var region = Ext.getCmp('centerRegion');
         me.currentScreen.holder=[Ext.getCmp('centerRegion').getWidth(),Ext.getCmp('centerRegion').getHeight() ]
+        currentWS = JSON.parse(this.currentWS);
         for (var j = 0; j < this.screens.length; j++) {
+            var screenName = this.screens[j].name;
             var ws = this.screens[j].wins;
+            var currentScreen = currentWS.find( function(ws){ return ws.name === screenName});
             var wsnapshot = [];
             if (ws) {
                 for (var i = 0; i < ws.length; i++) {
@@ -883,11 +886,21 @@ Ext.define('top.tools.WindowsMng', {
                             if (!w) {
                                 return;//continue;
                             }
-                            w.config.x = useWBox ? wBox.x  : ws[i].x;
-                            w.config.y = useWBox ? wBox.y - 32 : ws[i].y;
-                            w.config.width = wBox.width;
-                            w.config.height = wBox.height;
-                          //  w.config.id = ws[i].id;
+                           var curWin = currentScreen && currentScreen.windows.find(function(win){ return  win.config.type === w.config.type});
+                            if (withConfig || !curWin || !curWin.config) {
+                              w.config.x = useWBox ? wBox.x : ws[i].x;
+                              w.config.y = useWBox ? wBox.y - 32 : ws[i].y;
+                              w.config.width = wBox.width;
+                              w.config.height = wBox.height;
+                            } else {
+                                console.log('apply', curWin.config);
+
+                              var cfg = curWin.config
+                              w.config.x = cfg.x;
+                              w.config.y = cfg.y;
+                              w.config.width = cfg.width;
+                              w.config.height = cfg.height;
+                            }
 
                             wsnapshot.push(w);
                         } else {
@@ -911,7 +924,7 @@ Ext.define('top.tools.WindowsMng', {
 
 
     saveInLocalStorage:function (name, snapshot) {
-        snapshot = snapshot ||this.getWSSnapshot();
+        snapshot = snapshot ||this.getWSSnapshot(true);
         if (snapshot) {
             this.currentWS = snapshot;
             localStorage[ name || this.workspaceName] = snapshot;
