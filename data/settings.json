@@ -3,7 +3,7 @@
     "loginUrl" : "http://127.0.0.1:5033",// "http://top:5033",//http://5.9.55.75:5033"
     "loginMethod" : "POST",
     "clearDB": true,
-    "build" : 44,
+    "build" : 45,
     "portfolioServer" : {
         "wsUri" : "ws://144.76.109.66:2101/",
         "wsUriLogin" : "ws://144.76.109.66:2102/",

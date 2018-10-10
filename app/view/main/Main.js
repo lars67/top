@@ -190,6 +190,20 @@ Ext.define('top.view.main.Main', {
                         }
                     },
                     {
+                      iconCls:'icon-order',
+                      style: {
+                        'background-color':'#b2a2c7',
+                        padding:'3px',
+                        border: '1px',
+                        cursor:'pointer'
+                      },
+                      baseCls:'null',
+                      text:STRINGS.get('addTrade'),
+                      handler:function () {
+                          WINDOWSMNG.recreateOneWindow('top.view.order.orderWin', {isLookup:true, isTrade:true });
+                      }
+                    },
+                    {
                         text:getStr('WS'),
                         hidden:true,
                         handler:function(){

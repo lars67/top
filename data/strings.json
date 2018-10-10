@@ -349,5 +349,6 @@
     "iex": "IEX",
     "iexFrequencyPrice" : "Frequency of prices (sec)",
     "iexFrequencyDownload" : "Frequence of download of instrument list(days)",
+    "addTrade": "Add Trade",
     "end" : "End"
 }

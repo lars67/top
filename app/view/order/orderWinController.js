@@ -6,13 +6,34 @@ Ext.define('top.view.order.orderWinController', {
     'top.model.CountriesModel',
     'Ext.form.FieldContainer'],
 
-  afterRenderHandler: function () {
+  setTitle: function () {
+    var me = this,
+       w = me.view.up('window');
+    if (w) {
+      w.setTitle(STRINGS.get(me.isTrade ? 'trade' : 'order'));
+    }
+  },
+  afterRenderHandler: function (opts) {
     var me = this;
     var view = this.getView(),
        viewModel = this.getViewModel();
+    Ext.apply(view, opts || {});
     me.record = view.record;
     me.isChange = !!view.order;
     me.isTrade = view.isTrade;
+    me.isLookup = view.isLookup;
+    me.isPS = view.isPS;
+    me.setTitle();
+    if (me.isLookup && !me.record) {
+      me.lookupReference('symbolImg').hide();
+      me.lookupReference('symbolName').hide();
+    } else {
+      if (!me.isLookup) {
+        me.lookupReference('lookupSymbol').hide();
+      }
+      me.lookupReference('symbolImg').show();
+    }
+
     if (view.priceColumnName != 'Bid' && view.priceColumnName != 'Ask') {
       view.priceColumnName = 'Bid';
     }
@@ -72,21 +93,27 @@ Ext.define('top.view.order.orderWinController', {
     me.lookupReference('sellBtn').on('click', me.sendOrderSell, me);
     me.lookupReference('fee').hide();
 
+    if (view.record || view.order ) {
+      var imgSrc = 'Images/Logos/' + (view.record ? view.record.Symbol : view.order.Symbol) + '.png';
+      var img = new Image();
+      var isTryLoadImage = false;
+      img.src = imgSrc;
+      img.onload = function () {
+        me.lookupReference('symbolImg').getEl().set({src: imgSrc});
+        me.lookupReference('symbolImg').getEl().setStyle({
+           display:'block',
+           'margin-left':'auto',
+           'margin-right':'auto'});
 
-    var imgSrc = 'Images/Logos/' + (view.record ? view.record.Symbol : view.order.Symbol) + '.png';
-    var img = new Image();
-    var isTryLoadImage = false;
-    img.src = imgSrc;
-    img.onload = function () {
-      me.lookupReference('symbolImg').getEl().set({src: imgSrc});
-      //Ext.getCmp('symbolImg').getEl().fadeIn();
-    };
-    img.onerror = function () {
-      if (isTryLoadImage) return;
-      //	me.lookupReference('symbolImg').getEl().set({src:'resources/images/camerontec140x40.png'});
-      isTryLoadImage = true;
-    };
-
+        //Ext.getCmp('symbolImg').getEl().fadeIn();
+      };
+      img.onerror = function () {
+        if (isTryLoadImage) return;
+        //	me.lookupReference('symbolImg').getEl().set({src:'resources/images/camerontec140x40.png'});
+        isTryLoadImage = true;
+      };
+      fillForm();
+    }
 
     function toLabelValue(obj) {
       var rez = [];
@@ -96,7 +123,6 @@ Ext.define('top.view.order.orderWinController', {
       return rez;
     }
 
-    fillForm();
 
     function toN(v) {
       return v || '';
@@ -114,7 +140,7 @@ Ext.define('top.view.order.orderWinController', {
     }
 
     function fillForm() {
-      if (me.view.isPS) {
+      if (me.isPS) {
         CONTROLLER.getPSService().init(doFill);
         me.lookupReference('fee').show();
       } else {
@@ -178,6 +204,7 @@ Ext.define('top.view.order.orderWinController', {
     }
   },
 
+
   createStore: function (data) {
     // The data store holding the states; shared by each of the ComboBox examples below
     return Ext.create('Ext.data.Store', {
@@ -195,7 +222,7 @@ Ext.define('top.view.order.orderWinController', {
     var me = this,
        viewModel = me.getViewModel(),
        dt = new Date();
-    if (me.view.isPS) {
+    if (me.isPS) {
       var portfolio = me.lookupReference('tifs_combo').selection.data;
       /*var portfolio = CONTROLLER.getPSService().portfolios.find(function(p) {
        return p.portfolio_id == 38;
@@ -205,7 +232,7 @@ Ext.define('top.view.order.orderWinController', {
         CONTROLLER.getPSService().sendCommand('Add_TRADE', {
           PORTFOLIO_ID: portfolio.value,
           TYPE: me.lookupReference('orderType').getValue(),
-          SYMBOL: me.record.Symbol,
+          SYMBOL: me.record.Symbol || me.record.symbol,
           CURRENCY: me.record.Currency || 'USD',// || portfolio.currency,
           SIDE: buyOrSell,
           PRICE: $("#ow_price-inputEl").val(),
@@ -372,5 +399,47 @@ Ext.define('top.view.order.orderWinController', {
 
   changeOrder: function () {
     this.sendOrder();
-  }
+  },
+
+  beforequeryLookupSymbol: function() {
+    if ( this.lookupReference('lookupSymbol')) {
+      this.lookupReference('lookupSymbol').getStore().useGroups = false;
+    }
+  },
+
+  lookupSymbolHandler: function (combo, record, eOpts) {
+    var me = this;
+    if (record.data) {
+      //this.setChart(record.data.symbol, record);
+      console.log('>>>',record.data);
+      var opts;
+      if (!!record.data.security) {
+           opts = {
+             Symbol: me.record.data.symbol,
+             record: me.record.data,
+             priceColumnName: me.contextRecordColumnName
+           }
+      } else {
+        if (SETTINGS.portfolioServer) {
+          record.data.Symbol = record.data.symbol;
+          //try to use PS
+            opts =  {
+               isTrade: true,
+               isPS:true,
+               Symbol: record.data.symbol,
+               record: record.data,
+              }
+        } else {
+          Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
+        }
+
+      }
+      if (opts) {
+        me.afterRenderHandler(opts)
+      }
+      combo.reset();
+
+    }
+  },
+
 })
