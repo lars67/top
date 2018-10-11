@@ -603,7 +603,9 @@
   animation-name: market-grid-cell-down;
   animation-duration: 1.0s;
 }
-
+.market-grid-cell-down-color {
+  background-color: #FAA!important;
+}
 /* Chrome, Safari, Opera */
 @-webkit-keyframes market-grid-cell-down {
   30% {background-color: #Fbb;}
@@ -628,6 +630,9 @@
   -webkit-animation-duration: 0.5s; /* Chrome, Safari, Opera */
   animation-name: market-grid-cell-up;
   animation-duration: 1.0s;
+}
+.market-grid-cell-up-color {
+  background-color: #AFA!important;
 }
 
 /* Chrome, Safari, Opera */

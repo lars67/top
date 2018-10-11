@@ -173,7 +173,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             ]
 
         });
-        if ( me.lookupReference('lookupSymbol')) {
+       if ( me.lookupReference('lookupSymbol')) {
             me.lookupReference('lookupSymbol').getStore().useGroups = true;
 
 
@@ -185,11 +185,16 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 me.lookupReference('lookupSymbol').focus();
                 if (me.view && me.view.up('window')){
                     me.view.up('window').on('activate', me.onWindowActivate, me);
+
                 }
             }, 1000);
         }
 
 },
+
+   marketGridBlinking: function(blinkType) {
+        this.blinkType = blinkType;
+   },
 
     cellContextMenuHandler : function(view, record, item, index, e) {
         var me = this;
@@ -410,15 +415,29 @@ Ext.define('top.view.marketgrid.MarketGridController', {
 
     },
     //http://search.cpan.org/~edd/Finance-YahooQuote/YahooQuote.pm
+    getBlinkClass: function(dir, ani) {
+       var b;
+        switch (SETTINGS.marketgrid.blinking) {
+          case '0':
+            b = '';
+            break;
+          case '1':
+            b = Ext.String.format('market-grid-cell-{0}-color', dir);
+            break;
+          case '2' :
+            b = ani ? Ext.String.format('market-grid-cell-{0}', dir) : '';
+        }
+       return Ext.String.format('market-grid-cell-arrow-{0} {1}', dir, b);
+    },
 
     getArrowCss:function(delta, ani) {
 
         if (delta == 0)
             return 'market-grid-cell-blank';
         else if (delta < 0) {
-            return 'market-grid-cell-arrow-down' + (ani ? ' market-grid-cell-down' : '');
+            return this.getBlinkClass('down', ani);
         } else {
-            return 'market-grid-cell-arrow-up' + (ani ? ' market-grid-cell-up' : '');
+          return this.getBlinkClass('up', ani);
         }
     },
 
@@ -760,10 +779,11 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                                         rec.data[deltaName] = newDelta;
                                         if (rowNode && ind >= 0) {
                                             td = rowNode.childNodes[0].childNodes[0].childNodes[ind];
-                                            Ext.fly(td).removeCls(['market-grid-cell-arrow-down', 'market-grid-cell-down',
-                                                'market-grid-cell-arrow-up', 'market-grid-cell-up']);
+                                            Ext.fly(td).removeCls(['market-grid-cell-arrow-down', 'market-grid-cell-down', 'market-grid-cell-down-color',
+                                                'market-grid-cell-arrow-up', 'market-grid-cell-up', 'market-grid-cell-up-color']);
                                             td.offsetWidth = td.offsetWidth;//// -> triggering reflow /* The actual magic */https://css-tricks.com/restart-css-animation/
-                                            Ext.fly(td).addCls(me.getArrowCss(newDelta, true));
+                                          var cls = me.getArrowCss(newDelta, true);
+                                            Ext.fly(td).addCls(cls);
                                         }
                                     }
                             } else {
@@ -983,6 +1003,8 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             this.ds.stop();
         }
         this.view.up('window').un('activate', this.onWindowActivate);
+        WINDOWSMNG.un('marketGridBlinkingChanged', this.marketGridBlinking);
+
 
     },
 

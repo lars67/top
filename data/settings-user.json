@@ -4,7 +4,8 @@
   "defaultVolume": 100
  },
  "marketgrid":{
-  "questionOnGroupSwitch" : true
+  "questionOnGroupSwitch" : true,
+  "blinking": 2
  },
  "news" : {
  },

@@ -350,5 +350,9 @@
     "iexFrequencyPrice" : "Frequency of prices (sec)",
     "iexFrequencyDownload" : "Frequence of download of instrument list(days)",
     "addTrade": "Add Trade",
+    "blinking": "Blinking",
+    "blink": "Blink",
+    "noBlink": "No Blink",
+    "gradientBlink": "Gradient Blink",
     "end" : "End"
 }
