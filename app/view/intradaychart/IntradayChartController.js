@@ -308,8 +308,9 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                     duration: 1000
                 },
                 dataGrouping: {enabled: false},
-                id: 'chartTop'
-            }
+                id: 'chartTop',
+                threshold: null
+          }
         ];
 
 
@@ -365,9 +366,9 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
 
                     }
                 },
-                spacingBottom: 0
+                spacingBottom: 0,
+               threshold: null
             },
-
 
             legend: {
                 enabled: true,
@@ -395,7 +396,14 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
             series: chartSeries,
             yAxis: chartYAxis,
             plotOptions: {
-                column: {
+                series: {
+                  threshold: null
+                },
+                area: {
+                  threshold: null
+                },
+
+              column: {
                     zIndex: 2
                 },
                 flags: {
@@ -750,7 +758,8 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         var chart = this.chart;
         this.view.chartType = item.config.data.toLowerCase();
         var newChartOpt = {
-            type: this.view.chartType
+            type: this.view.chartType,
+            threshold: null,
         }, chartTop = this.chart ? this.chart.get('chartTop') : '';
         if (chartTop) {
             //if (getTypeGroup(this.lastChartType) != getTypeGroup(this.chartType)) {
