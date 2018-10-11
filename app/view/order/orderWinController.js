@@ -27,6 +27,7 @@ Ext.define('top.view.order.orderWinController', {
     if (me.isLookup && !me.record) {
       me.lookupReference('symbolImg').hide();
       me.lookupReference('symbolName').hide();
+      me.lookupReference('lookupSymbol').focus();
     } else {
       if (!me.isLookup) {
         me.lookupReference('lookupSymbol').hide();
@@ -96,22 +97,12 @@ Ext.define('top.view.order.orderWinController', {
     if (view.record || view.order ) {
       var imgSrc = 'Images/Logos/' + (view.record ? view.record.Symbol : view.order.Symbol) + '.png';
       var img = new Image();
-      var isTryLoadImage = false;
       img.src = imgSrc;
       img.onload = function () {
         me.lookupReference('symbolImg').getEl().set({src: imgSrc});
-        me.lookupReference('symbolImg').getEl().setStyle({
-           display:'block',
-           'margin-left':'auto',
-           'margin-right':'auto'});
+        me.lookupReference('symbolImg').show();
+      };
 
-        //Ext.getCmp('symbolImg').getEl().fadeIn();
-      };
-      img.onerror = function () {
-        if (isTryLoadImage) return;
-        //	me.lookupReference('symbolImg').getEl().set({src:'resources/images/camerontec140x40.png'});
-        isTryLoadImage = true;
-      };
       fillForm();
     }
 
@@ -404,14 +395,14 @@ Ext.define('top.view.order.orderWinController', {
   beforequeryLookupSymbol: function() {
     if ( this.lookupReference('lookupSymbol')) {
       this.lookupReference('lookupSymbol').getStore().useGroups = false;
+      this.lookupReference('symbolImg').hide();
+      this.lookupReference('symbolImg').getEl().set({src: ''});
     }
   },
 
   lookupSymbolHandler: function (combo, record, eOpts) {
     var me = this;
     if (record.data) {
-      //this.setChart(record.data.symbol, record);
-      console.log('>>>',record.data);
       var opts;
       if (!!record.data.security) {
            opts = {
@@ -437,8 +428,6 @@ Ext.define('top.view.order.orderWinController', {
       if (opts) {
         me.afterRenderHandler(opts)
       }
-      combo.reset();
-
     }
   },
 

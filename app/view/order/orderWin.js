@@ -13,8 +13,12 @@ Ext.define("top.view.order.orderWin",{
 	listeners: {
     afterRender: 'afterRenderHandler'
 	},
-	padding:5,
-	"viewModel": {
+	padding:0,
+	buttonAlign:'center',
+  bodyPadding:5,
+  cls:'orderWin',
+
+	viewModel: {
 		"type": "order-orderwin"
 	},
 
@@ -22,6 +26,9 @@ Ext.define("top.view.order.orderWin",{
 		{
     	xtype:'container',
 			margin:'10 0 5 0',
+			style: {
+    		'text-align':'center'
+			},
     	items:[
 				{
 					xtype:'image',
@@ -30,11 +37,9 @@ Ext.define("top.view.order.orderWin",{
 					height:40,
 					border:0,
 					style:{
-						display:'block',
-						'margin-left':'auto',
-						'margin-right':'auto'
+						display:'none',
 					},
-					src:'resources/images/white140x40.png'
+					src:''
 				}
 			]
 		},
@@ -68,7 +73,7 @@ Ext.define("top.view.order.orderWin",{
       minChars  : 2,
       triggerAction : 'query',
       hideTrigger   : true,
-      displayField  : 'name',
+      displayField  : 'symbol',
       queryParam:'q',
       valueField  : 'name',
       width:200,
@@ -343,11 +348,8 @@ Ext.define("top.view.order.orderWin",{
 		{
 			cls: 'buyBtn',
 			reference:'buyBtn',
-			overCls: 'buyBtnOverStyle',
-			pressedCls: 'buyBtnPressedStyle',
-			margin:'0 0 10 0',
+			margin: 5,
 			scope: this.controller,
-			//handler:'sendOrderBuy',
 			bind:{
 				text: '{labelBuy}'
 			}
@@ -356,15 +358,11 @@ Ext.define("top.view.order.orderWin",{
 		{
 			cls: 'sellBtn',
 			reference:'sellBtn',
-			overCls: 'sellBtnOverStyle',
-			pressedCls: 'sellBtnPressedStyle',
-			margin:'0 50 10 0',
-			bind:{
+			margin: 5,
+      scope: this.controller,
+      bind:{
 				text: '{labelSell}'
 			},
-			scope: this.controller,
-		//	handler:'sendOrderSell'
-
 		},
 		{
 			bind:{
@@ -389,7 +387,6 @@ Ext.define("top.view.order.orderWin",{
 					title: STRINGS.get('order'),
 					iconCls: 'icon-order',
 					animCollapse: false,
-					//bodyStyle:'background-color:#fffccc',
 					border: false,
 					needSnapshot: false,
 					showLoading: false,

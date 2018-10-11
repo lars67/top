@@ -278,38 +278,61 @@
   color: rgb(255, 0, 0);
 }
 .buyColor{
-  color: rgb(0, 255, 0);
+  color: rgb(0, 200, 0);
 }
 
 .sellBtn{
-  background-color: rgba(255, 0, 0, 0.2);
-  background-image: none;
+  background-color: rgba(255, 0, 0, 0.5)!important;
+  background-image: none!important;;
+  border-color: #B00!important;
 }
 
 .x-btn-focus.sellBtn, .x-btn-over.sellBtn, .sellBtn-over {
-  background-color: rgba(255, 0, 0, 0.5);
-  background-image: none;
+  background-color: rgba(255, 0, 0, 0.7)!important;
+  background-image: none!important;
+  border-color: #B00!important;
 }
 
 .x-btn-pressed.sellBtn{
-  background-color: rgba(255, 0, 0, 0.7);
-  background-image: none;
+  background-color: rgba(255, 0, 0, 0.9)!important;
+  background-image: none!important;
+  border-color: #B00!important;
 }
 
 
 .buyBtn{
-  background-color: rgba(0,255,  0, 0.2);
-  background-image: none;
+  background-color: rgba(0,150,  0, 0.5)!important;
+  background-image: none!important;
+  border-color: #0a0!important;
 }
 
 .x-btn-focus.buyBtn, .x-btn-over.buyBtn{
-  background-color: rgba(0,255,  0, 0.5);
-  background-image: none;
+  background-color: rgba(0,150,  0, 0.7)!important;
+  background-image: none!important;;
+  border-color: #080!important;
 }
 
 .x-btn-pressed.buyBtn{
-  background-color: rgba(0,255,  0, 0.7);
-  background-image: none;
+  background-color: rgba(0,150,  0, 0.9)!important;
+  background-image: none!important;;
+  border-color: #080!important;
+}
+
+.tradeBtn{
+  background-color: #D8C7ED!important;
+  background-image: none!important;
+  border-color: #b2a2c7!important;
+}
+.tradeBtn.x-btn-default-toolbar-small {
+  background-image: none!important;
+}
+
+.x-btn-focus.tradeBtn, .x-btn-over.tradeBtn{
+  background-color: #b2a2c7!important;
+}
+
+.x-btn-pressed.tradeBtn{
+  background-color: #b2a2c7!important;
 }
 
 
@@ -705,3 +728,14 @@ $tt-background-color2 : #888;
 }
 
 @include ttItem($tt-color, $tt-color2, $tt-background-color, $tt-background-color2);
+
+
+.orderWin {
+  .x-toolbar {
+    background-color: #aaa;
+    border-top: 1px solid #888;
+  }
+  .x-panel-body {
+    background-color: #ddd;
+  }
+}
