@@ -597,14 +597,30 @@
   padding-right: 10px;
 }
 
+.market-grid-cell-down-color {
+  -webkit-animation-name: market-grid-cell-down-color; /* Chrome, Safari, Opera */
+  -webkit-animation-duration: 0.5s; /* Chrome, Safari, Opera */
+  animation-name: market-grid-cell-down-color;
+  animation-duration: 0.5s;
+}
+
+@-webkit-keyframes market-grid-cell-down-color {
+  0% {background-color: #Faa;}
+  99% {background-color: #Faa;}
+  100% {background-color: #FFF }
+}
+
+@keyframes market-grid-cell-down-color {
+  0% {background-color: #Faa;}
+  99% {background-color: #Faa;}
+  100% {background-color: #FFF }
+}
+
 .market-grid-cell-down {
   -webkit-animation-name: market-grid-cell-down; /* Chrome, Safari, Opera */
   -webkit-animation-duration: 0.5s; /* Chrome, Safari, Opera */
   animation-name: market-grid-cell-down;
-  animation-duration: 1.0s;
-}
-.market-grid-cell-down-color {
-  background-color: #FAA!important;
+  animation-duration: 0.5s;
 }
 /* Chrome, Safari, Opera */
 @-webkit-keyframes market-grid-cell-down {
@@ -625,14 +641,31 @@
   padding-right: 10px;
 }
 
+.market-grid-cell-up-color {
+  -webkit-animation-name: market-grid-cell-up-color; /* Chrome, Safari, Opera */
+  -webkit-animation-duration: 0.5s; /* Chrome, Safari, Opera */
+  animation-name: market-grid-cell-up-color;
+  animation-duration: 1.0s;
+}
+@-webkit-keyframes market-grid-cell-up-color {
+  0% {background-color: #AFA;}
+  99% {background-color: #AFA;}
+  100% {background-color: #FFF }
+}
+
+/* Standard syntax */
+@keyframes market-grid-cell-up-color {
+  0% {background-color: #AFA;}
+  99% {background-color: #AFA;}
+  100% {background-color: #FFF }
+}
+
+
 .market-grid-cell-up {
   -webkit-animation-name: market-grid-cell-up; /* Chrome, Safari, Opera */
   -webkit-animation-duration: 0.5s; /* Chrome, Safari, Opera */
   animation-name: market-grid-cell-up;
-  animation-duration: 1.0s;
-}
-.market-grid-cell-up-color {
-  background-color: #AFA!important;
+  animation-duration: 0.5s;
 }
 
 /* Chrome, Safari, Opera */
