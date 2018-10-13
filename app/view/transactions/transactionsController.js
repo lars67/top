@@ -1,3 +1,4 @@
+var TRADES = 'Trades';
 Ext.define('top.view.transactions.transactionsController', {
   extend: 'Ext.app.ViewController',
   alias: 'controller.transactions',
@@ -5,6 +6,7 @@ Ext.define('top.view.transactions.transactionsController', {
   mixins: {
     tabhelper : 'top.mixins.TabHelper'
   },
+  requires: ['top.service.PSObserver'],
   tabsName: 'transtabs',
   renameTabToSymbol: false,
   mapOrderFields : {
@@ -32,6 +34,19 @@ Ext.define('top.view.transactions.transactionsController', {
     30: "Market",
     60: "TransactTime"
   },
+  mapPSTradeFields : {
+    underlying: "Symbol",
+    trade_id: "NO",
+    state: "State",
+    side: "Side",
+    type: "Type",
+    volume: "Qty",
+    price: "Price",
+    user: "Client",
+    30: "Market",
+    trade_time: "TransactTime"
+  },
+
   fields: [
     {name: "Symbol", dataIndex: "Symbol", def: true},
     {name: "NO", dataIndex: "NO", def:true},
@@ -46,7 +61,35 @@ Ext.define('top.view.transactions.transactionsController', {
     {name: "Market", dataIndex: "Market"}
   ],
 
+  tradePSType:{
+    '1': 'Regular Trade',
+    '2': 'Block Trade',
+    '3': 'EFP Trade',
+    '4': 'Transfer Trade',
+    '5': 'Late Trade',
+    '6': 'T Trade',
+    '7': 'WAP Trade',
+    '8': 'Bunched Trade',
+    '9': 'Late bunched Trade',
+   '10': 'Prior Reference Price',
+   '11': 'OTC Trade',
+   '20': 'Dividend',
+   '21': 'Cashe flow',
+   '22': 'Portfolio correction',
+   '23': 'Underlying correction',
+   '24': 'Contract correction',
+   '25': 'Stock loan',
+   '26': 'Close trade'},
 
+  tradePSState: {
+    '1':  'Active trade',
+   '2':  'Deleted trade',
+    '4':  'Closed trade'
+  },
+  tradePSSide: {
+   'S':'SELL',
+    'B':'BUY'
+  },
 
   init: function () {
     var me = this,
@@ -54,6 +97,9 @@ Ext.define('top.view.transactions.transactionsController', {
     SETTINGS.prepareCSS();
     me.mixins.tabhelper.init(me);
     me.ordersData = CONTROLLER.fix.orders;
+    me.psTrades = Ext.create('top.service.PSObserver');
+    me.psTrades.add(TRADES, {}, me.onPSTrades.bind(me), 10000);
+
     me.contextMenu = Ext.create('Ext.menu.Menu', {
       items: [
         Ext.create('Ext.Action', {
@@ -178,21 +224,29 @@ Ext.define('top.view.transactions.transactionsController', {
       }
       if (me.fields[j].lookup){
         col.renderer = function (value, metaData, record, row, col, store, gridView) {
-          var isTrade = record.data.hasOwnProperty(828),
-              val = _.find(values[(isTrade ? 'T_' : '' )+ metaData.column.dataIndex].value, function(v){ return v._enum == value})
-          return val ? val._description : value;
+          var isTradeFix = record.data.hasOwnProperty(828),
+              isTradePS = record.data.trade_id,
+              ps =  me['tradePS'+metaData.column.dataIndex],
+              list = isTradePS ?  Object.keys(ps) :
+                     values[(isTradeFix ? 'T_' : '' )+ metaData.column.dataIndex].value;
+              val = _.find(list, function(v){ return isTradePS ? v === value : v._enum == value})
+          return val ? (isTradePS ? ps[val] :  val._description) : value;
         }
       }
       if (me.fields[j].dataIndex == 'TransactTime'){
         col.renderer = function(val, meta, rec) {
           var y, m, d, time;
-          val.split('.');
+          val = val.split('.');
           val = typeof val === 'string' ? val : val[0];
-          y = val.substr(0, 4);
-          m = val.substr(4, 2);
-          d = val.substr(6, 2);
-          time = val.substr(val[8] == '-' ? 9 : 8);
-          return Ext.String.format('{0}-{1}-{2} {3}', y, m, d, time);
+          if(rec.data.trade_id) {
+            return val.replace('T',' ');
+          } else {
+            y = val.substr(0, 4);
+            m = val.substr(4, 2);
+            d = val.substr(6, 2);
+            time = val.substr(val[8] == '-' ? 9 : 8);
+            return Ext.String.format('{0}-{1}-{2} {3}', y, m, d, time);
+          }
         }
       } else if (me.fields[j].dataIndex == 'Filled'){
         col.width = 110;
@@ -238,14 +292,14 @@ Ext.define('top.view.transactions.transactionsController', {
       this.currentBtnTab = button;
       this.setTab(button.getText());
     } else {
-      this.storeTab()
+     // this.storeTab()
     }
 
   },
 
   prepareTabs: function(){
     var me = this, rtabs = [],
-        tabs = ['Orders', 'Trades', 'All'];
+        tabs = ['Orders', 'Trades'];
     Ext.each(tabs, function(t, i){
       var o = me.getTabItemObject({text: t});
       if(i==0) {
@@ -253,6 +307,7 @@ Ext.define('top.view.transactions.transactionsController', {
       }
       rtabs.push(o);
     });
+    rtabs.push();
     return  rtabs;
   },
 
@@ -282,12 +337,13 @@ Ext.define('top.view.transactions.transactionsController', {
 
   },
 
-  onOrderTradeData : function(data){//TODO move to correct place
+  onFixOrderTradeData : function(data){//TODO move to correct place
     var me = this;
     me.view.setLoading(false);
-    console.log('onOrderTradeData %j', data)
+    console.log('onFixOrderTradeData %j', data)
     if (data.clear){
-      me.view.store.loadData([]);
+      var allFixs = me.view.store.data.filter(function (d){return ! d.trade_id})
+      me.view.store.remove(allFixs);
     } else {
       if (me.canUse(data.msg)) {
         if(data.added) {
@@ -309,38 +365,75 @@ Ext.define('top.view.transactions.transactionsController', {
     }
   },
 
+  onPSTrades : function(data){
+    var me = this;
+    if(me.isOrdersTab) return;
+    console.log('onPSTrades %j', data)
+    var dataMaps = data.map(function(row) {
+      var rec = {};
+      for (fld in me.mapPSTradeFields){
+        var trgFld = me.mapPSTradeFields[fld];
+        var val = row[fld];
+        if (Array.isArray(trgFld)) {
+          val = me[trgFld[1]][val];
+          trgFld = trgFld[0]
+        }
+        rec[trgFld] = val;
+      }
+      rec.trade_id = row.trade_id;
+      return rec;
+    })
+    console.log('onPSTrades dataMaps %j', dataMaps)
+    dataMaps.forEach(function(rec) {
+      trg = me.view.store.findRecord ('trade_id', rec.trade_id);
+      if(trg){
+        console.log('finded record')
+        trg.set(rec);
+        trg.commit();
+        me.view.getView().refreshNode(trg);
+      } else {
+        console.log('add record')
+        me.view.store.add(rec);
+      }
+    })
+  },
   setTab:function(tab) {
     var me = this;
-    //tab - can be number - index in the me.tabs or
-    /* if (typeof tab == 'string') {
-     tab = _.findIndex(me.tabs, {name: tab});
-     }
-     me.storeTab();*/
-    var addOrders = tab == 'All' || tab == 0 || tab == 'Orders',
-        addTrades = tab == 'All' || tab == 1 || tab == 'Trades';
-    me.ordersData.getOrderTrades(addOrders, addTrades).then (
-        function(orders){
-          orders.map(function(o){
-            me.mapFields(o);
-          })
-          if (me.lastTab != tab ) {
-            me.lastTab = tab;
-            me.view.store.loadData(orders);
-          } else {
-            orders.forEach(function(o){
-              me.onOrderTradeData({msg:o});
-            })
-          }
-          me.view.setLoading(false);
-        }
-    );
+    if(tab === '?') {
+
+    } else {
+      me.isOrdersTab = tab == 0 || tab == 'Orders';
+      me.fillTab();
+    }
+  },
+
+  fillTab:function() {
+    var me = this;
+    me.view.store.loadData([]);
+    me.ordersData.getOrderTrades(me.isOrdersTab, !me.isOrdersTab).then (
+       function(orders){
+         orders.map(function(o){
+           me.mapFields(o);
+         })
+         me.addFixData(orders);
+    })
     if (!me.subscribedOnOrderData) {
-      me.ordersData.on('order', me.onOrderTradeData, me);
+      me.ordersData.on('order', me.onFixOrderTradeData, me);
       me.subscribedOnOrderData = true;
     }
+    if (me.isOrdersTab) {
+      me.psTrades.pause(TRADES);
+    } else {
+      me.psTrades.resume(TRADES);
+    }
 
-
-
+  },
+  addFixData:function(orders) {
+    var me = this;
+    me.view.setLoading(false);
+    orders.forEach(function(o){
+      me.onFixOrderTradeData({msg:o});
+    })
   },
 
   storeTab: function(){
@@ -371,13 +464,15 @@ Ext.define('top.view.transactions.transactionsController', {
   onCloseFunc: function () {
     var me = this, view = me.getView();
     me.isStopped = true;
+    me.psTrades.remove('Trades');
+
     if (me.subscribedOnOrderData){
       me.ordersData.un('order', me.onOrderData, me);
     }
   },
 
 
-
+/*
   requestData: function (record) {
     var me = this;
     me.record = record;
@@ -434,6 +529,6 @@ Ext.define('top.view.transactions.transactionsController', {
         me.requestData(me.masterRecord);
       }
     }
-  },
+  },*/
 
 })

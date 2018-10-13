@@ -19,6 +19,8 @@ Ext.define('top.view.transactions.transactions', {
   },
 
   initComponent: function() {
+    var mapPSStateToFix= {'1':'0','4':'2'};
+    var mapPSSideToFix = {'S':'2', 'B': '1'};
     var me = this;
     me.mixins.basewindow.setWinConfig({
       title: STRINGS.get('transactions'),
@@ -37,10 +39,13 @@ Ext.define('top.view.transactions.transactions', {
     Ext.apply(this, {
       viewConfig: {
         getRowClass:function (record, index, rowParams) {
-          var isTrade = record.data.hasOwnProperty(828),
+          var isTradeFix = record.data.hasOwnProperty(828),
+              isTradePS = record.data.trade_id,
+              isTrade = isTradeFix || isTradePS
               s = isTrade ? 'tr_' : 'or_',
-              state = record.data.State;
-          return Ext.String.format('{0}{1}{2}', s, state, record.data.Side ? '_' + record.data.Side : '');
+              state = isTradePS ? mapPSStateToFix[record.data.State] || record.data.State : record.data.State,
+              side =  isTradePS ? mapPSSideToFix[record.data.Side] : record.data.Side
+          return Ext.String.format('{0}{1}{2}', s, state, side ? '_'+side : '');
         },
         listeners: {
           rowdblclick : {scope: me.controller, fn: me.controller.rowDblClick},
