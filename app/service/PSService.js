@@ -313,8 +313,8 @@ Ext.define('top.service.PSService', {
             sendState('CONNECTED');
         };
         websocket.onclose = function (evt) {
-            toLog("$ DISCONNECTED");
-            if (me.closeCallback) {
+          toLog("$ DISCONNECTED");
+          if (me.closeCallback) {
                 me.closeCallback(evt);
             }
             sendState('DISCONNECTED');

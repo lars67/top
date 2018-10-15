@@ -1,4 +1,5 @@
 var TRADES = 'Trades';
+
 Ext.define('top.view.transactions.transactionsController', {
   extend: 'Ext.app.ViewController',
   alias: 'controller.transactions',
@@ -98,8 +99,8 @@ Ext.define('top.view.transactions.transactionsController', {
     me.mixins.tabhelper.init(me);
     me.ordersData = CONTROLLER.fix.orders;
     me.psTrades = Ext.create('top.service.PSObserver');
-    me.psTrades.add(TRADES, {}, me.onPSTrades.bind(me), 10000);
-
+    me.psTrades.add(TRADES, me.getSettings(), me.onPSTrades.bind(me), 10000);
+    WINDOWSMNG.on('transactionSettingsChanged', me.transactionSettingsChangedHolder, me);
     me.contextMenu = Ext.create('Ext.menu.Menu', {
       items: [
         Ext.create('Ext.Action', {
@@ -163,6 +164,31 @@ Ext.define('top.view.transactions.transactionsController', {
     })
   },
 
+  getSettings: function() {
+      var isToday = SETTINGS.transaction.isToday,
+         from = SETTINGS.transaction.from,
+         till = SETTINGS.transaction.till,
+         d = new Date(),
+         params = {},
+         from, till;
+
+      if(isToday) {
+        from = Ext.Date.format(d, 'Y-m-d');
+        params.from = from;
+      } else if (from) {
+        params.from = Ext.Date.format(from, 'Y-m-d');
+      }
+      if (till) {
+        params.till = Ext.Date.format(till, 'Y-m-d');
+      }
+      console.log('PARAMS=', params);
+      return params;
+  },
+
+  transactionSettingsChangedHolder: function(transactionCommonSettings){
+    console.log('transactionCommonSettings>>>>>>', transactionCommonSettings);
+    this.psTrades.update(TRADES, this.getSettings());
+  },
 
   rowDblClick:function(view, record , tr , rowIndex , e , eOpts ){
     WINDOWSMNG.createWindow('top.view.order.orderWin',
@@ -342,7 +368,7 @@ Ext.define('top.view.transactions.transactionsController', {
     me.view.setLoading(false);
     console.log('onFixOrderTradeData %j', data)
     if (data.clear){
-      var allFixs = me.view.store.data.filter(function (d){return ! d.trade_id})
+      var allFixs = me.view.store.getData().items.filter(function (d){return ! d.data.trade_id})
       me.view.store.remove(allFixs);
     } else {
       if (me.canUse(data.msg)) {
@@ -369,6 +395,12 @@ Ext.define('top.view.transactions.transactionsController', {
     var me = this;
     if(me.isOrdersTab) return;
     console.log('onPSTrades %j', data)
+
+    if (!Array.isArray(data) || (Array.isArray(data) && data.length === 0)) {
+      var allPS = me.view.store.getData().items.filter(function (d){return  d.data.trade_id})
+      me.view.store.remove(allPS);
+      return;
+    }
     var dataMaps = data.map(function(row) {
       var rec = {};
       for (fld in me.mapPSTradeFields){
@@ -424,7 +456,7 @@ Ext.define('top.view.transactions.transactionsController', {
     if (me.isOrdersTab) {
       me.psTrades.pause(TRADES);
     } else {
-      me.psTrades.resume(TRADES);
+      me.psTrades.update(TRADES, me.getSettings());
     }
 
   },
@@ -465,7 +497,7 @@ Ext.define('top.view.transactions.transactionsController', {
     var me = this, view = me.getView();
     me.isStopped = true;
     me.psTrades.remove('Trades');
-
+    WINDOWSMNG.un('transactionSettingsChanged', me.transactionSettingsChangedHolder, me);
     if (me.subscribedOnOrderData){
       me.ordersData.un('order', me.onOrderData, me);
     }

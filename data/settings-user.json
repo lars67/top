@@ -10,7 +10,9 @@
  "news" : {
  },
  "transaction": {
-
+   "isToday" : true,
+   "from": "",
+   "till": ""
  },
  "historyChart" : {
   "needShowVolume": true,

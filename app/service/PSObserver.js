@@ -7,6 +7,9 @@ Ext.define('top.service.PSObserver', {
     });
   },
 
+  isParamsChanged: function(obj1, obj2) {
+      return JSON.stringify(obj1) !== JSON.stringify(obj2);
+  },
   request: function (observer) {
     var me = this;
     CONTROLLER.getPSService().sendCommand(observer.command, observer.params, {
@@ -24,6 +27,9 @@ Ext.define('top.service.PSObserver', {
     var observer = this.observers[command];
     if (observer) {
       observer.timer && clearTimeout(observer.timer);
+      if(this.isParamsChanged(observer.params, params)) {
+        observer.callback([]);
+      }
       Ext.apply(observer, {params: params});
       this.request(this.observers[command]);
     } else {
@@ -39,7 +45,7 @@ Ext.define('top.service.PSObserver', {
   resume: function(command){
     var observer = this.observers[command];
     if (observer) {
-      observer.timer && clearTimeout(observer.timer);
+     observer.timer && clearTimeout(observer.timer);
       this.request(this.observers[command]);
     }
   },
