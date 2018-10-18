@@ -79,11 +79,7 @@ Ext.define('top.view.transactions.transactions', {
           {
             xtype: 'tbfill'
           },
-          {
-            xtype: 'datefield',
-            reference: 'dateFrom',
-            fieldLabel: 'From:'
-          },
+
         ]
 
       }

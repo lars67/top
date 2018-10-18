@@ -325,7 +325,7 @@ Ext.define('top.view.transactions.transactionsController', {
 
   prepareTabs: function(){
     var me = this, rtabs = [],
-        tabs = ['Orders', 'Trades'];
+        tabs = ['Orders', 'Trades', '?'];
     Ext.each(tabs, function(t, i){
       var o = me.getTabItemObject({text: t});
       if(i==0) {

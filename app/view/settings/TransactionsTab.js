@@ -69,6 +69,7 @@ Ext.define('top.view.settings.TransactionsTab', {
 
   initComponent:function () {
     var me = this;
+    me.tab = 'Orders';
     me.dbparamName = "transactions-" + user_login;
     me.items = [
       {
@@ -120,18 +121,27 @@ Ext.define('top.view.settings.TransactionsTab', {
   },
 
   saveOrderSettings: function(){
-    var me = this, source = me.up('grid').getSource();
-    SETTINGS.fix.orders.forEach(function(p){
-      var nm = p.name || p.label;
-      p.color = source[nm+'_color'];
-      p.bkg = source[nm+'_bkg'];
-      p.bold = source[nm+'_bold'];
+    var me = this,
+       source = me.up('grid').getSource(),
+       holder = me.up('grid').up('panel').up('panel'),
+       tabs = holder.down('toolbar').getComponent('tabs'),
+       pressed = tabs.down('[pressed=true]'),
+       nm = holder.getAction(pressed.text);
+    if (nm === 'orders' || nm === 'trades') {
+      SETTINGS.fix[nm].forEach(function(p){
+        var nm = p.name || p.label;
+        p.color = source[nm+'_color'];
+        p.bkg = source[nm+'_bkg'];
+        p.bold = source[nm+'_bold'];
 
-    });
-    SETTINGS.prepareCSS({fix:true});
-    SETTINGS.transaction.isToday = source.isToday;
-    SETTINGS.transaction.from = source.from;
-    SETTINGS.transaction.till = source.till;
+      });
+      SETTINGS.prepareCSS({fix:true});
+    } else {
+      SETTINGS.transaction.isToday = source.isToday;
+      SETTINGS.transaction.from = source.from;
+      SETTINGS.transaction.till = source.till;
+    }
+
     WINDOWSMNG.fireEvent('transactionSettingsChanged', SETTINGS.transaction);
     top.service.Settings.changed = true;
 
@@ -163,9 +173,9 @@ Ext.define('top.view.settings.TransactionsTab', {
       source.setSource(holder.getSource(SETTINGS.fix[nm]));
       SETTINGS.prepareCSS({fix:true});
     } else {
-      SETTINGS.transaction.isToday = SETTINGS.transaction.isToday;
-      SETTINGS.transaction.from = SETTINGS.transaction.transaction.from;
-      SETTINGS.transaction.till = SETTINGS.transaction.transaction.till;
+      SETTINGS.transaction.isToday = SETTINGS.userSettings.transaction.isToday;
+      SETTINGS.transaction.from = SETTINGS.userSettings.transaction.from;
+      SETTINGS.transaction.till = SETTINGS.userSettings.transaction.till;
     }
     top.service.Settings.changed = true;
   },
@@ -173,6 +183,7 @@ Ext.define('top.view.settings.TransactionsTab', {
   toggleTab: function(segbtn, btn, pressed) {
    var me = this, source = me.up('grid'), holder = source.up('panel').up('panel');
    if (pressed) {
+     me.tab = btn.text;
      if (btn.text === 'Orders') {
        source.setSource(holder.getSource(SETTINGS.fix.orders));
      } else if (btn.text === 'Trades') {
