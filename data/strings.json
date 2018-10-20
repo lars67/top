@@ -354,5 +354,8 @@
     "blink": "Blink",
     "noBlink": "No Blink",
     "gradientBlink": "Gradient Blink",
+    "isToday": "Today only",
+    "dateFrom": "Date From",
+    "dateTill": "Date Till",
     "end" : "End"
 }

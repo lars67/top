@@ -38,9 +38,9 @@ Ext.define('top.view.settings.TransactionsTab', {
   },
   getTransactionSource: function() {
     var source = {};
-    source.isToday = SETTINGS.transaction.isToday
-    source.from = SETTINGS.transaction.from
-    source.till = SETTINGS.transaction.till
+    source.isToday = SETTINGS.transaction.isToday;
+    source.from = SETTINGS.transaction.from;
+    source.till = SETTINGS.transaction.till;
     return source;
   },
 
@@ -61,9 +61,27 @@ Ext.define('top.view.settings.TransactionsTab', {
       sourceConfig[nm+'_bkg'] =  me.getObj({displayName: appendLen(p.label.length, ' Background'), editor: { xtype: 'colorfield', selectOnFocus: true }})
       sourceConfig[nm+'_bold'] =  {displayName: appendLen(p.label.length, ' Bold'), type:'boolean'}
     });
-    sourceConfig.isToday = {displayName: 'Today', type:'boolean'}
-    sourceConfig.from = {displayName: 'Date From', type:'date'}
-    sourceConfig.till = {displayName: 'Date Till', type:'date'}
+    sourceConfig.isToday = {
+      displayName:STRINGS.get('isToday'),
+      editor:  new Ext.grid.CellEditor({
+        field: new Ext.form.field.ComboBox({
+          editable: false,
+          listeners: {
+            select: function ( chk, newValue, oldValue, eOpts ){
+              var grid = chk.up('grid');
+              grid.setProperty('isToday', newValue.data.field1)
+              grid.store.filterBy(me.filterCommon, grid);
+            }
+          },
+          store: [[ true, 'Yes'], [false,'No']]
+        })
+      }),
+      type:'boolean'
+
+    },
+
+    sourceConfig.from = {displayName: STRINGS.get('dateFrom'), type:'date'}
+    sourceConfig.till = {displayName: STRINGS.get('dateTill'), type:'date'}
     return sourceConfig;
   },
 
@@ -84,6 +102,10 @@ Ext.define('top.view.settings.TransactionsTab', {
           source: me.getSource(SETTINGS.fix.orders),
           sourceConfig: me.getSourceConfig(),
           layout: 'fit',
+          listeners: {
+          },
+          viewConfig:{
+          },
           tbar: [
             {
               xtype: 'segmentedbutton',
@@ -118,6 +140,7 @@ Ext.define('top.view.settings.TransactionsTab', {
         }]
       }];
     this.callParent(arguments);
+
   },
 
   saveOrderSettings: function(){
@@ -144,6 +167,7 @@ Ext.define('top.view.settings.TransactionsTab', {
 
     WINDOWSMNG.fireEvent('transactionSettingsChanged', SETTINGS.transaction);
     top.service.Settings.changed = true;
+
 
 
   },
@@ -177,21 +201,29 @@ Ext.define('top.view.settings.TransactionsTab', {
       SETTINGS.transaction.from = SETTINGS.userSettings.transaction.from;
       SETTINGS.transaction.till = SETTINGS.userSettings.transaction.till;
     }
-    top.service.Settings.changed = true;
+    top.service.Settings.changed = true;7
+  },
+
+  filterCommon : function(record) {
+    var propertyName = record.data.name;
+    var recIsToday = record.store.findRecord('name', 'isToday');
+    return !(recIsToday.data.value && ['from', 'till'].indexOf(propertyName) >=0);
   },
 
   toggleTab: function(segbtn, btn, pressed) {
-   var me = this, source = me.up('grid'), holder = source.up('panel').up('panel');
+   var me = this, grid =  me.up('grid'), holder = grid.up('panel').up('panel');
    if (pressed) {
      me.tab = btn.text;
      if (btn.text === 'Orders') {
-       source.setSource(holder.getSource(SETTINGS.fix.orders));
+       grid.setSource(holder.getSource(SETTINGS.fix.orders));
      } else if (btn.text === 'Trades') {
-       source.setSource(holder.getSource(SETTINGS.fix.trades));
+       grid.setSource(holder.getSource(SETTINGS.fix.trades));
      } else {
-       source.setSource(holder.getTransactionSource());
+       grid.setSource(holder.getTransactionSource());
+       grid.store.filterBy(holder.filterCommon, grid);
      }
    }
+
   }
 
 
