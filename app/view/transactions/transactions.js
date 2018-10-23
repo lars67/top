@@ -14,7 +14,7 @@ Ext.define('top.view.transactions.transactions', {
   showToolbar: true,
   canAddTabs: true,
   isWindowed: true,
-  listeners: {
+   listeners: {
     render: 'renderHandler'
   },
 
@@ -79,7 +79,21 @@ Ext.define('top.view.transactions.transactions', {
           {
             xtype: 'tbfill'
           },
-
+          {
+            xtype:'button',
+            enableToggle: true,
+            scale: 'small',
+            tooltip:STRINGS.get('slave'),
+            text:null,
+            reference: 'btnDynamic',
+            iconCls:'icon-slave',
+            componentCls: 'dynamic-button',
+            hidden:!me.isWindowed,
+            scope: me.controller,
+            handler: function (btn) {
+              me.controller.setDynamic(btn.pressed);
+            }
+          }
         ]
 
       }

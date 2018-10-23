@@ -55,6 +55,9 @@ Ext.define('top.view.settings.TransactionsTab', {
       s[0]='-';
       return s;
     }
+    function dateRender(d) {
+      return typeof d === 'string' ? d : Ext.date.format(d,'Y-m-d');
+    }
     orderTrades.forEach(function(p){
       var nm = p.name || p.label;
       sourceConfig[nm+'_color'] =  me.getObj({displayName: STRINGS.get(p.label)+' Color', editor: { xtype: 'colorfield', selectOnFocus: true }})
@@ -80,8 +83,8 @@ Ext.define('top.view.settings.TransactionsTab', {
 
     },
 
-    sourceConfig.from = {displayName: STRINGS.get('dateFrom'), type:'date'}
-    sourceConfig.till = {displayName: STRINGS.get('dateTill'), type:'date'}
+    sourceConfig.from = {displayName: STRINGS.get('dateFrom'), type:'date', render:dateRender}
+    sourceConfig.till = {displayName: STRINGS.get('dateTill'), type:'date', render:dateRender}
     return sourceConfig;
   },
 
@@ -140,7 +143,7 @@ Ext.define('top.view.settings.TransactionsTab', {
         }]
       }];
     this.callParent(arguments);
-
+    this.down('grid').editors.date.field.format = 'Y-m-d';
   },
 
   saveOrderSettings: function(){

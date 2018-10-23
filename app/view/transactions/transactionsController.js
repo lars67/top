@@ -99,8 +99,10 @@ Ext.define('top.view.transactions.transactionsController', {
     me.mixins.tabhelper.init(me);
     me.ordersData = CONTROLLER.fix.orders;
     me.psTrades = Ext.create('top.service.PSObserver');
-    me.psTrades.add(TRADES, me.getSettings(), me.onPSTrades.bind(me), 10000);
+    me.psTrades.add(TRADES, {params:me.getSettings()}, me.onPSTrades.bind(me), 10000);
     WINDOWSMNG.on('transactionSettingsChanged', me.transactionSettingsChangedHolder, me);
+    WINDOWSMNG.on('portfolios_row_change', me.portfoliosRow_Change, me);
+
     me.contextMenu = Ext.create('Ext.menu.Menu', {
       items: [
         Ext.create('Ext.Action', {
@@ -162,9 +164,17 @@ Ext.define('top.view.transactions.transactionsController', {
         })
       ]
     })
+    me.lookupReference('btnDynamic').setPressed(Boolean(me.view.isDynamic));
   },
-
+  getDateText: function(d) {
+    if (typeof d === 'string'){
+      return d.split('T').shift();
+    } else {
+      return Ext.Date.format(d, 'Y-m-d');
+    }
+  },
   getSettings: function() {
+      var me = this;
       var isToday = SETTINGS.transaction.isToday,
          from = SETTINGS.transaction.from,
          till = SETTINGS.transaction.till,
@@ -174,20 +184,23 @@ Ext.define('top.view.transactions.transactionsController', {
 
       if(isToday) {
         from = Ext.Date.format(d, 'Y-m-d');
-        params.from = from;
+        params.from =  me.getDateText(from);
       } else if (from) {
-        params.from = Ext.Date.format(from, 'Y-m-d');
+        params.from = me.getDateText(from);
       }
       if (till) {
-        params.till = Ext.Date.format(till, 'Y-m-d');
+        params.till =  me.getDateText(till);
       }
+      me.titleText = isToday ? 'Today' : 'From '+from+ (till ? '  Till '+till : '');
       console.log('PARAMS=', params);
       return params;
   },
 
   transactionSettingsChangedHolder: function(transactionCommonSettings){
     console.log('transactionCommonSettings>>>>>>', transactionCommonSettings);
-    this.psTrades.update(TRADES, this.getSettings());
+    var all = {};
+    Ext.apply(all, {params:this.getSettings()}, this.filter);
+    this.psTrades.update(TRADES, all);
   },
 
   rowDblClick:function(view, record , tr , rowIndex , e , eOpts ){
@@ -209,8 +222,8 @@ Ext.define('top.view.transactions.transactionsController', {
         cols = top.tools.Util.prepareGridColumns(view.columns);
     return this.view.getSnapshot(
         {
-          tabs : me.view.tabs ,
-          columns:cols
+         columns:cols,
+         isDynamic: me.view.isDynamic
         });
   },
 
@@ -441,6 +454,7 @@ Ext.define('top.view.transactions.transactionsController', {
 
   fillTab:function() {
     var me = this;
+    me.setTitle();
     me.view.store.loadData([]);
     me.ordersData.getOrderTrades(me.isOrdersTab, !me.isOrdersTab).then (
        function(orders){
@@ -456,7 +470,9 @@ Ext.define('top.view.transactions.transactionsController', {
     if (me.isOrdersTab) {
       me.psTrades.pause(TRADES);
     } else {
-      me.psTrades.update(TRADES, me.getSettings());
+      var params = {};
+      Ext.apply(params, {params:me.getSettings()}, me.filter);
+      me.psTrades.update(TRADES, params);
     }
 
   },
@@ -498,15 +514,18 @@ Ext.define('top.view.transactions.transactionsController', {
     me.isStopped = true;
     me.psTrades.remove('Trades');
     WINDOWSMNG.un('transactionSettingsChanged', me.transactionSettingsChangedHolder, me);
+    WINDOWSMNG.un('portfolios_row_change', me.portfoliosRow_Change, me);
+
     if (me.subscribedOnOrderData){
       me.ordersData.un('order', me.onOrderData, me);
     }
   },
 
 
-/*
+
   requestData: function (record) {
-    var me = this;
+    console.log(record);
+    /*var me = this;
     me.record = record;
     me.view.symbol = record.Symbol;
     var tab = _.find(me.tabs, {name: me.currentTab.name});
@@ -519,9 +538,9 @@ Ext.define('top.view.transactions.transactionsController', {
 
     me.view.setLoading(true);
     me.setTitle();
-    me.marketDataService.send(record)
+    me.marketDataService.send(record)*/
   },
-
+  /*
   lookupSymbolHandler:function (combo, record, eOpts) {
     if (record.data){
       record.data.Symbol = record.data.symbol;
@@ -534,33 +553,61 @@ Ext.define('top.view.transactions.transactionsController', {
    // console.log('plan.query ' + plan.query);
 
   },
-  marketgridRowChange: function (rowObj, id) {
+ */
+  createFilter: function() {
+    var me = this;
+    me.filter = {};
+    if (me.view.isDynamic && me.masterRecord) {
+      me.filter = {filter: {portfolio: me.masterRecord.name}};
+    }
+  },
+  clearFilter: function() {
+    var me = this;
+    me.filter = {};
+  },
+  portfoliosRow_Change: function (rowObj) {
     var me = this;
     if (!me.view.up('window') || !me.view.up('window').isVisible()) {
       return;
     }
-    if (me.currentTab.dynamic){
-      me.requestData(rowObj.record);
-    }
     me.masterRecord = rowObj.record;
+    if (me.view.isDynamic) {
+      console.log('FillTab row change', me.masterRecord);
+      me.createFilter();
+      me.fillTab();
+    }
   },
+
 
   setTitle:function(){
     var me = this,
-        w = me.view.up('window');
+        w = me.view.up('window'),
+       title ='Transactions ';
     if (w) {
-      w.setTitle('Depth ' + ( me.record ? me.record.Symbol: ''));
+      if (!me.filter) {
+
+      } else if(Object.keys(me.filter).length) {
+        title+='for portfolio: ' +  me.masterRecord.name;
+      } else {
+        title+=me.titleText;
+      }
+      w.setTitle(title);
     }
   },
 
   setDynamic:function(value, symbol) {
     var me = this;
-    me.currentTab.dynamic = value;
+    me.view.isDynamic = value;
     if (value){
       if (me.masterRecord) {
-        me.requestData(me.masterRecord);
+        console.log('FillTab setDynamic', me.masterRecord);
+        me.createFilter();
       }
+    } else {
+      me.clearFilter();
     }
-  },*/
+    me.fillTab();
+
+  },
 
 })
