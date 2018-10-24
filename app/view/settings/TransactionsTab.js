@@ -43,7 +43,9 @@ Ext.define('top.view.settings.TransactionsTab', {
     source.till = SETTINGS.transaction.till;
     return source;
   },
-
+  dateRenderer: function (d) {
+  return typeof d === 'string' ? d.split('T').shift() : Ext.date.format(d,'Y-m-d');
+  },
   getSourceConfig: function() {
     var me = this,
       sourceConfig = {},
@@ -54,9 +56,6 @@ Ext.define('top.view.settings.TransactionsTab', {
       }
       s[0]='-';
       return s;
-    }
-    function dateRender(d) {
-      return typeof d === 'string' ? d : Ext.date.format(d,'Y-m-d');
     }
     orderTrades.forEach(function(p){
       var nm = p.name || p.label;
@@ -80,11 +79,9 @@ Ext.define('top.view.settings.TransactionsTab', {
         })
       }),
       type:'boolean'
-
     },
-
-    sourceConfig.from = {displayName: STRINGS.get('dateFrom'), type:'date', render:dateRender}
-    sourceConfig.till = {displayName: STRINGS.get('dateTill'), type:'date', render:dateRender}
+    sourceConfig.from = {displayName: STRINGS.get('dateFrom'), type:'date', renderer:me.dateRenderer}
+    sourceConfig.till = {displayName: STRINGS.get('dateTill'), type:'date', renderer:me.dateRenderer}
     return sourceConfig;
   },
 
@@ -97,7 +94,6 @@ Ext.define('top.view.settings.TransactionsTab', {
         title: STRINGS.get('orderColors'),
       //  overflowY: 'auto',
         region: 'center',
-        layout: 'fit',
         items: [{
           xtype: 'propertygrid',
           sortableColumns: false,

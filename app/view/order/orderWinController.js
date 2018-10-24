@@ -405,10 +405,11 @@ Ext.define('top.view.order.orderWinController', {
     if (record.data) {
       var opts;
       if (!!record.data.security) {
+        record.data.Symbol = record.data.symbol;
            opts = {
-             Symbol: me.record.data.symbol,
-             record: me.record.data,
-             priceColumnName: me.contextRecordColumnName
+             Symbol: record.data.symbol,
+             record: record.data,
+             isTrade: false,
            }
       } else {
         if (SETTINGS.portfolioServer) {
