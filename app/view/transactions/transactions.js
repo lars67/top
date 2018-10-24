@@ -80,6 +80,11 @@ Ext.define('top.view.transactions.transactions', {
             xtype: 'tbfill'
           },
           {
+            iconCls:'icon_tools',
+            reference:'settingsButton',
+            handler:'settingsButton'
+          },
+          {
             xtype:'button',
             enableToggle: true,
             scale: 'small',

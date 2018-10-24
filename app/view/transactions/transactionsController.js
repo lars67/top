@@ -165,6 +165,8 @@ Ext.define('top.view.transactions.transactionsController', {
       ]
     })
     me.lookupReference('btnDynamic').setPressed(Boolean(me.view.isDynamic));
+    me.lookupReference('settingsButton').setText(STRINGS.get('settings'));
+
   },
   getDateText: function(d) {
     if (typeof d === 'string'){
@@ -338,7 +340,7 @@ Ext.define('top.view.transactions.transactionsController', {
 
   prepareTabs: function(){
     var me = this, rtabs = [],
-        tabs = ['Orders', 'Trades', '?'];
+        tabs = ['Orders', 'Trades'];
     Ext.each(tabs, function(t, i){
       var o = me.getTabItemObject({text: t});
       if(i==0) {
@@ -445,7 +447,6 @@ Ext.define('top.view.transactions.transactionsController', {
   setTab:function(tab) {
     var me = this;
     if(tab === '?') {
-
     } else {
       me.isOrdersTab = tab == 0 || tab == 'Orders';
       me.fillTab();
@@ -507,6 +508,7 @@ Ext.define('top.view.transactions.transactionsController', {
     var me = this;
     me.setTab(0);
 
+
   },
 
   onCloseFunc: function () {
@@ -521,6 +523,10 @@ Ext.define('top.view.transactions.transactionsController', {
     }
   },
 
+  settingsButton : function(widget, event) {
+    WINDOWSMNG.createOneWindow('top.view.settings.Settings', {tab:'transactions'})
+
+  },
 
 
   requestData: function (record) {
