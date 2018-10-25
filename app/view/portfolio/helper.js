@@ -85,7 +85,7 @@ Ext.define('top.view.portfolio.helper', {
                     datai,
                     dataStart,
                     me=this,
-                    fields = ['P_MV', 'BI_MV'],
+                    fields = ['FORTUNE', 'BI_MV'],
                     data = datas[0],
                     dataFields = [[], []];
                 var chartData = [];
@@ -93,13 +93,13 @@ Ext.define('top.view.portfolio.helper', {
                   data.forEach(function (r, i) {
                       var d = new Date(r.date);
                       d = Number(d.getTime())
-                      dataFields[0].push({x:d, y:Number(r.P_MV), close:Number(r.close)});
+                      dataFields[0].push({x:d, y:Number(r.FORTUNE), close:Number(r.close)});
                       dataFields[1].push({x:d, y:Number(r.BI_MV), close:Number(r.close)});
                     })
                   }
                   me.setTitle.call(me, 'Portfolio Perfomance '+me.currentPortfolio.name);
 
-              return Ext.Promise.resolve({data: dataFields, dataName:['P_MV', 'BI_MV']})
+              return Ext.Promise.resolve({data: dataFields, dataName:['FORTUNE', 'BI_MV']})
             },
 
         },
