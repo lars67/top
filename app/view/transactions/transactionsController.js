@@ -193,6 +193,7 @@ Ext.define('top.view.transactions.transactionsController', {
       if (till) {
         params.till =  me.getDateText(till);
       }
+     // Object.keys(SETTINGS.transaction).filter(function(key){return key.indexOf('tt')=== 0 || key.indexOf('ts')=== 0 })
       me.titleText = isToday ? 'Today' : 'From '+from+ (till ? '  Till '+till : '');
       console.log('PARAMS=', params);
       return params;
@@ -201,7 +202,7 @@ Ext.define('top.view.transactions.transactionsController', {
   transactionSettingsChangedHolder: function(transactionCommonSettings){
     console.log('transactionCommonSettings>>>>>>', transactionCommonSettings);
     var all = {};
-    Ext.apply(all, {params:this.getSettings()}, this.filter);
+    Ext.apply(all, {params:this.getSettings()}, {filter:this.filter});
     this.psTrades.update(TRADES, all);
   },
 
@@ -472,7 +473,7 @@ Ext.define('top.view.transactions.transactionsController', {
       me.psTrades.pause(TRADES);
     } else {
       var params = {};
-      Ext.apply(params, {params:me.getSettings()}, me.filter);
+      Ext.apply(params, {params:me.getSettings()}, {filter:me.filter});
       me.psTrades.update(TRADES, params);
     }
 
@@ -529,47 +530,27 @@ Ext.define('top.view.transactions.transactionsController', {
   },
 
 
-  requestData: function (record) {
-    console.log(record);
-    /*var me = this;
-    me.record = record;
-    me.view.symbol = record.Symbol;
-    var tab = _.find(me.tabs, {name: me.currentTab.name});
-    if (!me.currentBtnTab){
-      me.currentBtnTab =  me.findTab(tab.name)
-    }
-    tab.name = me.checkNewName(me.view.symbol);
-    tab.symbol = me.view.symbol;
-    me.currentBtnTab.setText(tab.name);
 
-    me.view.setLoading(true);
-    me.setTitle();
-    me.marketDataService.send(record)*/
+  createFilter: function(key, value) {
+   var me = this;
+   if(!me.filter){
+     me.filter = {};
+   }
+   me.filter[key] = value;
   },
-  /*
-  lookupSymbolHandler:function (combo, record, eOpts) {
-    if (record.data){
-      record.data.Symbol = record.data.symbol;
-      this.requestData(record.data);
-      combo.reset();
+  clearFilter: function(keys) {
+    var me = this;
+    if(keys) {
+      if(!Array.isArray(keys)){
+        keys =[keys]
+      }
+      keys.forEach(function(key){
+        delete me.filter[key]
+      })
+    } else {
+      me.filter = {};
     }
-  },
-  beforequeryLookupSymbol:function(plan){
-   // plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
-   // console.log('plan.query ' + plan.query);
 
-  },
- */
-  createFilter: function() {
-    var me = this;
-    me.filter = {};
-    if (me.view.isDynamic && me.masterRecord) {
-      me.filter = {filter: {portfolio: me.masterRecord.name}};
-    }
-  },
-  clearFilter: function() {
-    var me = this;
-    me.filter = {};
   },
   portfoliosRow_Change: function (rowObj) {
     var me = this;
@@ -579,7 +560,7 @@ Ext.define('top.view.transactions.transactionsController', {
     me.masterRecord = rowObj.record;
     if (me.view.isDynamic) {
       console.log('FillTab row change', me.masterRecord);
-      me.createFilter();
+      me.createFilter('portfolio',me.masterRecord.name);
       me.fillTab();
     }
   },
@@ -610,7 +591,7 @@ Ext.define('top.view.transactions.transactionsController', {
         me.createFilter();
       }
     } else {
-      me.clearFilter();
+      me.clearFilter('portfolio');
     }
     me.fillTab();
 
