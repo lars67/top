@@ -71,7 +71,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         var me = this, //this - not controller
             w = this.view.up('window'),
             contr = me;
-        contr.lookupReference('dynamicButton').setPressed(!!me.isDynamic);
+        contr.lookupReference('dynamicButton').setPressed(!!me.view.isDynamic);
         contr.lookupReference('dynamicButton').setText(STRINGS.get('dynamic'));
         contr.lookupReference('settingsButton').setText(STRINGS.get('settings'));
         // contr.lookupReference('portfolioSums').setValue(contr.viewparams.layout);
@@ -166,9 +166,14 @@ Ext.define('top.view.portfolio.portfolioContentController', {
 
 
     prepareData: function () {
-        var me = this,
-            isNotFirst = false,
-            params = {PORTFOLIO_ID: me.portfolio_id, WHAT: 'ALL', REQUEST_TYPE: 0, TIMEOUT:10,
+      var me = this,
+         isNotFirst = false;
+     // if (me.dsPortfoliosConfig && me.dsPortfoliosConfig.loadParams.PORTFOLIO_ID == this.portfolio_id ) {
+     //       console.log('Already subscribed')
+    //        return;
+     // }
+
+      var params = {PORTFOLIO_ID: me.portfolio_id, WHAT: 'ALL', REQUEST_TYPE: 0, TIMEOUT:10,
                 MARKET_PRICE: SETTINGS.portfolio.marketPrice, BASE_PRICE: SETTINGS.portfolio.basePrice  },
             subParams = Object.assign({}, params, {REQUEST_TYPE: 1});
         if (!me.dsPortfolios) {
@@ -1059,9 +1064,9 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                     })]
             })
         }
-        if (record.data.type === 10 && record.data.cur) {
+        if (record.data.type && record.data.underlying) {
             me.gridContextMenu.items.items[0].text = 'Close '+ record.data.cur +' balance';
-            me.gridContextMenu.showAt(e.getXY());
+          ////  me.gridContextMenu.showAt(e.getXY());
         }
 
     }

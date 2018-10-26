@@ -145,14 +145,12 @@ Ext.define("top.view.portfolio.portfolioContent", {
             enableDrag: false
         },
         listeners: {
-            beforedrop: 'beforeDropProvider'
+            beforedrop: 'beforeDropProvider',
+            itemcontextmenu: 'showGridContextMenu',
+        },
+   },
 
-        }
-    },
 
-    listeners: {
-        itemcontextmenu: 'showGridContextMenu',
-    },
 
     initComponent:function() {
         var me = this;

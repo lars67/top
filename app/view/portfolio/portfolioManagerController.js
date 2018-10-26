@@ -195,6 +195,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                                 if (choice == 'yes') {
                                     me.psService.sendCommand('REMOVE_PORTFOLIO_COMPONENT', {component_id:cid, portfolio_id: pid}, {one:true, decode:true, handler:function(data,qid, res){
                                         if (CONTROLLER.alert("REMOVE_PORTFOLIO_COMPONENT", data)) {
+                                            WINDOWSMNG.fireEvent('portfolios_row_change', {record:me.treeContextRecordData.parentNode.data});
                                             //me.portfoliosComponentProcess({portfolio_id: data[0].component_id, isComponent: true}, pid, 3);
                                             //просто убираем component
                                             me.treeContextRecordData.parentNode.removeChild(me.treeContextRecordData);
@@ -523,7 +524,8 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
             me.psService.sendCommand('ADD_PORTFOLIO_COMPONENT', {portfolio_id:pid, component_id: rid}, {one:true, decode:true, handler:function(data, qid, res){
                 if (CONTROLLER.alert("ADD_PORTFOLIO_COMPONENT", data)) {
                     //add component
-                    me.portfoliosComponentProcess(record.data, pid,  1);
+                  WINDOWSMNG.fireEvent('portfolios_row_change', {record:trg.data});
+                  me.portfoliosComponentProcess(record.data, pid,  1);
                 }
 
             }});
@@ -839,7 +841,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
     },
 
     selectGridRow :	function (view, record, index, eOpts) {
-        console.log("%j", record);
+        console.log("row changed %j", record);
         WINDOWSMNG.fireEvent('portfolios_row_change', {record:record.data});//, this.winid)
     },
 
