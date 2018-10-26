@@ -126,7 +126,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
         me.currentTab.range = rec.getData().value;
         me.lookupReference('range').setValue(me.currentTab.range);
         me.loadingSymbol = '';
-        me.getChartData(me.view.symbol);
+        me.getChartData(me.view.symbol, true);
     },
 
     setDynamic:function(value, symbol){
@@ -165,7 +165,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
     },
 
 
-    getChartData: function(symbol){
+    getChartData: function(symbol, isFullRange){
      var me = this,chartTop,
          ls = me.lookupReference('lookupSymbol');
 
@@ -206,6 +206,9 @@ Ext.define('top.view.historychart.HistoryChartController', {
 
                 me.chart.series[0].setData(data.slice());
                 me.chart.get('chartTop').update({name:symbol});
+                if (isFullRange && data.length > 2) {
+                  me.chart.xAxis[0].setExtremes(data[0][0], data[data.length -1][0])
+                }
                 //if (!ls.getValue()) {
                 //    ls.setValue(symbol);
                // }
