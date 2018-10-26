@@ -18,6 +18,7 @@
                 });
                 if (chart.legend) {
                     if (chart.legend.allItems) {
+
                         H.each(chart.legend.allItems, function (item) {
                             item.legendItem.attr({
                                 text: legendOptions.labelFormat ?
@@ -26,8 +27,15 @@
                          });
                       });
                     }
-                    if (chart.legend.chart) {
-                        chart.legend.render();
+                    if (chart.legend.chart ) {
+                      if (legendOptions.title && legendOptions.title.showDate) {
+                        legendOptions.title.text=Highcharts.dateFormat('%b-%e, %Y  ', chart.legend.allItems[0].point.x);
+                        if (chart.legend.title) {
+                          chart.legend.title.destroy();
+                        }
+                        chart.legend.title = null;
+                      }
+                      chart.legend.render();
                     }
 
                 }

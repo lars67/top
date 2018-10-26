@@ -392,9 +392,15 @@ Ext.define('top.view.historychart.HistoryChartController', {
                 floating: true,
                 align: 'left',
                 verticalAlign: 'top',
-                y: 0,
-                labelFormat: '<span style="color:{color}">{name}</span>: <b>{point.y:.2f}</b>',
-                borderWidth: 0
+                y: -5,
+                margin:3,
+                padding:0,
+                labelFormat: '<span style="color:{color}">{name}</span>: <b>{point.y:.2f}</b><div>fff</div></div>',
+                borderWidth: 0,
+                title:{
+                  text: '',
+                  showDate: true
+                }
             },
 
             series:chartSeries,
