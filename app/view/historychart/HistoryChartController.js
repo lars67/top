@@ -395,7 +395,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
                 y: -5,
                 margin:3,
                 padding:0,
-                labelFormat: '<span style="color:{color}">{name}</span>: <b>{point.y:.2f}</b><div>fff</div></div>',
+                labelFormat: '<span style="color:{color}">{name}</span>: <b>{point.y:.2f}</b>',
                 borderWidth: 0,
                 title:{
                   text: '',

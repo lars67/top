@@ -512,7 +512,7 @@ Ext.define('top.view.transactions.transactionsController', {
 
   },
 
-  onCloseFunc: function () {
+  onCloseWin:function () {
     var me = this, view = me.getView();
     me.isStopped = true;
     me.psTrades.remove('Trades');
@@ -520,7 +520,7 @@ Ext.define('top.view.transactions.transactionsController', {
     WINDOWSMNG.un('portfolios_row_change', me.portfoliosRow_Change, me);
 
     if (me.subscribedOnOrderData){
-      me.ordersData.un('order', me.onOrderData, me);
+      me.ordersData.un('order',  me.onFixOrderTradeData, me);
     }
   },
 
