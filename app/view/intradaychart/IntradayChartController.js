@@ -733,7 +733,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         }
     },
 
-    onCloseFunc: function () {
+    onCloseWin: function () {
         //var view = this.getView();
         if (this.view.isWindowed) {
             WINDOWSMNG.un('marketgrid_row_change', this.marketgridRowChange, this);

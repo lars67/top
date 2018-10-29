@@ -112,13 +112,13 @@ Ext.define('top.view.order.staticOrderWinController', {
 
   },
 
-  onCloseFunc: function () {
+  onCloseWin: function () {
     var me = this, view = me.getView();
     me.isStopped = true;
     me.ordersData.un('order', me.onOrderTradeData, me);
     me.ordersData.un('trade', me.onOrderTradeData, me);
+    WINDOWSMNG.un('marketgrid_row_change', this.marketgridRowChange, this);
   },
-
 
   createStore: function(data) {
     // The data store holding the states; shared by each of the ComboBox examples below
@@ -397,11 +397,6 @@ Ext.define('top.view.order.staticOrderWinController', {
     this.setPrice();
   },
 
-  onCloseFunc: function () {
-    me.closing = true;
-    WINDOWSMNG.un('marketgrid_row_change', this.marketgridRowChange, this);
-    WINDOWSMNG.un('symbol_row_subscription', this.symbolRowSubscription, this);
-  }
 
 
 });

@@ -479,7 +479,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
             this.setChartSize(this.chart, this.sizes[0], this.sizes[1]);
         }
     },
-    onCloseFunc:function () {
+    onCloseWin:function () {
         var view = this.getView();
         this.isStopped = true;
         if (this.view.isWindowed) {

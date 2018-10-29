@@ -420,30 +420,31 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
 
         //insert componentId to parentId node
         Ext.each(comps, function(c){
-            var //parentId = c.portfolio_id,
-                root = me.tree.getRootNode(),
-                par = root.findChild("portfolio_id", parentId, true);
-            /*if (!me.innerNodes[parentId]){
-                me.innerNodes[parentId] = [];
-            }
-            me.innerNodes[parentId].push(c);*/
-            if (!c.type && c.type) {
-                c.type = c.type;
-                delete c.type;
-            }
-            if (par) {
-                if (c.type == 1){
-                    c.leaf = true;
-                    c.hicon = null;
-                }
-                c.id =  Ext.id();
-                c.iconCls = c.type == 1 ? 'portfolio-position' : 'portfolio-summation';
-                var cnode = par.appendChild(c);
-               // if (c.type==1){
-                    added.push(cnode);
-                //}
-            }
-
+         if(typeof c !=='string') {
+           var //parentId = c.portfolio_id,
+              root = me.tree.getRootNode(),
+              par = root.findChild("portfolio_id", parentId, true);
+             /*if (!me.innerNodes[parentId]){
+              me.innerNodes[parentId] = [];
+              }
+              me.innerNodes[parentId].push(c);*/
+           if (!c.type && c.type) {
+             c.type = c.type;
+             delete c.type;
+           }
+           if (par) {
+             if (c.type == 1) {
+               c.leaf = true;
+               c.hicon = null;
+             }
+             c.id = Ext.id();
+             c.iconCls = c.type == 1 ? 'portfolio-position' : 'portfolio-summation';
+             var cnode = par.appendChild(c);
+             // if (c.type==1){
+             added.push(cnode);
+             //}
+           }
+         }
         });
         //replace ol
        /* var sumNodes = me.getAllSumNodes();
@@ -895,7 +896,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
         return find(node);
     },
 
-    onCloseFunc:function () {
+    onCloseWin:function () {
         var me = this;
         me.closing = true;
 
