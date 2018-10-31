@@ -21,6 +21,7 @@ Ext.define('top.view.news.NewsController', {
         me.lookupReference('btnDynamic').setPressed(!!me.dynamic);
         if (me.view.isWindowed) {
             WINDOWSMNG.on('marketgrid_row_change', me.marketgridRowChange, me);
+            WINDOWSMNG.on('portfolio_content_row_change', this.marketgridRowChange, me);
         }
         Ext.defer(function(){
             var store = me.lookupReference('lookupSymbol').getStore();
@@ -659,6 +660,7 @@ Ext.define('top.view.news.NewsController', {
         me.newsSymbolLoader.stop();
         if (me.view.isWindowed) {
             WINDOWSMNG.un('marketgrid_row_change', me.marketgridRowChange, me);
+            WINDOWSMNG.on('portfolio_content_row_change', me.marketgridRowChange, me);
         }
 
     },

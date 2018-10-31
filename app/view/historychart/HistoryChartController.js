@@ -34,6 +34,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
         }, 1000);
         if (me.view.isWindowed) {
             WINDOWSMNG.on('marketgrid_row_change', me.marketgridRowChange, me);
+            WINDOWSMNG.on('portfolio_content_row_change', this.marketgridRowChange, this);
             WINDOWSMNG.on('showNewsInChart_changed', me.showNewsInChartChanged, me);
         }
 
@@ -485,6 +486,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
         if (this.view.isWindowed) {
             this.view.up('window').un('activate', this.onWindowActivate);
             WINDOWSMNG.un('marketgrid_row_change', this.marketgridRowChange, this);
+            WINDOWSMNG.un('portfolio_content_row_change', this.marketgridRowChange, this);
             WINDOWSMNG.un('showNewsInChart_changed', this.showNewsInChartChanged, this);
             if (view.up('window') && view.up('window').dd) {
                 view.up('window').dd.removeListener('dragend', this.onWinDragEnd, this);

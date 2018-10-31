@@ -36,6 +36,7 @@ Ext.define('top.view.depth.depthController', {
         me.iexBookSubscriber = me.iexBookSubscriber.bind(me);
         if (me.view.isWindowed) {
             WINDOWSMNG.on('marketgrid_row_change', me.marketgridRowChange, this);
+            WINDOWSMNG.on('portfolio_content_row_change', this.marketgridRowChange, this);
         }
         me.iexBookSubscriber = me.iexBookSubscriber.bind(me);
     },
@@ -195,6 +196,7 @@ Ext.define('top.view.depth.depthController', {
         me.isStopped = true;
         if (this.view.isWindowed) {
             WINDOWSMNG.un('marketgrid_row_change', me.marketgridRowChange, me);
+            WINDOWSMNG.on('portfolio_content_row_change', this.marketgridRowChange, me);
         }
         me.marketDataService.unsubscribe(me.onSubscribeBinded);
         if (me.lastIEXSymbol) {

@@ -31,10 +31,10 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
             }
         }, 1000);
         if (me.view.isWindowed) {
-            WINDOWSMNG.on('marketgrid_row_change', this.marketgridRowChange, this);
-            WINDOWSMNG.on('lineorder_change', this.lineOrderChange, this);
-            WINDOWSMNG.on('lineorder_new-remove', this.lineOrderNewRemove, this);
-
+          WINDOWSMNG.on('marketgrid_row_change', this.marketgridRowChange, this);
+          WINDOWSMNG.on('portfolio_content_row_change', this.marketgridRowChange, this);
+          WINDOWSMNG.on('lineorder_change', this.lineOrderChange, this);
+          WINDOWSMNG.on('lineorder_new-remove', this.lineOrderNewRemove, this);
         }
     },
 
@@ -737,6 +737,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         //var view = this.getView();
         if (this.view.isWindowed) {
             WINDOWSMNG.un('marketgrid_row_change', this.marketgridRowChange, this);
+            WINDOWSMNG.un('portfolio_content_row_change', this.marketgridRowChange, this);
             this.view.up('window').un('activate', this.onWindowActivate);
         }
         this.isStopped = true;

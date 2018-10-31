@@ -36,7 +36,11 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         viewModel.set('largestHoldings', STRINGS.get('largestHoldings'));
         viewModel.set('assetType', STRINGS.get('assetType'));
         viewModel.set('portfolioRegion', STRINGS.get('portfolioRegion'));
-        me.gridData = [];
+        viewModel.set('slave', STRINGS.get('slave'));
+        viewModel.set('master', STRINGS.get('master'));
+        viewModel.set('settings', STRINGS.get('settings'));
+
+         me.gridData = [];
         me.changes = {};
         if(!me.view.isWindowed) {
             me.lookupReference('tbar').setHidden(true);
@@ -54,7 +58,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             {
                 columns: columns,
                 isDynamic: this.view.isDynamic,
-                //PKID:this.view.PKID,
+                isDynamicMaster: this.view.isDynamicMaster,
                 record: this.view.record
             });
     },
@@ -72,9 +76,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             w = this.view.up('window'),
             contr = me;
         contr.lookupReference('dynamicButton').setPressed(!!me.view.isDynamic);
-        contr.lookupReference('dynamicButton').setText(STRINGS.get('dynamic'));
-        contr.lookupReference('settingsButton').setText(STRINGS.get('settings'));
-        // contr.lookupReference('portfolioSums').setValue(contr.viewparams.layout);
+        contr.lookupReference('dynamicMaster').setPressed(!!me.view.isDynamicMaster);
         if (me.view.record) {
             me.portfolio_id = me.view.record.portfolio_id;
         } else if (me.view.portfolio_id) {
@@ -399,10 +401,11 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         } else {
             const reqs = workData.map(function (d) {
                 if(!d.underlying) {
-                    console.log("??????????????????$$$$$$$$$$$$$$$$$$$$$$$$");
+                    return d;
                 }
                 return me.iexCompanyService.get(d.underlying)
             })
+
             var deferred = new Ext.Deferred();
             Ext.Deferred.all(reqs).then(
                 function (datas) {
@@ -431,7 +434,8 @@ Ext.define('top.view.portfolio.portfolioContentController', {
            return;
         }
 
-        console.log('$$$#1 $oper=' + oper + ':' + JSON.stringify(data));
+//        console.log('$$$#1 $oper=' + oper + ':' + JSON.stringify(data));
+
         me.fillSectors(data).then(
             function(data) {
                 var psService = CONTROLLER.getPSService();
@@ -977,7 +981,6 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     },
 
 
-
     portfoliosRowChanged : function (rowObj, id) {
         var me = this;
         if (!me.view.up('window') || !me.view.up('window').isVisible()){
@@ -1006,6 +1009,11 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         if (view.isDynamic && this.currentPortfolioRecord){
             this.setDynamic(this.currentPortfolioRecord);
         }
+    },
+
+    dynamicButtonMaster: function (btn) {
+      var view = this.view;
+      view.isDynamicMaster = btn.pressed;
     },
 
     beforeDropProvider: function (node, data, overModel, dropPosition, dropHandlers) {
@@ -1069,7 +1077,15 @@ Ext.define('top.view.portfolio.portfolioContentController', {
           ////  me.gridContextMenu.showAt(e.getXY());
         }
 
+    },
+  selectGridRow :	function (view, record, index, eOpts) {
+    console.log("row changed %j", record);
+    if (this.view.isDynamicMaster) {
+      WINDOWSMNG.fireEvent('portfolio_content_row_change', {record: { Symbol:record.data.underlying}});
     }
+  },
+
+
 })
 
 /*

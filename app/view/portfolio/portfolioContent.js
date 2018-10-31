@@ -117,17 +117,33 @@ Ext.define("top.view.portfolio.portfolioContent", {
             {
                 xtype:'tbfill'
             },
-            {
-                xtype:'button',
-                enableToggle:true,
-                reference:'dynamicButton',
-                iconCls:'icon-dynamic',
-                handler:'dynamicButton'
-            },
+
+          {
+            xtype:'button',
+            enableToggle: true,
+            scale: 'small',
+            text:null,
+            bind: {tooltip:'{slave}'},
+            reference: 'dynamicButton',
+            iconCls:'icon-slave',
+            componentCls: 'dynamic-button',
+            handler: 'dynamicButton'
+          },
+          {
+            xtype:'button',
+            enableToggle: true,
+            scale: 'small',
+            bind: {tooltip:'{master}'},
+            text:null,
+            reference: 'dynamicMaster',
+            iconCls:'icon-master',
+            componentCls: 'dynamic-button',
+            handler: 'dynamicButtonMaster'
+          },
             {
                 iconCls:'icon_tools',
                 reference:'settingsButton',
-                handler:'settingsButton'
+                bind: {text: '{settings}'},
             }
         ]
     },
@@ -147,6 +163,7 @@ Ext.define("top.view.portfolio.portfolioContent", {
         listeners: {
             beforedrop: 'beforeDropProvider',
             itemcontextmenu: 'showGridContextMenu',
+            select: 'selectGridRow',
         },
    },
 
