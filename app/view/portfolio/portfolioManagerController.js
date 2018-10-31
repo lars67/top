@@ -183,30 +183,25 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
 
                 }),
                 '-',
-                Ext.create('Ext.Action', {
-                    iconCls:'icon-remove-symbol',
-                    text:STRINGS.get('Remove'),
-                    handler:function (widget, event) {
-                        var cid = me.treeContextRecordData.data.portfolio_id;
-                        var pid = me.treeContextRecordData.parentNode.data.portfolio_id;
+              Ext.create('Ext.Action', {
+                iconCls: 'icon-remove-symbol',
+                text: STRINGS.get('Remove'),
+                handler: function (widget, event) {
+                  var cid = me.treeContextRecordData.data.portfolio_id;
+                  var pid = me.treeContextRecordData.parentNode.data.portfolio_id;
 
-                        Ext.MessageBox.confirm(STRINGS.get('confirmRemovePortfolioComponent'),
-                            STRINGS.get('likeRemovePortfolioComponent') +' '+ me.treeContextRecordData.data.name + " ?", function (choice) {
-                                if (choice == 'yes') {
-                                    me.psService.sendCommand('REMOVE_PORTFOLIO_COMPONENT', {component_id:cid, portfolio_id: pid}, {one:true, decode:true, handler:function(data,qid, res){
-                                        if (CONTROLLER.alert("REMOVE_PORTFOLIO_COMPONENT", data)) {
-                                            WINDOWSMNG.fireEvent('portfolios_row_change', {record:me.treeContextRecordData.parentNode.data});
-                                            //me.portfoliosComponentProcess({portfolio_id: data[0].component_id, isComponent: true}, pid, 3);
-                                            //просто убираем component
-                                            me.treeContextRecordData.parentNode.removeChild(me.treeContextRecordData);
-                                        };
-                                    }});
-                                }
-                            });
-
-
-
+                  me.psService.sendCommand('REMOVE_PORTFOLIO_COMPONENT', {component_id: cid, portfolio_id: pid}, {
+                    one: true, decode: true, handler: function (data, qid, res) {
+                      if (CONTROLLER.alert("REMOVE_PORTFOLIO_COMPONENT", data)) {
+                        WINDOWSMNG.fireEvent('portfolios_row_change', {record: me.treeContextRecordData.parentNode.data});
+                        //me.portfoliosComponentProcess({portfolio_id: data[0].component_id, isComponent: true}, pid, 3);
+                        //просто убираем component
+                        me.treeContextRecordData.parentNode.removeChild(me.treeContextRecordData);
+                      }
+                      ;
                     }
+                  });
+                }
 
                 }),
                 '-',
