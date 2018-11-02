@@ -400,7 +400,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
                 borderWidth: 0,
                 title:{
                   text: '',
-                  showDate: true
+                  showDate: '%b-%e, %Y'
                 }
             },
 

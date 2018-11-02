@@ -91,10 +91,15 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
 
                 me.chart.series[0].setData([].concat(data));
                 me.chart.get('chartTop').update({name: symbol});
-                //if (!ls.getValue()) {
-                //    ls.setValue(symbol);
-                // }
-//--
+                if (me.intradayService.chartsDateSeparator[symbol]) {
+                  me.chart.xAxis[0].addPlotLine({
+                    color: '#0c9694',
+                    width: 1,
+                    dashStyle: 'longdashdot',
+                    value: me.intradayService.chartsDateSeparator[symbol],
+                  });
+
+                }
 
                 if (me.view.needShowVolume) {
                     var volumes = [];
@@ -377,7 +382,10 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                 verticalAlign: 'top',
                 y: 0,
                 labelFormat: '<span style="color:{color}">{name}</span>: <b>{point.y:.4f}</b>',
-
+                title:{
+                  text: '',
+                  showDate:'%b-%e, %Y %H:%M'
+                },
                 borderWidth: 0
             },
             tooltip: {

@@ -3,6 +3,7 @@ Ext.define('top.service.Intraday', {
         'top.tools.YQLRequest'
     ],
     charts: {},
+    chartsDateSeparator: {},
     currentSymbol: '',
     interval: '1min',
 
@@ -19,53 +20,71 @@ Ext.define('top.service.Intraday', {
             //inute":"10:04","label":"10:04 AM","high":0,"low":0,"average":0,"volume":0,"notional":0,"numberOfTrades":0,"changeOverTime
             fieldsIEX = ['high', 'high', 'low', 'low', 'volume'];
 
+      function getYestaday() {
+          var date = new Date();
+          date.setDate(date.getDate() - (date.getDay() === 1 ? 3 : 1));
+          return Ext.Date.format(date, 'Ymd');
+      }
+      function loadOneDateIEX(symbol, isToday) {
+        var req = Ext.String.format('https://api.iextrading.com/1.0/stock/{0}/chart/{1}', encodeURI(symbol),
+           isToday ? '1d' : 'date/'+getYestaday())
+        return top.tools.Util.request(req)
+           .then(function (request) {
+             var json;
+             try {
+               json = JSON.parse(request.currentTarget.response);
+               if (Array.isArray(json)) {
+                 return json;
+               }
+             } catch (err) {
+
+             }
+             return [];
+           }, function() {return []})
+      }
+
+
         function loadDataIEX() {
-            console.log('loadData for  ' + symbol);
             if (me.charts[symbol]) {
                 delete me.charts[symbol];
             }
-            top.tools.Util.request('https://api.iextrading.com/1.0/stock/' + encodeURI(symbol) + '/chart/1d')
-                .then(function (request) {
-                    var json;
-                    try {
-                        json = JSON.parse(request.currentTarget.response);
-                        if (json.result) {
-                            json = json.data;
-                        }
-                    } catch (err) {
-                        callback([]);
+            var allData, hasOneDay = true;
+            loadOneDateIEX(symbol, false).then( function(data){
+              allData = data;
+              loadOneDateIEX(symbol, true).then( function(data) {
+                if (Array.isArray(data) && allData[0].date !== data[0].date){
+                  allData.push.apply(allData, data);
+                  hasOneDay = false;
+                }
+                var rows = [], lastDate= null, hm;
+                allData.forEach(function (obj) {
+                  if (obj.high !== -1 && obj.low !== -1 && obj.volume !== 0) {
+
+                    var date = obj.date.substring(6),
+                       day = new Date(obj.date.substring(0,4), parseInt(obj.date.substring(4,6))-1,date),
+                       hm = obj.minute.split(':');
+                    day.setHours(parseInt(hm[0]));
+                    day.setMinutes(parseInt(hm[1]))
+                    day.setSeconds(0);
+                    day.setMilliseconds(0);
+                    var row = [day.getTime()];
+                    row.push.apply(row, fieldsIEX.map(function (nm) {
+                      return nm ? parseFloat(obj[nm]) : 0
+                    }));
+                    if(lastDate !== date && lastDate){
+                      me.chartsDateSeparator[symbol]= row[0]
                     }
-
-
-                    if (json) {
-                        var rows = [], hm;
-                        json.forEach(function (obj) {
-                            if (obj.high !== -1 && obj.low !== -1 && obj.volume !==0) {
-
-                                var day = new Date(),
-                                    hm = obj.minute.split(':');
-                                day.setHours(parseInt(hm[0]));
-                                day.setMinutes(parseInt(hm[1]))
-                                day.setSeconds(0);
-                                day.setMilliseconds(0);
-                                var row = [day.getTime()];
-                                row.push.apply(row, fieldsIEX.map(function (nm) {
-                                    return nm ? parseFloat(obj[nm]) : 0
-                                }));
-
-                                rows.push(row);
-                            }
-                        });
-                        //rows = rows.reverse();
-                        me.charts[symbol] = rows;
-                        callback(rows);
-                    } else {
-                        console.log("not ok");
-                        callback([]);
-                    }
-                }, function (err) {
-                    callback([]);
+                    lastDate = date;
+                    rows.push(row);
+                  }
                 });
+                if (hasOneDay && rows.length) {
+                  me.chartsDateSeparator[symbol]= rows[rows.length-1][0];
+                }
+                me.charts[symbol] = rows;
+                callback(rows);
+              })
+            })
         }
 
 

@@ -29,7 +29,7 @@
                     }
                     if (chart.legend.chart ) {
                       if (legendOptions.title && legendOptions.title.showDate) {
-                        legendOptions.title.text=Highcharts.dateFormat('%b-%e, %Y  ', chart.legend.allItems[0].point.x);
+                        legendOptions.title.text=Highcharts.dateFormat(legendOptions.title.showDate, chart.legend.allItems[0].point.x);
                         if (chart.legend.title) {
                           chart.legend.title.destroy();
                         }
