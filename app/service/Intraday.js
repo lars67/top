@@ -11,7 +11,32 @@ Ext.define('top.service.Intraday', {
         v = v.replace('_', ' ');
         return new Date(v).getTime();
     },
-    getIntraday: function (symbol, symbolSource, callback) {
+    loadOneDateIEX: function (symbol, isToday, timeout) {
+      function getYestaday() {
+        var date = new Date();
+        date.setDate(date.getDate() - (date.getDay() === 1 ? 3 : 1));
+        return Ext.Date.format(date, 'Ymd');
+      }
+      var req = Ext.String.format('https://api.iextrading.com/1.0/stock/{0}/chart/{1}', encodeURI(symbol),
+         isToday ? '1d' : 'date/' + getYestaday())
+      return top.tools.Util.request(req, timeout)
+         .then(function (request) {
+           var json;
+           try {
+             json = JSON.parse(request.currentTarget.response);
+             if (Array.isArray(json)) {
+               return json;
+             }
+           } catch (err) {
+
+           }
+           return [];
+         }, function () {
+           return []
+         })
+    },
+
+  getIntraday: function (symbol, symbolSource, callback) {
         var chartDatas = {}, hasData = false,
             me = this;
         this.currentSymbol = symbol;
@@ -20,28 +45,6 @@ Ext.define('top.service.Intraday', {
             //inute":"10:04","label":"10:04 AM","high":0,"low":0,"average":0,"volume":0,"notional":0,"numberOfTrades":0,"changeOverTime
             fieldsIEX = ['high', 'high', 'low', 'low', 'volume'];
 
-      function getYestaday() {
-          var date = new Date();
-          date.setDate(date.getDate() - (date.getDay() === 1 ? 3 : 1));
-          return Ext.Date.format(date, 'Ymd');
-      }
-      function loadOneDateIEX(symbol, isToday) {
-        var req = Ext.String.format('https://api.iextrading.com/1.0/stock/{0}/chart/{1}', encodeURI(symbol),
-           isToday ? '1d' : 'date/'+getYestaday())
-        return top.tools.Util.request(req)
-           .then(function (request) {
-             var json;
-             try {
-               json = JSON.parse(request.currentTarget.response);
-               if (Array.isArray(json)) {
-                 return json;
-               }
-             } catch (err) {
-
-             }
-             return [];
-           }, function() {return []})
-      }
 
 
         function loadDataIEX() {
@@ -49,9 +52,9 @@ Ext.define('top.service.Intraday', {
                 delete me.charts[symbol];
             }
             var allData, hasOneDay = true;
-            loadOneDateIEX(symbol, false).then( function(data){
+            me.loadOneDateIEX(symbol, false).then( function(data){
               allData = data;
-              loadOneDateIEX(symbol, true).then( function(data) {
+              me.loadOneDateIEX(symbol, true).then( function(data) {
                 if (Array.isArray(data) && allData[0].date !== data[0].date){
                   allData.push.apply(allData, data);
                   hasOneDay = false;
@@ -162,31 +165,24 @@ Ext.define('top.service.Intraday', {
         } else {
 
             console.log('loadData for  ' + symbol+' '+symbolSource);
-        //    if (symbolSource ==='iex') {
 
-                top.tools.Util.request('https://api.iextrading.com/1.0/stock/' + encodeURI(symbol) + '/chart/1d', 15000)
-                    .then(function (request) {
+            me.loadOneDateIEX(symbol, true, 15000).then( function(json) {
                         var ar, needadd = [], rez = {}, count, rows = [];
-
-
                         if (me.currentSymbol != symbol || !symbol || !me.charts[symbol]) {
                             callback([]);
                             return;
                         }
-                        var json;
-                        try {
-                            json = JSON.parse(request.currentTarget.response);
-                        } catch (err) {
-                            callback([]);
-                        }
-
                        if (json && json.length > me.charts[symbol].length) {
-
+                         if (Array.isArray(json) &&  me.charts[symbol][0].date !== json[0].date){
+                           callback([]);
+                           return;
+                         }
                             var rows = [],
                                 lastTime = me.charts[symbol].length > 0 ? me.charts[symbol][me.charts[symbol].length - 1][0] : 0;
                             for (var j = json.length - 1; j > 0; j--) {
-                                var day = new Date(),
-                                    obj = json[j];
+                              var obj = json[j],
+                                date = obj.date.substring(6),
+                                day = new Date(obj.date.substring(0,4), parseInt(obj.date.substring(4,6))-1,date),
                                 hm = obj.minute.split(':');
                                 day.setHours(parseInt(hm[0]));
                                 day.setMinutes(parseInt(hm[1]))
