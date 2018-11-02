@@ -899,7 +899,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
             me.dsPortfolios.remove(me.dsPortfoliosConfig);
         }
         Ext.each(me.subComponents, function(s){
-            s.subscriber.remove(s.config);
+            s && s.subscriber && s.subscriber.remove(s.config);
         })
         me.subComponents = [];
         me.gridData= [];

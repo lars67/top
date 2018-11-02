@@ -167,6 +167,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
 
         } else {
             if (symbol) {
+                me.view.setLoading(true);
                 me.intradayService.getIntraday(symbol,  me.symbolSource, function (data) {
                     tryAddData(data)
                 });

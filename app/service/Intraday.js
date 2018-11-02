@@ -45,13 +45,15 @@ Ext.define('top.service.Intraday', {
             //inute":"10:04","label":"10:04 AM","high":0,"low":0,"average":0,"volume":0,"notional":0,"numberOfTrades":0,"changeOverTime
             fieldsIEX = ['high', 'high', 'low', 'low', 'volume'];
 
+    console.log('getIntraday  ' + symbol+' '+symbolSource);
 
 
         function loadDataIEX() {
             if (me.charts[symbol]) {
                 delete me.charts[symbol];
             }
-            var allData, hasOneDay = true;
+
+          var allData, hasOneDay = true;
             me.loadOneDateIEX(symbol, false).then( function(data){
               allData = data;
               me.loadOneDateIEX(symbol, true).then( function(data) {
@@ -91,69 +93,6 @@ Ext.define('top.service.Intraday', {
         }
 
 
-        function loadData() {
-            console.log('loadData for  ' + symbol);
-            if (me.charts[symbol]) {
-                delete me.charts[symbol];
-            }
-            req.get("select * from csv where url='http://chartapi.finance.yahoo.com/instrument/1.0/" + encodeURI(symbol) + "/chartdata;type=quote;range=1d/csv'",
-                function (rows) {
-                    var ar;
-                    if (rows && rows.query.results) {
-                        rows = rows.query.results.row;
-                        if (rows.length > 0) {
-                            while (rows.length > 0 && rows[0]['col0'] && rows[0]['col0'].indexOf('volume:') < 0) {
-                                rows.shift();
-                            }
-                            if (rows.length > 0) {
-                                rows.shift();
-                            }
-                            Ext.each(rows, function (row, rowN, trows) {
-                                ar = [];
-                                Ext.iterate(row, function (key, value) {
-                                    ar.push(ar.length == 0 ? 1000 * parseInt(value) : parseFloat(value));
-                                });
-                                trows[rowN] = [].concat(ar);
-                            });
-                        }
-                        me.charts[symbol] = rows;
-                        console.log('data loaded for symbol=' + symbol + ' :' + rows.length);
-                        callback(rows);
-                    } else {
-                        console.log('data loaded for symbol=' + symbol + ' is not ok');
-                        callback([]);
-                    }
-                }, '?format=json&');
-        }
-
-
-        function loadDataYahoo() {
-            top.tools.Util.request(SETTINGS.loginUrl + '/yahoo/iii/?q='+encodeURI(symbol)+'&start=0')
-                .then(function (request) {
-                    var rows;
-                    try {
-                        rows = JSON.parse(request.currentTarget.response);
-                    } catch (err) {
-                        callback([]);
-                    }
-                    if (rows && rows.data && rows.data.length >0) {
-                        rows = rows.data;
-                        me.lastTime = rows[rows.length -1][0];
-                        /*rows.forEach(function (row) {
-                            row[0] = top.tools.Util.getYMDDate(row[0]);
-                        });
-                        DB.db.historical.put({symbol: symbol + '__' + range, data: rows});*/
-                        me.charts[symbol] = rows;
-                        callback(rows);
-                    } else {
-                        console.log("not ok");
-                        callback([]);
-                    }
-                }, function (err) {
-                    callback([]);
-                });
-        }
-
         loadDataIEX();
     },
 
@@ -164,7 +103,7 @@ Ext.define('top.service.Intraday', {
 
         } else {
 
-            console.log('loadData for  ' + symbol+' '+symbolSource);
+            console.log('getIntradayUpdates for  ' + symbol+' '+symbolSource);
 
             me.loadOneDateIEX(symbol, true, 15000).then( function(json) {
                         var ar, needadd = [], rez = {}, count, rows = [];
@@ -173,7 +112,8 @@ Ext.define('top.service.Intraday', {
                             return;
                         }
                        if (json && json.length > me.charts[symbol].length) {
-                         if (Array.isArray(json) &&  me.charts[symbol][0].date !== json[0].date){
+                         if (Array.isArray(json) && me.charts[symbol] && me.charts[symbol].length
+                            &&  me.charts[symbol][0].date !== json[0].date){
                            callback([]);
                            return;
                          }
