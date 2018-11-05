@@ -272,6 +272,13 @@ Ext.define('top.view.settings.FixServersTab', {
                                 xtype: 'tbfill'
                             },
                             {
+                              text:STRINGS.get('fixLog'),
+                              iconCls:'icon-fix',
+                              handler: function(){
+                                  WINDOWSMNG.createWindow('top.view.tools.FixLog', {});
+                              }
+                            },
+                            {
                                 text: 'Get default list',
                                 handler: function () {
                                     SETTINGS.fix.servers.forEach(function(rec){

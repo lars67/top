@@ -12,8 +12,7 @@ Ext.define('top.view.main.MainController', {
     requires: [
         'Ext.button.Button',
         'Ext.menu.Menu',
-        'Ext.util.Cookies',
-        'top.view.tools.FixLog'
+        'Ext.util.Cookies'
     ],
 
     showMarketGrid: function(){
@@ -58,9 +57,6 @@ Ext.define('top.view.main.MainController', {
     },
     showTransactions:function(){
         WINDOWSMNG.createWindow('top.view.transactions.transactions', {});
-    },
-    showLogWin:function(){
-        WINDOWSMNG.createWindow('top.view.tools.FixLog', {});
     },
     init: function() {
 

@@ -144,12 +144,7 @@ Ext.define('top.view.main.Main', {
                                     iconCls:'icon-portfolio',
                                     handler:'showPortfolioContent'
                                 },
-                                '-',
-                                {
-                                    text:getStr('fixLog'),
-                                    iconCls:'icon-fix',
-                                    handler:'showLogWin'
-                                }
+
 
                             ]
                         }
