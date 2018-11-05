@@ -4,6 +4,7 @@ Ext.define('top.service.Intraday', {
     ],
     charts: {},
     chartsDateSeparator: {},
+    lastLength:{},
     currentSymbol: '',
     interval: '1min',
 
@@ -53,13 +54,18 @@ Ext.define('top.service.Intraday', {
                 delete me.charts[symbol];
             }
 
-          var allData, hasOneDay = true;
+          var allData, hasOneDay = true, daySeparatorAtEnd=true;
             me.loadOneDateIEX(symbol, false).then( function(data){
               allData = data;
               me.loadOneDateIEX(symbol, true).then( function(data) {
-                if (Array.isArray(data) && allData[0].date !== data[0].date){
-                  allData.push.apply(allData, data);
-                  hasOneDay = false;
+                if (Array.isArray(data)) {
+                  if (allData.length === 0) {
+                    allData.push.apply(allData, data);
+                    daySeparatorAtEnd = false;
+                  }else if(allData[0].date !== data[0].date){
+                    allData.push.apply(allData, data);
+                    hasOneDay = false;
+                  }
                 }
                 var rows = [], lastDate= null, hm;
                 allData.forEach(function (obj) {
@@ -84,9 +90,10 @@ Ext.define('top.service.Intraday', {
                   }
                 });
                 if (hasOneDay && rows.length) {
-                  me.chartsDateSeparator[symbol]= rows[rows.length-1][0];
+                  me.chartsDateSeparator[symbol]= rows[daySeparatorAtEnd ? rows.length-1: 0][0];
                 }
                 me.charts[symbol] = rows;
+                me.lastLength[symbol] = rows[symbol];
                 callback(rows);
               })
             })
@@ -111,9 +118,10 @@ Ext.define('top.service.Intraday', {
                             callback([]);
                             return;
                         }
-                       if (json && json.length > me.charts[symbol].length) {
+                       if (json && json.length > 0 && json.length > (me.lastLength[symbol] || 0)) {
+                         me.lastLength[symbol] =  json.length;
                          if (Array.isArray(json) && me.charts[symbol] && me.charts[symbol].length
-                            &&  me.charts[symbol][0].date !== json[0].date){
+                            &&  me.charts[symbol][0].date === json[0].date){
                            callback([]);
                            return;
                          }
