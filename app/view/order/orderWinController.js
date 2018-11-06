@@ -34,6 +34,7 @@ Ext.define('top.view.order.orderWinController', {
       }
       me.lookupReference('symbolImg').show();
     }
+    me.lookupReference('lookupSymbol').getStore().getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/');
 
     if (view.priceColumnName != 'Bid' && view.priceColumnName != 'Ask') {
       view.priceColumnName = 'Bid';
@@ -399,6 +400,7 @@ Ext.define('top.view.order.orderWinController', {
       this.lookupReference('symbolImg').getEl().set({src: ''});
     }
   },
+
 
   lookupSymbolHandler: function (combo, record, eOpts) {
     var me = this;

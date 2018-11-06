@@ -1,4 +1,4 @@
-var TRADES = 'Trades';
+
 
 Ext.define('top.view.transactions.transactionsController', {
   extend: 'Ext.app.ViewController',
@@ -99,7 +99,8 @@ Ext.define('top.view.transactions.transactionsController', {
     me.mixins.tabhelper.init(me);
     me.ordersData = CONTROLLER.fix.orders;
     me.psTrades = Ext.create('top.service.PSObserver');
-    me.psTrades.add(TRADES, {params:me.getSettings()}, me.onPSTrades.bind(me), 10000);
+    me.TRADES = Math.random().toString(36).substr(2);
+    me.psTrades.add(me.TRADES, me.getSettings(), me.onPSTrades.bind(me), 10000);
     WINDOWSMNG.on('transactionSettingsChanged', me.transactionSettingsChangedHolder, me);
     WINDOWSMNG.on('portfolios_row_change', me.portfoliosRow_Change, me);
 
@@ -202,8 +203,8 @@ Ext.define('top.view.transactions.transactionsController', {
   transactionSettingsChangedHolder: function(transactionCommonSettings){
     console.log('transactionCommonSettings>>>>>>', transactionCommonSettings);
     var all = {};
-    Ext.apply(all, {params:this.getSettings()}, {filter:this.filter});
-    this.psTrades.update(TRADES, all);
+    Ext.apply(all, this.getSettings(), this.filter);
+    this.psTrades.update(this.TRADES, all);
   },
 
   rowDblClick:function(view, record , tr , rowIndex , e , eOpts ){
@@ -470,11 +471,11 @@ Ext.define('top.view.transactions.transactionsController', {
       me.subscribedOnOrderData = true;
     }
     if (me.isOrdersTab) {
-      me.psTrades.pause(TRADES);
+      me.psTrades.pause(me.TRADES);
     } else {
       var params = {};
-      Ext.apply(params, {params:me.getSettings()}, {filter:me.filter});
-      me.psTrades.update(TRADES, params);
+      Ext.apply(params, me.getSettings(), me.filter);
+      me.psTrades.update(me.TRADES, params);
     }
 
   },
@@ -515,7 +516,7 @@ Ext.define('top.view.transactions.transactionsController', {
   onCloseWin:function () {
     var me = this, view = me.getView();
     me.isStopped = true;
-    me.psTrades.remove('Trades');
+    me.psTrades.remove(me.TRADES);
     WINDOWSMNG.un('transactionSettingsChanged', me.transactionSettingsChangedHolder, me);
     WINDOWSMNG.un('portfolios_row_change', me.portfoliosRow_Change, me);
 
@@ -588,7 +589,7 @@ Ext.define('top.view.transactions.transactionsController', {
     if (value){
       if (me.masterRecord) {
         console.log('FillTab setDynamic', me.masterRecord);
-        me.createFilter();
+        me.createFilter('portfolio', me.masterRecord.name);
       }
     } else {
       me.clearFilter('portfolio');

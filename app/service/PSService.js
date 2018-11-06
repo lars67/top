@@ -8,6 +8,7 @@ Ext.define('top.service.PSService', {
     delayedCommands: [],
     messagesTypes1: [],
     currencies: null,
+    needFireEvent: ['add_trade', 'delete_trade'],
 
     reInit: function (callback, loginObj) {
         this.inited = false;
@@ -219,10 +220,17 @@ Ext.define('top.service.PSService', {
 
         })
     },
-
+    fireEventIfNeed: function(command){
+        var com = command.toLowerCase();
+        if(this.needFireEvent.includes(com)){
+            WINDOWSMNG.fireEvent('ps_command_'+com);
+        }
+    },
     sendCommand: function (command, params, callback) {
         if (this.communicator) {
+            this.fireEventIfNeed(command);
             return this.communicator.sendCommand(command, params, callback);
+
         } else {
             this.delayedCommands.push({command: command, params: params, callback: callback});
         }

@@ -1,69 +1,114 @@
 Ext.define('top.service.PSObserver', {
 
   constructor: function (config) {
-    this.initConfig(config);
-    this.observers = {};
-    CONTROLLER.getPSService().init(function () {
-    });
+    var me = this;
+    me.initConfig(config);
+    me.observers = {};
+    me.trades = [];
+    me.TRADES = Math.random().toString(36).substr(2);
+    me.lastRequest =
+       CONTROLLER.getPSService().init(function (service) {
+         CONTROLLER.getPSService().sendCommand('TRADES', {}, {
+           one: true, decode: true, handler: function (data) {
+             if (typeof data === 'string') {
+               me.trades = [];
+             } else {
+               me.trades = data
+             }
+           }
+         });
+       });
+    WINDOWSMNG.on('ps_command_add_trade', function () {
+      setTimeout(function () {
+        me.request();
+      }, 1000);
+    })
   },
 
-  isParamsChanged: function(obj1, obj2) {
-      return JSON.stringify(obj1) !== JSON.stringify(obj2);
+  isParamsChanged: function (obj1, obj2) {
+    return JSON.stringify(obj1) !== JSON.stringify(obj2);
   },
-  request: function (observer) {
-    var me = this,
-        params = observer.params.filter ? {} : observer.params.params;
-    CONTROLLER.getPSService().sendCommand(observer.command, params, {
+  getDate: function (date) {
+    return date ? date.split('T').shift() : '0';
+  },
+  filterData: function (filters) {
+    var me = this;
+    if (filters) {
+      var data = me.trades.filter(function (item) {
+        var o = Object.keys(filters).every(function (key) {
+          if (key === 'from') {
+            return me.getDate(item.trade_time) >= filters[key]
+          } else if (key === 'to') {
+            return me.getDate(item.trade_time) <= filters[key]
+          } else {
+            return item[key] === filters[key]
+          }
+        })
+        return o;
+      });
+      return data
+    } else {
+      return trades;
+    }
+
+  },
+  loadData: function (observer) {
+    var me = this;
+    observer.callback(me.filterData(observer.params));
+    //observer.timer = setTimeout(function(){
+    //  me.request(observer);
+    //}, observer.delay);
+  },
+  request: function () {
+    var me = this;
+    //CONTROLLER.getPSService().sendCommand('TRADES',{from: Ext.util.Format.date(me.lastRequestDate,'Y-m-dTH:i:s')}, {
+    CONTROLLER.getPSService().sendCommand('TRADES', {}, {
       one: true, decode: true, handler: function (data) {
         if (typeof data === 'string') {
-          data = [];
+          me.trades = [];
         } else {
-          var filter = observer.params.filter;
-          if (filter) {
-            data = data.filter(function(item){
-              var o= Object.keys(filter).every(function(key){
-                return item[key] === filter[key]
-              })
-              return o;
-            });
-          }
+          me.trades = data
         }
-        observer.callback(data);
-        observer.timer = setTimeout(function(){
-             me.request(observer);
-        }, observer.delay);
-    }});
+        Object.keys(me.observers).forEach(function (key) {
+          var observer = me.observers[key];
+          if (observer && observer.callback) {
+            me.loadData(observer);
+          }
+        });
+      }
+    });
+    me.lastRequestDate = new Date();
   },
-  add: function(command, params, callback, delay){
-    this.observers[command] = {command:command, params:params, callback:callback, delay:delay};
+  add: function (key, params, callback, delay) {
+    this.observers[key] = {params: params, callback: callback, delay: delay};
   },
-  update: function(command, params){
+  update: function (command, params) {
     var observer = this.observers[command];
     if (observer) {
       observer.timer && clearTimeout(observer.timer);
-      if(!this.isParamsChanged(observer.params, params)) {
+      if (!this.isParamsChanged(observer.params, params)) {
         observer.callback([]);
       }
       Ext.apply(observer, {params: params});
-      this.request(this.observers[command]);
+      this.loadData(this.observers[command]);
     } else {
-      throw new Error('ERR.PSObserver '+ command+' is absent');
+      throw new Error('ERR.PSObserver ' + command + ' is absent');
     }
   },
-  pause: function(command){
-    var observer = this.observers[command];
-    if (observer) {
-      observer.timer && clearTimeout(observer.timer);
-    }
+  pause: function (command) {
+    //var observer = this.observers[command];
+   /// if (observer) {
+   ///   observer.timer && clearTimeout(observer.timer);
+    ///}
   },
-  resume: function(command){
-    var observer = this.observers[command];
-    if (observer) {
-     observer.timer && clearTimeout(observer.timer);
-      this.request(this.observers[command]);
-    }
+  resume: function (command) {
+    //var observer = this.observers[command];
+    //if (observer) {
+    //  observer.timer && clearTimeout(observer.timer);
+    //  this.request(this.observers[command]);
+    //}
   },
-  remove: function(command){
+  remove: function (command) {
     var observer = this.observers[command];
     if (observer) {
       observer.timer && clearTimeout(observer.timer);
