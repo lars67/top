@@ -60,7 +60,10 @@ Ext.define('top.view.settings.Settings', {
                         break;
                 }
             }
-            me.setActiveTab(num);
+            Ext.defer(function(){
+              me.setActiveTab(num);
+            }, 50)
+
 
 
         }

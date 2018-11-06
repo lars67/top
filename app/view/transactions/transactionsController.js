@@ -373,7 +373,7 @@ Ext.define('top.view.transactions.transactionsController', {
 
   canUse : function(msg){
     var isTrade = msg.hasOwnProperty(828),
-        isNowTrade = this.currentBtnTab && this.currentBtnTab.getText() == 'Trade',
+        isNowTrade = this.currentBtnTab && this.currentBtnTab.getText() == 'Trades',
         isAll = this.currentBtnTab && this.currentBtnTab.getText() == 'All';
     return  isAll || (isTrade && isNowTrade) || (!isTrade && !isNowTrade);
 
