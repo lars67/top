@@ -6,7 +6,6 @@ Ext.define('top.service.PSObserver', {
     me.observers = {};
     me.trades = [];
     me.TRADES = Math.random().toString(36).substr(2);
-    me.lastRequest =
        CONTROLLER.getPSService().init(function (service) {
          CONTROLLER.getPSService().sendCommand('TRADES', {}, {
            one: true, decode: true, handler: function (data) {
@@ -14,6 +13,12 @@ Ext.define('top.service.PSObserver', {
                me.trades = [];
              } else {
                me.trades = data
+               Object.keys(me.observers).forEach(function (key) {
+                 var observer = me.observers[key];
+                 if (observer && observer.callback) {
+                   me.loadData(observer);
+                 }
+               });
              }
            }
          });
@@ -81,6 +86,7 @@ Ext.define('top.service.PSObserver', {
   },
   add: function (key, params, callback, delay) {
     this.observers[key] = {params: params, callback: callback, delay: delay};
+    this.loadData(this.observers[key]);
   },
   update: function (command, params) {
     var observer = this.observers[command];

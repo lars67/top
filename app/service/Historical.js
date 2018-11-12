@@ -2,8 +2,11 @@ Ext.define('top.service.Historical', {
     requires: [
         'top.tools.YQLRequest'
     ],
+    todayUpdated: {},
     getHistorical: function (symbol, range, symbolSource, callback) {
-        var historicData = [], hasHistoricData = false,
+        var me = this,
+           historicData = [], hasHistoricData = false,
+
             today = new Date(),
             attempt = 0,
             range = range || '1y';
@@ -119,21 +122,23 @@ Ext.define('top.service.Historical', {
          }, '?format=json&');
          }
          */
-        DB.db.historical.get(symbol + '_'+symbolSource+'_' + range).then(function (data) {
+        var key = symbol + '_'+symbolSource+'_' + range;
+        DB.db.historical.get(key).then(function (data) {
             if (data && data.data) {
                 historicData = data.data;
                 hasHistoricData = historicData.length > 0 && historicData[0][0] && historicData[0][1];
             }
         })['finally'](function (i) {
             if (!hasHistoricData) {
-                if (symbolSource === 'iex') {
-                    loadDataIEX();
-                } else {
-                    loadDataYahoo();
-                }
-
+              loadDataIEX();
+              me.todayUpdated[key] = true;
             } else {
+              if (!me.todayUpdated[key]) {
+                loadDataIEX();
+                me.todayUpdated[key] = true;
+              } else {
                 callback(historicData);
+              }
             }
         });
 

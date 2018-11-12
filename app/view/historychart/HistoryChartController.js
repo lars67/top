@@ -37,10 +37,41 @@ Ext.define('top.view.historychart.HistoryChartController', {
             WINDOWSMNG.on('portfolio_content_row_change', this.marketgridRowChange, this);
             WINDOWSMNG.on('showNewsInChart_changed', me.showNewsInChartChanged, me);
         }
-
+        me.TRADES = me.view.chartContainerName
     },
 
+    getChartTrades: function() {
+        var me = this,
+            params = {  underlying: me.view.symbol };
+        if(!me.psTrades) {
+          CONTROLLER.getPSService().init(function() {
+            me.psTrades = CONTROLLER.getPSObserver();
+            me.psTrades.add(me.TRADES, params, me.onPSTrades.bind(me), 10000);
+          });
+        } else {
+          me.psTrades.update(me.TRADES, params);
+        }
+    },
+   onPSTrades: function(trades) {
+     var me = this;
+     console.log('-----------------TRADES >>> ', trades);
+     var points =  trades.map(function(trade, i){
+       return {
+         x:  top.tools.Util.toDate(trade.trade_time),
+         text: Ext.String.format('Date:{0}<br/>' +
+            'Price:{1}<br/>' +
+            'Volume:{2}',
+            trade.trade_time.split('T').shift(),
+            Ext.util.Format.number(trade.price,'0.####'),
+            Ext.util.Format.number(trade.volume,'0.####')),
+         title:' ',
+         shape: trade.side === 'S' ? 'url(resources/images/up_green.png)' : 'url(resources/images/down_red.png)'
+       }
 
+     });
+
+     me.showFlags('flagTrades', points, false);
+   },
     tryAddChart: function(){
         var me = this;
         if ( me.view.record) {
@@ -223,6 +254,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
                     me.initNewsService();
                     me.processRecordSymbolNews(true);
                 }
+                me.getChartTrades();
 
             } else if (!me.isStopped){
                 Ext.defer(tryAddData, 100);
@@ -240,6 +272,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
             me.loadingSymbol = symbol;
             tryAddData([]);
         }
+
     },
 
     chartTypeHandler:function (item, e, eOpts) {
@@ -273,8 +306,13 @@ Ext.define('top.view.historychart.HistoryChartController', {
                 chart.yAxis[1].options.height = h3;
                 chart.yAxis[1].options.top = 3 * h3 + 3;
             }
-            chart.setSize(w, h, false);
-            chart.redraw();
+            chart.setSize(w, h, true);
+            var chartTop = chart.get('chartTop');
+            setTimeout(function(){
+              chartTop.update({type: me.lastChartType})
+            }, 100)
+
+
         }
     },
 
@@ -291,11 +329,10 @@ Ext.define('top.view.historychart.HistoryChartController', {
             }
 
         ];
-        this.lastChartType = 'area';
+        this.lastChartType = this.view.chartType || 'area';
         var chartSeries = [
             {
                 name:me.view.symbol,
-                //data:me.getChartData(),
                 type : this.lastChartType,
                 threshold : null,
                 tooltip : {
@@ -322,31 +359,27 @@ Ext.define('top.view.historychart.HistoryChartController', {
                 id:"flagNews",
                 shape: 'circlepin',
                 width:16,
-                tooltip:{
-                    useHtml:true
-
-                },
+                tooltip:{ useHtml:true },
                 title:'N',
                 events:{
                    click:me.clickChartFlag.bind(me)
                 },
                 showInLegend: false
-            }/*,
-            {
-                type: 'flags',
-                data: [],
-                id: 'flagDividends',
-                onSeries: 'chartTop',
-                shape: 'squarepin',
-                title:'D',
-                width: 16,
-                showInLegend: false
-            }*/
+            },
+           {
+             type:'flags',
+             data:[],
+             id:'flagTrades',
+             width:22,
+             tooltip:{ useHtml:true},
+             title:'',
+             onSeries: 'chartTop',
+             showInLegend: false
+           }
         ];
         if (me.view.needShowVolume && chartSeries) {
             chartSeries.push({
                 name:'Volume',
-        //        data:volumes,
                 type:'column',
                 id:'chartVolume',
                 dataGrouping:{enabled:me.view.grouping},
@@ -374,20 +407,16 @@ Ext.define('top.view.historychart.HistoryChartController', {
 
 
         me.chart = new Highcharts.StockChart({
-            credits : {
+          credits : {
                 enabled : false
             },
-            chart:{
+          chart:{
                 renderTo:me.view.chartContainerName,
                 marginTop:3,
                 animation:true,
                 spacingBottom:0,
-                events: {
-
-                }
-            },
-
-
+                events: {}
+          },
           legend: {
                 enabled: true,
                 floating: true,
@@ -482,6 +511,8 @@ Ext.define('top.view.historychart.HistoryChartController', {
     },
     onCloseWin:function () {
         var view = this.getView();
+        this.psTrades.remove(this.TRADES);
+        this.psTrades = null;
         this.isStopped = true;
         if (this.view.isWindowed) {
             this.view.up('window').un('activate', this.onWindowActivate);
@@ -608,7 +639,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
         if (this.newsSymbolLoader) {
             this.newsSymbolLoader.stop();
             this.newsService.stop();
-            this.clearFlags(true);
+            this.clearFlags('flagNews');
         }
     },
 
@@ -637,37 +668,49 @@ Ext.define('top.view.historychart.HistoryChartController', {
         }
     },
 
-    clearFlags: function(onlyNews){
-        var me = this;
-        if (me.chart) {
-            if (me.chart.get("flagNews")) {
-                me.chart.get("flagNews").setData([]);
+    clearFlags: function(flagName){
+        var me = this,
+            needClear = flagName ? [flagName] : ['flagNews', 'flagTrades']
+        if (me.chart ) {
+          needClear.forEach(function(flag){
+            if (me.chart.get(flag)) {
+              me.chart.get(flag).setData([]);
             }
-            /*if (!onlyNews) {
-                if (me.chart.get("flagDividends")) {
-                    me.chart.get("flagDividends").setData([]);
-                }
-            }*/
+          })
         }
     },
 
+    showFlags: function(flagName, points, canDrawDirect){
+        var me = this;
+        console.log(flagName);
+        var flag = me.chart.get(flagName);
+        if (flag) {
+          me.clearFlags(flagName);
+          for (var j = 0; j < points.length; j++) {
+            flag.addPoint(points[j]);
+          }
+          if (!canDrawDirect) {
+            flag.update();
+          }
+        }
+    },
     newsProcess:function (symbol,data, append){
         var me = this;
         console.log(WINDOWSMNG.getTime()+ ' $$$$$$history newsProcess symbol'+me.currentTab.symbol+' news  %j', data);
 
         if (!SETTINGS.historyChart.showNewsInChart || !me.chart){
             me.flagSymbol = '';
-            me.clearFlags();
+            me.clearFlags('flagNews');
             return;
         }
         if ( symbol === me.currentTab.symbol) {
-            var flagNews = me.chart.get("flagNews");
+            var flagNews = me.chart.get('flagNews');
             oldFlagSymbol = me.flagSymbol;
             if(flagNews) {
                 console.log(WINDOWSMNG.getTime()+' history show news '+symbol+' oldFlagSymbol='+oldFlagSymbol+' len='+flagNews.data.length);
                 if (oldFlagSymbol != symbol){
                     me.flagSymbol = symbol;
-                    me.clearFlags();
+                    me.clearFlags('flagNews');
                 }else	{}
                 if (flagNews.data.length === data.length){
                     return;

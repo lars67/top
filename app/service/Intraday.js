@@ -54,15 +54,14 @@ Ext.define('top.service.Intraday', {
                 delete me.charts[symbol];
             }
 
-          var allData, hasOneDay = true, daySeparatorAtEnd=true;
+          var allData, hasOneDay = true;
             me.loadOneDateIEX(symbol, false).then( function(data){
               allData = data;
               me.loadOneDateIEX(symbol, true).then( function(data) {
-                if (Array.isArray(data)) {
+                if (Array.isArray(data) && data.length > 0 ) {
                   if (allData.length === 0) {
                     allData.push.apply(allData, data);
-                    daySeparatorAtEnd = false;
-                  }else if(allData[0].date !== data[0].date){
+                  }else if(allData[0].date !== data[0].date || allData[0].minute !== data[0].minute){
                     allData.push.apply(allData, data);
                     hasOneDay = false;
                   }
@@ -90,7 +89,7 @@ Ext.define('top.service.Intraday', {
                   }
                 });
                 if (hasOneDay && rows.length) {
-                  me.chartsDateSeparator[symbol]= rows[daySeparatorAtEnd ? rows.length-1: 0][0];
+                  me.chartsDateSeparator[symbol]= rows[rows.length-1][0];
                 }
                 me.charts[symbol] = rows;
                 me.lastLength[symbol] = rows[symbol];

@@ -383,6 +383,14 @@ Ext.define('top.controller.MainController', {
       return me.psService;
     },
 
+    getPSObserver: function() {
+      if (!this.psObserver) {
+        this.psObserver = Ext.create('top.service.PSObserver');
+      }
+      return this.psObserver;
+    },
+
+
     getIEXCompanyService:function() {
         var me= this;
         if (!me.iexCompanyService) {

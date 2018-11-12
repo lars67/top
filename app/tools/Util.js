@@ -281,6 +281,14 @@ Ext.define('top.tools.Util', {
 
                 xhr.send();
             })
-        }
+        },
+      toDate: function(dateText) {
+        var ar = dateText.split('T'),
+           dates = ar[0].split('-'),
+           times = ar[1].split('.').shift().split(':');
+           day = new Date(dates[0], parseInt(dates[1]) - 1,  dates[2],
+            times[0], times[1], times[2]);
+        return day;
+      }
     }
 });

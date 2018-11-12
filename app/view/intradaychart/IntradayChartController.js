@@ -36,9 +36,77 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
           WINDOWSMNG.on('lineorder_change', this.lineOrderChange, this);
           WINDOWSMNG.on('lineorder_new-remove', this.lineOrderNewRemove, this);
         }
+      me.TRADES = me.view.chartContainerName
     },
+  getChartTrades: function() {
+    var me = this,
+       params = {  underlying: me.view.symbol };
+    if(!me.psTrades) {
+      CONTROLLER.getPSService().init(function() {
+        me.psTrades = CONTROLLER.getPSObserver();
+        me.psTrades.add(me.TRADES, params, me.onPSTrades.bind(me), 10000);
+      });
+    } else {
+      me.psTrades.update(me.TRADES, params);
+    }
+  },
+  onPSTrades: function(trades) {
+    var me = this,
+       extremes = me.chart.xAxis[0].getExtremes();
+    console.log('-----------------TRADES >>> ', extremes, trades);
+    var points = trades
+      // .filter(function (trade) {
+      //   return top.tools.Util.toDate(trade.trade_time) >= extremes.min;
+      // })
+       .map(function (trade, i) {
+         var dateTime = top.tools.Util.toDate(trade.trade_time);
+         //dateTime = new Date( dateTime.getTime() + (dateTime.getTimezoneOffset() * 60000));
+        // var dateTimeT =  Date.UTC(dateTime.getUTCFullYear(), dateTime.getUTCMonth(), dateTime.getUTCDate(),
+           //  dateTime.getUTCHours(), dateTime.getUTCMinutes(), dateTime.getUTCSeconds());
+        // dateTimeT = new Date(dateTime);
+         var dateTimeT = new Date(dateTime.getTime() + dateTime.getTimezoneOffset() * 60000)//).toISOString();
+         return {
+           x: dateTime,
+           text: Ext.String.format('Time:{0}<br/>' +
+              'Price:{1}<br/>' +
+              'Volume:{2}',
+              Ext.Date.format(dateTimeT,'H:i:s, d M'), //trade.trade_time.split('.').shift()
+              Ext.util.Format.number(trade.price, '0.####'),
+              Ext.util.Format.number(trade.volume, '0.####')),
+           title: ' ',
+           shape: trade.side === 'S' ? 'url(resources/images/up_green.png)' : 'url(resources/images/down_red.png)'
+         }
 
-    getSnapshot: function () {
+       });
+
+    me.showFlags('flagTrades', points, false);
+  },
+  showFlags: function(flagName, points, canDrawDirect){
+    var me = this;
+    console.log(flagName);
+    var flag = me.chart.get(flagName);
+    if (flag) {
+      me.clearFlags(flagName);
+      for (var j = 0; j < points.length; j++) {
+        flag.addPoint(points[j]);
+      }
+      if (!canDrawDirect) {
+        flag.update();
+      }
+    }
+  },
+  clearFlags: function(flagName){
+    var me = this,
+       needClear = flagName ? [flagName] : ['flagNews', 'flagTrades']
+    if (me.chart ) {
+      needClear.forEach(function(flag){
+        if (me.chart.get(flag)) {
+          me.chart.get(flag).setData([]);
+        }
+      })
+    }
+  },
+  getSnapshot: function () {
         var me = this;
         return this.view.getSnapshot(
             {
@@ -91,11 +159,13 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
 
                 me.chart.series[0].setData([].concat(data));
                 me.chart.get('chartTop').update({name: symbol});
+                me.chart.xAxis[0].removePlotLine('dateSeparator');
                 if (me.intradayService.chartsDateSeparator[symbol]) {
                   me.chart.xAxis[0].addPlotLine({
                     color: '#0c9694',
                     width: 1,
                     dashStyle: 'longdashdot',
+                    id: 'dateSeparator',
                     value: me.intradayService.chartsDateSeparator[symbol],
                   });
 
@@ -105,7 +175,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                     var volumes = [];
                     for (var j = 0; j < data.length; j++)
                         volumes.push([data[j][0], data[j][5]]);
-                    me.chart.series[1].setData(volumes);
+                    me.chart.get('chartVolume').setData(volumes);
                 }
 
 
@@ -114,6 +184,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                 }
 
                 getOrders();
+                me.getChartTrades();
 
             } else if (!me.isStopped) {
                 me.tryAddDataTimer = Ext.defer(tryAddData, 100);
@@ -237,8 +308,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
 
     startUpdates: function () {
         var me = this;
-        console.log('startUpdates ' + top.tools.Util.timeNow());
-        me.updateTimer = Ext.defer(function () {
+       me.updateTimer = Ext.defer(function () {
             if (me.view) {
                 me.intradayService.getIntradayUpdates(me.view.symbol, me.symbolSource, function (changes) {
                     if (changes && changes.add && !me.isStopped) {
@@ -309,26 +379,35 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         var chartSeries = [
             {
                 name: me.view.symbol,
-                //  data:me.getChartData(),
-                animation: {
+                threshold: null,
+                tooltip : {
+                  valueDecimals : 2
+                },
+              dataGrouping: {enabled: false},
+              animation: {
                     duration: 1000
                 },
-                dataGrouping: {enabled: false},
-                id: 'chartTop',
-                threshold: null
+                id: 'chartTop'
+          },
+          {
+            type:'flags',
+            data:[],
+            id:'flagTrades',
+            width:22,
+            tooltip:{ useHtml:true},
+            title:'',
+            text:'aaa',
+            onSeries: 'chartTop',
+            showInLegend: false
           }
         ];
 
 
         if (me.view.needShowVolume && chartSeries) {
-            // var volumes = [];
-            // for (var j = 0; j < data.length; j++)
-            //     volumes.push([data[j][0], data[j][5]]);
 
             chartSeries.push({
                 name: 'Volume',
-                // data:volumes,
-                type: 'column',
+                 type: 'column',
                 id: 'chartVolume',
                 dataGrouping: {enabled: false},
                 animation: {
@@ -355,10 +434,10 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
 
 
         me.chart = new Highcharts.StockChart({
-            credits: {
+          credits: {
                 enabled: false
-            },
-            chart: {
+          },
+          chart: {
                 renderTo: me.view.chartContainerName,
                 marginTop: 3,
                 animation: true,
@@ -372,16 +451,14 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
 
                     }
                 },
-                spacingBottom: 0,
-               threshold: null
-            },
+          },
 
-            legend: {
+          legend: {
                 enabled: true,
                 floating: true,
                 align: 'left',
                 verticalAlign: 'top',
-                y: 0,
+                y: -5,
                 labelFormat: '<span style="color:{color}">{name}</span>: <b>{point.y:.4f}</b>',
                 title:{
                   text: '',
@@ -389,8 +466,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                 },
                 borderWidth: 0
             },
-            tooltip: {
-                valueDecimals: 4,
+          tooltip: {
                 enabled: true,
                 hideDelay: 100,
                 formatter: function (t) {
@@ -402,7 +478,8 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                 }
             },
 
-            series: chartSeries,
+
+          series: chartSeries,
             yAxis: chartYAxis,
             plotOptions: {
                 series: {
@@ -441,7 +518,16 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                 series: {
                     id: 'navigatorSeries'
                 }
+            },
+          tooltip:{
+            enabled: true,
+            formatter: function(t) {
+              if(this.point) {
+                  return this.point.text;
+              }
+              return false;
             }
+          }
         });
 
         me.setChartSize(me.chart, me.sizes[0], me.sizes[1]);
@@ -602,6 +688,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
     },
 
     setChartSize: function (chart, w, h) {
+      var me = this;
         if (chart) {
             if (chart.yAxis && this.view.needShowVolume) {
                 var h3 = (h - 35 - (this.view.showNavigator ? 40 : 0)) / 4;
@@ -609,17 +696,24 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                 chart.yAxis[1].options.height = h3;
                 chart.yAxis[1].options.top = 3 * h3 + 3;
             }
-            chart.setSize(w, h, false);
-            chart.redraw();
+            chart.setSize(w, h, true);
+            var chartTop =  me.chart.get('chartTop');
+            setTimeout(function(){
+              chartTop.update({type: me.view.chartType})
+            }, 100)
+
+
         }
     },
 
 
     resizeHandler: function (view, width, height, oldWidth, oldHeight) {
+       var me = this;
         this.sizes = [width, height - (this.view.showToolbar ? 40 : 0)];
         if (this.chart) {
             this.setChartSize(this.chart, width, height - (this.view.showToolbar ? 40 : 0));
         }
+
     },
 
     setChart: function (symbol,record) {

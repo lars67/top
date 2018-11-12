@@ -98,7 +98,7 @@ Ext.define('top.view.transactions.transactionsController', {
     SETTINGS.prepareCSS();
     me.mixins.tabhelper.init(me);
     me.ordersData = CONTROLLER.fix.orders;
-    me.psTrades = Ext.create('top.service.PSObserver');
+    me.psTrades = CONTROLLER.getPSObserver();
     me.TRADES = Math.random().toString(36).substr(2);
     me.psTrades.add(me.TRADES, me.getSettings(), me.onPSTrades.bind(me), 10000);
     WINDOWSMNG.on('transactionSettingsChanged', me.transactionSettingsChangedHolder, me);
@@ -517,6 +517,7 @@ Ext.define('top.view.transactions.transactionsController', {
     var me = this, view = me.getView();
     me.isStopped = true;
     me.psTrades.remove(me.TRADES);
+    me.psTrades = null;
     WINDOWSMNG.un('transactionSettingsChanged', me.transactionSettingsChangedHolder, me);
     WINDOWSMNG.un('portfolios_row_change', me.portfoliosRow_Change, me);
 
