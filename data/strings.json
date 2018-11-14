@@ -146,7 +146,7 @@
     "contractId" : "ContractId",
     "contractFeedId" : "ContractFeedId",
     "general" : "General",
-    "showNewsInChart" : "Show news in chart",
+    "showNewsInChart" : "Show news in charts",
     "portfoliosSettings" :  "Portfolios Settings",
     "display" : "Display",
     "textColor" : "Text Color",
@@ -357,5 +357,6 @@
     "isToday": "Today only",
     "dateFrom": "Date From",
     "dateTill": "Date Till",
+    "showTradesInChart": "Show Trades in charts",
     "end" : "End"
 }

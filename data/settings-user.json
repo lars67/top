@@ -10,13 +10,36 @@
  "news" : {
  },
  "transaction": {
-   "isToday" : true,
-   "from": "",
-   "till": ""
+  isToday : true,
+  from: "",
+  till: "",
+  ts1: true,
+  ts2: false,
+  ts4: false,
+  tt1: true,
+  tt2:true,
+  tt3:true,
+  tt4:true,
+  tt5:true,
+  tt6:true,
+  tt7:true,
+  tt8:true,
+  tt9:true,
+  tt10:true,
+  tt11:true,
+  tt20:true,
+  tt21:true,
+  tt22:true,
+  tt23:true,
+  tt24:true,
+  tt25:true,
+  tt26:true
+
  },
  "historyChart" : {
   "needShowVolume": true,
-  "showNewsInChart": false
+  "showNewsInChart": false,
+  "showTradesInChart": true
  },
  "intradayChart" : {
   "needShowVolume": true
@@ -24,8 +47,8 @@
  "fix":{
   servers:[
    {
-    name:"CITI",
-    senderCompID:"CITI",
+    name:"VICTOR",
+    senderCompID:"VICTOR",
     targetCompID:"FastMarket",
     fixVersion:"FIX.4.4",
     url:"ws://144.76.109.66:2005",

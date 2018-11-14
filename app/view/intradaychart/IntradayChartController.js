@@ -21,7 +21,6 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         me.lineHover = false;
         me.lineHoverDragged = false;
         me.delayRequest = 60000;
-
         Ext.defer(function () {
             var store = me.lookupReference('lookupSymbol').getStore();
             store.getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/');
@@ -35,6 +34,8 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
           WINDOWSMNG.on('portfolio_content_row_change', this.marketgridRowChange, this);
           WINDOWSMNG.on('lineorder_change', this.lineOrderChange, this);
           WINDOWSMNG.on('lineorder_new-remove', this.lineOrderNewRemove, this);
+          WINDOWSMNG.on('showTradesInChart_changed', this.showTradesInChartChanged, this);
+
         }
       me.TRADES = me.view.chartContainerName
     },
@@ -60,17 +61,14 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
       // })
        .map(function (trade, i) {
          var dateTime = top.tools.Util.toDate(trade.trade_time);
-         //dateTime = new Date( dateTime.getTime() + (dateTime.getTimezoneOffset() * 60000));
-        // var dateTimeT =  Date.UTC(dateTime.getUTCFullYear(), dateTime.getUTCMonth(), dateTime.getUTCDate(),
-           //  dateTime.getUTCHours(), dateTime.getUTCMinutes(), dateTime.getUTCSeconds());
-        // dateTimeT = new Date(dateTime);
-         var dateTimeT = new Date(dateTime.getTime() + dateTime.getTimezoneOffset() * 60000)//).toISOString();
+          var dateTimeT = new Date(dateTime.getTime() - 2 * dateTime.getTimezoneOffset() * 60000)//2shift highchart will show (timeoffset=0)
+         console.log(dateTime, dateTime.getTime() , dateTimeT, dateTimeT.getTime());
          return {
-           x: dateTime,
+           x: dateTimeT.getTime(),
            text: Ext.String.format('Time:{0}<br/>' +
               'Price:{1}<br/>' +
               'Volume:{2}',
-              Ext.Date.format(dateTimeT,'H:i:s, d M'), //trade.trade_time.split('.').shift()
+              Ext.Date.format(new Date(dateTime.getTime() -  dateTime.getTimezoneOffset() * 60000),'H:i:s, d M'), //trade.trade_time.split('.').shift()
               Ext.util.Format.number(trade.price, '0.####'),
               Ext.util.Format.number(trade.volume, '0.####')),
            title: ' ',
@@ -87,13 +85,26 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
     var flag = me.chart.get(flagName);
     if (flag) {
       me.clearFlags(flagName);
+      if (points.length) {
+     /* var extremes = me.chart.xAxis[0].getExtremes();//view part top chart
+      var newExtr = extremes.max;*/
       for (var j = 0; j < points.length; j++) {
-        flag.addPoint(points[j]);
+        flag.addPoint(points[j], !canDrawDirect);
+       // if (newExtr < points[j].x) {
+       //   newExtr = points[j].x
       }
+      }
+      //console.log('extr>>>',newExtr,extremes.max);
       if (!canDrawDirect) {
-        flag.update();
+//        flag.update();
+        me.chart.redraw();
+       /* if (newExtr !== extremes.max) {
+          me.chart.xAxis[0].setExtremes(extremes.min, newExtr)
+          me.chart.xAxis[1].setExtremes(extremes.min, newExtr)
+        }*/
       }
-    }
+     }
+
   },
   clearFlags: function(flagName){
     var me = this,
@@ -397,6 +408,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
             tooltip:{ useHtml:true},
             title:'',
             text:'aaa',
+            y:0,
             onSeries: 'chartTop',
             showInLegend: false
           }
@@ -432,7 +444,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
 
         }
 
-
+        var d = new Date();
         me.chart = new Highcharts.StockChart({
           credits: {
                 enabled: false
@@ -482,6 +494,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
           series: chartSeries,
             yAxis: chartYAxis,
             plotOptions: {
+
                 series: {
                   threshold: null
                 },
@@ -506,6 +519,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
 
                 }
             },
+
             rangeSelector: {
                 enabled: false
             },
@@ -519,6 +533,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                     id: 'navigatorSeries'
                 }
             },
+
           tooltip:{
             enabled: true,
             formatter: function(t) {
@@ -841,6 +856,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         if (this.view.isWindowed) {
             WINDOWSMNG.un('marketgrid_row_change', this.marketgridRowChange, this);
             WINDOWSMNG.un('portfolio_content_row_change', this.marketgridRowChange, this);
+            WINDOWSMNG.un('showTradesInChart_changed', this.showTradesInChartChanged, this);
             this.view.up('window').un('activate', this.onWindowActivate);
         }
         this.isStopped = true;
@@ -902,6 +918,21 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         me.enableTradeFrom(false);
 
     },
+
+  showTradesInChartChanged: function(newValue) {
+    var me = this;
+    if (newValue) {
+      me.getChartTrades(function(){
+        me.chart.redraw();
+      });
+    } else {
+      if (me.psTrades) {
+        me.psTrades.remove(this.TRADES);
+        me.psTrades = null;
+      }
+      me.clearFlags('flagTrades');
+    }
+  },
 
 
 });

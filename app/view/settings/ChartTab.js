@@ -43,6 +43,26 @@ Ext.define('top.view.settings.ChartTab', {
             delay: 100
           }
         }
+      },
+      {
+        xtype: 'checkboxfield',
+        name: 'showTradesInChart',
+        fieldLabel: STRINGS.get('showTradesInChart'),
+        labelWidth : 200,
+        padding: '5 0 0 0',
+        boxLabel: '',
+        listeners:{
+          change:function(chk, newValue, oldValue){
+            SETTINGS.save(newValue, 'showTradesInChart', 'historyChart');
+            WINDOWSMNG.fireEvent('showTradesInChart_changed',newValue);
+          },
+          afterrender: {
+            fn: function(chk) {
+              chk.setValue(SETTINGS.historyChart.showTradesInChart);
+            },
+            delay: 100
+          }
+        }
       }
 
     ]

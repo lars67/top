@@ -1,4 +1,5 @@
 Ext.define('top.service.Intraday', {
+
     requires: [
         'top.tools.YQLRequest'
     ],
@@ -8,6 +9,14 @@ Ext.define('top.service.Intraday', {
     currentSymbol: '',
     interval: '1min',
 
+    getIEXShift: function(h){
+      var me = this;
+      if(!me.localZone) {
+        var d = new Date();
+        me.localZone = d.getTimezoneOffset()/60;
+      }
+      return h + 5- 2*this.localZone;//Highchart will use UTC (convert to timezoneoffset=0)
+    },
     getUnixTime: function (v) {
         v = v.replace('_', ' ');
         return new Date(v).getTime();
@@ -73,7 +82,7 @@ Ext.define('top.service.Intraday', {
                     var date = obj.date.substring(6),
                        day = new Date(obj.date.substring(0,4), parseInt(obj.date.substring(4,6))-1,date),
                        hm = obj.minute.split(':');
-                    day.setHours(parseInt(hm[0]));
+                    day.setHours(me.getIEXShift(parseInt(hm[0])));
                     day.setMinutes(parseInt(hm[1]))
                     day.setSeconds(0);
                     day.setMilliseconds(0);
@@ -131,7 +140,7 @@ Ext.define('top.service.Intraday', {
                                 date = obj.date.substring(6),
                                 day = new Date(obj.date.substring(0,4), parseInt(obj.date.substring(4,6))-1,date),
                                 hm = obj.minute.split(':');
-                                day.setHours(parseInt(hm[0]));
+                                day.setHours(me.getIEXShift(parseInt(hm[0])));
                                 day.setMinutes(parseInt(hm[1]))
                                 day.setSeconds(0);
                                 day.setMilliseconds(0);

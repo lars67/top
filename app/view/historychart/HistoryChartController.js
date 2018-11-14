@@ -36,20 +36,25 @@ Ext.define('top.view.historychart.HistoryChartController', {
             WINDOWSMNG.on('marketgrid_row_change', me.marketgridRowChange, me);
             WINDOWSMNG.on('portfolio_content_row_change', this.marketgridRowChange, this);
             WINDOWSMNG.on('showNewsInChart_changed', me.showNewsInChartChanged, me);
+            WINDOWSMNG.on('showTradesInChart_changed', me.showTradesInChartChanged, me);
         }
         me.TRADES = me.view.chartContainerName
     },
 
-    getChartTrades: function() {
+    getChartTrades: function(callback) {
         var me = this,
-            params = {  underlying: me.view.symbol };
-        if(!me.psTrades) {
-          CONTROLLER.getPSService().init(function() {
-            me.psTrades = CONTROLLER.getPSObserver();
-            me.psTrades.add(me.TRADES, params, me.onPSTrades.bind(me), 10000);
-          });
-        } else {
-          me.psTrades.update(me.TRADES, params);
+             params = {  underlying: me.view.symbol };
+        if (SETTINGS.historyChart && SETTINGS.historyChart.showTradesInChart) {
+          if (!me.psTrades) {
+            CONTROLLER.getPSService().init(function () {
+              me.psTrades = CONTROLLER.getPSObserver();
+              me.psTrades.add(me.TRADES, params, me.onPSTrades.bind(me), 10000);
+              callback && callback();
+            });
+          } else {
+            me.psTrades.update(me.TRADES, params);
+            callback && callback();
+          }
         }
     },
    onPSTrades: function(trades) {
@@ -251,6 +256,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
                     me.chart.get('chartVolume').setData(volumes);
                 }
                 if (SETTINGS.historyChart && SETTINGS.historyChart.showNewsInChart) {
+                    me.clearFlags('flagNews')
                     me.initNewsService();
                     me.processRecordSymbolNews(true);
                 }
@@ -373,6 +379,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
              width:22,
              tooltip:{ useHtml:true},
              title:'',
+             y:0,
              onSeries: 'chartTop',
              showInLegend: false
            }
@@ -511,14 +518,17 @@ Ext.define('top.view.historychart.HistoryChartController', {
     },
     onCloseWin:function () {
         var view = this.getView();
-        this.psTrades.remove(this.TRADES);
-        this.psTrades = null;
+        if (this.psTrades) {
+          this.psTrades.remove(this.TRADES);
+          this.psTrades = null;
+        }
         this.isStopped = true;
         if (this.view.isWindowed) {
             this.view.up('window').un('activate', this.onWindowActivate);
             WINDOWSMNG.un('marketgrid_row_change', this.marketgridRowChange, this);
             WINDOWSMNG.un('portfolio_content_row_change', this.marketgridRowChange, this);
             WINDOWSMNG.un('showNewsInChart_changed', this.showNewsInChartChanged, this);
+            WINDOWSMNG.un('showTradesInChart_changed', this.showTradesInChartChanged, this);
             if (view.up('window') && view.up('window').dd) {
                 view.up('window').dd.removeListener('dragend', this.onWinDragEnd, this);
             }
@@ -644,7 +654,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
     },
 
     showNewsInChartChanged: function(newValue) {
-        var me =this;
+        var me = this;
         if (newValue) {
             me.initNewsService();
             me.processRecordSymbolNews(true);
@@ -652,6 +662,23 @@ Ext.define('top.view.historychart.HistoryChartController', {
             me.closeNewsService();
         }
     },
+
+   showTradesInChartChanged: function(newValue) {
+      var me = this;
+      if (newValue) {
+        me.getChartTrades(function(){
+          me.chart.redraw();
+        });
+
+
+      } else {
+        if (me.psTrades) {
+          me.psTrades.remove(this.TRADES);
+          me.psTrades = null;
+        }
+        me.clearFlags('flagTrades');
+      }
+   },
 
     processRecordSymbolNews : function(reset) {
         var me = this;
