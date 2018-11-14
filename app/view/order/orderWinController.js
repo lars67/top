@@ -13,6 +13,7 @@ Ext.define('top.view.order.orderWinController', {
       w.setTitle(STRINGS.get(me.isTrade ? 'trade' : 'order'));
     }
   },
+  orderService: Ext.create('top.service.OrderService'),
   afterRenderHandler: function (opts) {
     var me = this;
     var view = this.getView(),
@@ -213,47 +214,34 @@ Ext.define('top.view.order.orderWinController', {
   send: function (buyOrSell) {
     var me = this,
        viewModel = me.getViewModel(),
+        formData = {},
        dt = new Date();
+
     if (me.isPS) {
       var portfolio = me.lookupReference('tifs_combo').selection.data;
-      /*var portfolio = CONTROLLER.getPSService().portfolios.find(function(p) {
-       return p.portfolio_id == 38;
-       })*/
       if (portfolio) {
-        localStorage.top_lastOrderPortfolioId = portfolio.value;
-        CONTROLLER.getPSService().sendCommand('Add_TRADE', {
-          PORTFOLIO_ID: portfolio.value,
-          TYPE: me.lookupReference('orderType').getValue(),
-          SYMBOL: me.record.Symbol || me.record.symbol,
-          CURRENCY: me.record.Currency || 'USD',// || portfolio.currency,
-          SIDE: buyOrSell,
-          PRICE: $("#ow_price-inputEl").val(),
-          VOLUME: $("#ow_vol-inputEl").val(),
-          FEE: $("#fee").val()
-        }, {
-          one: true,
-          handler: function (data, id, rez) {
-            if (Array.isArray(data)) {
-              CONTROLLER.showNotification('', 'Trade', '<b>Order was sent successfully</b>', 3000);
-              me.getView().up('window').close();
-            } else {
-              Ext.Msg.alert('Problem', 'Order is not sended ' + rez);
-            }
-          }
-        });
+        formData = {
+          buyOrSell: buyOrSell,
+          portfolioId:portfolio.value,
+          type: me.lookupReference('orderType').getValue(),
+          side: buyOrSell,
+          price: $("#ow_price-inputEl").val(),
+          volume: $("#ow_vol-inputEl").val(),
+          fee: $("#fee").val()
+        };
+
       } else {
         Ext.Msg.alert('Problem', 'Portfolio info unknown');
       }
     } else {
-
-
-      console.log('$$$ send. ');
-      me.nord = localStorage[WINDOWSMNG.wsname + 'nord'] || 0;
-      me.nord++;
-      localStorage[WINDOWSMNG.wsname + 'nord'] = me.nord;
-      if (me.isChange) {
-        doUpdate(me.view.order);
-      } else {
+        formData = {
+         // portfolioId:portfolio.value,
+        //  type: me.lookupReference('orderType').getValue(),
+        //  side: buyOrSell,
+          price: $("#ow_price-inputEl").val(),
+          volume: $("#ow_vol-inputEl").val(),
+        };
+      if (!me.isChange) {
         var exs = viewModel.get('exchange'),
            secObj = me.lookupReference('exchange').selection.data ||
               me.record.security;
@@ -276,77 +264,34 @@ Ext.define('top.view.order.orderWinController', {
             return;
           }
         }
-        if (secObj && secObj[22] && secObj[48]) {
-          doSend(secObj);
-        } else {
+        if (!(secObj && secObj[22] && secObj[48])) {
           Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
+          return
         }
+        formData.secObj = secObj;
+        formData.tif = viewModel.get('tif');//59
+        formData.type = viewModel.get('type');
+        formData.buyOrSell= buyOrSell;
+
       }
     }
-
-    function doSend(sec) {
-      var msg = {
-        35: 'D',
-        //   21:viewModel.get('handlInst'),//21
-        55: me.record.Symbol,//55
-        11: me.nord + "_" + (1 + dt.getMonth()) + "_" + dt.getDate(),
-        54: buyOrSell == 'B' ? 1 : 2,//54
-        59: viewModel.get('tif'),//59
-        40: viewModel.get('type'),//40
-        60: top.service.FixWSClient.getUTCTimeStamp(),
-        44: $("#ow_price-inputEl").val(),//44
-        15: sec[15],//'EUR',
-        22: sec[22],//4,
-        48: sec[48],//'NL0000238301',
-        100: sec.exchange,//exs,//'XTRA',
-        528: 'A',
-        //   386:0,
-        //    110:0,
-        //    111:0,
-        38: $("#ow_vol-inputEl").val()//38,
-
-      }
-      var fix = CONTROLLER.fix.getSession(secObj.server);
-      if (fix && fix.connected) {
-        fix.send(msg);
-        me.getView().up('window').close();
-      } else {
-        CONTROLLER.showNotification('', 'FIX Server ' + fix.sessionName, 'Error in connection establishment', 5000)
-      }
-    }
-
-    function doUpdate(order) {
-      var msg = {
-        35: 'G',
-        11: me.nord + "_" + (1 + dt.getMonth()) + "_" + dt.getDate(),
-        15: order[15],
-        22: order[22],
-        40: order[40],
-        41: order[11],
-        48: order[48],
-        54: order[54],
-        55: order[55],
-        60: top.service.FixWSClient.getUTCTimeStamp(),
-        100: order[30],
-        //59: viewModel.get('tif'),//59
-
-        44: $("#ow_price-inputEl").val(),//44
-        38: $("#ow_vol-inputEl").val()//38,
-
-      };
-      var fixWS = CONTROLLER.fix.getSession({senderCompID: order[56], targetCompID: order[49]});//inverse 49 56
-      if (fixWS) {
-        if (fixWS.connected) {
-          fixWS.send(msg);
-          me.getView().up('window').close();
-        } else {
-          CONTROLLER.showNotification('', 'FIX Server ' + fixWS.sessionName, 'Error in connection establishment', 5000);
-        }
-      } else {
-        CONTROLLER.showNotification('', 'FIX Server', 'Can\'t find FIX server', 5000);
-      }
-    }
-
+    me.orderService.send(me.isPS,me.isChange, formData, me.record, me.order)
+        .then(
+            function(data, rez){
+              if (me.isPS) {
+                if (Array.isArray(data)) {
+                  CONTROLLER.showNotification('', 'Trade', '<b>Order was sent successfully</b>', 3000);
+                  me.getView().up('window').close();
+                } else {
+                  Ext.Msg.alert('Problem', 'Order is not sended ' + rez);
+                }
+              } else {
+                me.getView().up('window').close();
+              }
+            },
+            function(errAr){
+              CONTROLLER.showNotification(errAr[0], errAr[1], errAr[2], 5000);
+            })
   },
 
   /*
