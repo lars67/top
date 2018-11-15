@@ -289,6 +289,11 @@ Ext.define('top.tools.Util', {
            day = new Date(dates[0], parseInt(dates[1]) - 1,  dates[2],
             times[0], times[1], times[2]);
         return day;
+      },
+      getAttr: function(attrName, str) {
+        const regex = new RegExp(attrName+'="([^"]+)"',"m");
+        var m = str.match(regex);
+        return m[0]
       }
     }
 });

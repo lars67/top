@@ -5,7 +5,7 @@ Ext.define('top.service.OrderService', {
       isChange,
       formData,
       record,
-      irder
+      order
       /*
        buyOrSell
 
@@ -24,7 +24,7 @@ Ext.define('top.service.OrderService', {
     return new Ext.Promise(function (resolve, reject) {
       if (isPS) {
           localStorage.top_lastOrderPortfolioId = formData.portfolioId;
-          var idh = CONTROLLER.getPSService().sendCommand('Add_TRADE', {
+          var idh = CONTROLLER.getPSService().sendCommand('ADD_TRADE', {
             PORTFOLIO_ID: formData.portfolioId,
             TYPE: formData.type,
             SYMBOL: record.Symbol || record.symbol,
@@ -34,9 +34,9 @@ Ext.define('top.service.OrderService', {
             VOLUME: formData.volume,
             FEE: formData.fee
           }, {
-            one: true,
+            //one: true,
             handler: function (data, id, rez) {
-              resolve(data, rez)
+              resolve(data)
             }
           });
           if (idh < 0) {
@@ -122,5 +122,57 @@ Ext.define('top.service.OrderService', {
       }
 
     })
+  },
+
+  closeTrade: function(portfolioId, portfolioConentRow) {
+    console.log('portfolioConentRow', portfolioConentRow);
+    var me = this,
+        symbol = portfolioConentRow.underlying;
+    top.tools.Util.request('https://api.iextrading.com/1.0/stock/' + symbol + '/quote').then(
+        function (request) {
+          var json = '';
+          try {
+            symbolPrices = JSON.parse(request.currentTarget.response)
+            console.log(symbolPrices)
+            console.log(json);
+            var formData = {
+              portfolioId: portfolioId,
+              type: portfolioConentRow.type,
+              buyOrSell: portfolioConentRow.marketValue < 0 ? 'B' : 'S',
+              price: portfolioConentRow.marketValue < 0 ? symbolPrices.iexAskPrice : symbolPrices.iexBidPrice,
+              volume: Math.abs(portfolioConentRow.marketValue),
+              fee: portfolioConentRow.fee
+            }
+            console.log(formData)
+            me.send(true, false, formData , {
+              symbol: symbol,
+              currency: portfolioConentRow.currency || 'USD'
+            }).then(
+                function(data){
+                  //if (me.isPS) {
+                    if (!Array.isArray(data)) {
+                      CONTROLLER.showNotification('', 'Problem', 'Order is not sended\n ' + top.tools.Util.getAttr('msg',data));
+                    }
+                  //<response cmd="ADD_TRADE" status="-1" messageId="11" msg="Trade: invalid price"
+                  //}
+                },
+                function(errAr){
+                  CONTROLLER.showNotification(errAr[0], errAr[1], errAr[2], 5000);
+                });
+          } catch(err){
+            console.log(err);
+            CONTROLLER.showNotification('', 'Problem', 'Trade operation with api.iextrading.com is failed', 5000);
+
+          }
+        }, function () {
+          CONTROLLER.showNotification('', 'Problem', 'Trade operation with api.iextrading.com is failed', 5000);
+        })
+
   }
+
 })
+/*
+portfolioConentRow {position_id: 624, type: 1, name: "Alcoa Corporation", underlying: "AA",
+contract: "Spot", …}
+OrderService.js:135 {symbol: "AA", companyName: "Alcoa Corporation", primaryExchange: "New York Stock Exchange", sector: "Basic Materials", calculationPrice: "tops", …}
+*/

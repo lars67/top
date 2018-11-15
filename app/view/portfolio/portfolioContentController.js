@@ -126,6 +126,10 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     onCloseWin: function () {
         var me = this;
         me.closing = true;
+
+        if (me.orderService) {
+          me.orderService = null;
+        }
         if (me.updateGridTimer) {
             clearTimeout(me.updateGridTimer);
         }
@@ -1048,7 +1052,11 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                         iconCls: 'icon-remove-symbol',
                         text: STRINGS.get('portfolioRemove'),
                         handler: function (widget, event) {
-                            var s = Ext.String.format(STRINGS.get('confirmCloseBalance'), me.contextRecordData.cur);
+                            if (!me.orderService) {
+                              me.orderService = Ext.create('top.service.OrderService');
+                            }
+                          me.orderService.closeTrade(me.portfolio_id, me.contextRecordData);
+                      /*      var s = Ext.String.format(STRINGS.get('confirmCloseBalance'), me.contextRecordData.cur);
                             Ext.MessageBox.confirm(me.contextRecordData.cur, s, function (choice) {
                                     if (choice == 'yes') {
                                         var rec = Object.assign({}, me.contextRecordData);
@@ -1065,7 +1073,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                                         });
                                     }
                                 });
-
+*/
 
                         }
 
@@ -1073,8 +1081,8 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             })
         }
         if (record.data.type && record.data.underlying) {
-            me.gridContextMenu.items.items[0].text = 'Close '+ record.data.cur +' balance';
-          ////  me.gridContextMenu.showAt(e.getXY());
+            me.gridContextMenu.items.items[0].text = 'Close position '+ record.data.underlying;
+            me.gridContextMenu.showAt(e.getXY());
         }
 
     },

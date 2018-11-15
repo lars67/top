@@ -14,6 +14,7 @@ Ext.define('top.view.order.orderWinController', {
     }
   },
   orderService: Ext.create('top.service.OrderService'),
+
   afterRenderHandler: function (opts) {
     var me = this;
     var view = this.getView(),
@@ -277,13 +278,13 @@ Ext.define('top.view.order.orderWinController', {
     }
     me.orderService.send(me.isPS,me.isChange, formData, me.record, me.order)
         .then(
-            function(data, rez){
+            function(data){
               if (me.isPS) {
                 if (Array.isArray(data)) {
                   CONTROLLER.showNotification('', 'Trade', '<b>Order was sent successfully</b>', 3000);
                   me.getView().up('window').close();
                 } else {
-                  Ext.Msg.alert('Problem', 'Order is not sended ' + rez);
+                  CONTROLLER.showNotification('', 'Problem', 'Order is not sended\n ' + top.tools.Util.getAttr('msg',data));
                 }
               } else {
                 me.getView().up('window').close();
