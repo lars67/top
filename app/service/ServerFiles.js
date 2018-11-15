@@ -97,7 +97,7 @@ setDatas: function(datas) {
                     me.load();
                 } else {
 
-                    Ext.Deferred.all([
+                    Promise.all([
                         DB.getParam('symbolCountries'),
                         DB.getParam('exchCountries'),
                         DB.getParam('groups'),

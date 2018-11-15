@@ -8,6 +8,7 @@ Ext.define('top.service.PSService', {
     delayedCommands: [],
     messagesTypes1: [],
     currencies: null,
+    instruments: [],
     needFireEvent: ['add_trade', 'delete_trade'],
 
     reInit: function (callback, loginObj) {
@@ -70,6 +71,7 @@ Ext.define('top.service.PSService', {
                                     me.communicator.checkPortfolioChanges = function () {
                                         me.requestData("portfolios");
                                     }
+                                    me.loadInstruments();
                                 }, 3000);
 
                             });
@@ -297,6 +299,66 @@ Ext.define('top.service.PSService', {
         }
         return sec;
     },
+/*EBITDA: "0"
+  beta: "0"
+  concensusEPS: "0"
+  exchage: "n/a"
+  group: "n/a"
+  industry: "n/a"
+  marketCap: "0"
+  name: ""
+  profitMargin: "0"
+  revenuePerShare: "0"
+  shortRatio: "0"
+  symbol: "HWCPL"
+  year1Changepercent: "-0.0419"
+  year2ChangePercent: "-0.0419"
+  year5ChangePercent: "-0.0419"*/
+/*
+  country: "United-States"
+  date: "2018-08-10"
+  exch: "IEX"
+  iexId: "12042"
+  isEnabled: true
+  name: "Alcoa Corporation"
+  src: "iex"
+  symbol: "AA"
+  type: "cs"
+  */
+  loadInstruments: function () {
+    var me = this;
+   me.communicator.sendCommand('MASS_INSTRUMENTS',{}, function (data) {
+    me.instruments = Array.isArray(data) ? data : [];
+    me.instruments = me.instruments.map(function (i) {
+      return {symbol: i.symbol, name: i.name, country: 'United-States', exch: 'IEX', src: 'iex'};
+    })
+
+    var m = me.instruments.map(function(i) { return {symbol: i.symbol, data: i}});
+     console.log("START---------- ");
+    DB.db.instruments.bulkAdd(m).then(function(lastKey) {
+        console.log("Done -----------------------");
+        }).catch(Dexie.BulkError, function (e) {
+        console.error ("Some raindrops did not succeed. However, "+ (100000-e.failures.length) + " raindrops was added successfully");
+        });
+    /*me.instruments.forEach(function (i) {
+      DB.db.instruments.put({symbol: i.symbol, data: i})
+          .then(function (result) {
+            console.log('ok');
+          }).catch(function (error) {
+        console.log(error);
+      })
+    });*/
+   });
+  },
+
+
+  searchInstruments: function (txt, maxRecords) {
+    return DB.db.instruments
+        .where('symbol')
+        .startsWithIgnoreCase(txt)
+        .limit(maxRecords || 10)
+        .toArray()
+  },
 
 
     PScommunicator: function (wsUri, openCallback, loginCallback) {

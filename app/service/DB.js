@@ -18,8 +18,9 @@ Ext.define('top.service.DB',{
             historical:'&symbol',
             news: '&link, provider, readed',
             symbolnews: '&symbol, value',
-            listsecurity: '&t100, list'
-        });
+            listsecurity: '&t100, list',
+            instruments: '&symbol'
+       });
 /*        this.db.version(2).stores({
             listsecurity: '&t100, list' ,
         });*/
