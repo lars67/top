@@ -33,7 +33,7 @@ Ext.define('top.service.DB',{
               .then(function(recs){
                 me.callback(!recs);
               })
-              .catch(function(err){
+              ['catch'](function(err){
             me.callback(true);
           });
         })['catch']('NoSuchDatabaseError', function(e) {

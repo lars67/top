@@ -73,7 +73,7 @@ Ext.define('top.service.PSService', {
                                          me.loadInstruments();
                                       }
                                   })
-                                   .catch(function(error){
+                                   ['catch'](function(error){
                                     console.error("Failed  ISTRUMENTS Error: " + error);
 
                                   })
@@ -322,9 +322,9 @@ Ext.define('top.service.PSService', {
     })
 
     var m = me.instruments.map(function(i) { return {symbol: i.symbol, data: i}});
-    DB.db.instruments.bulkAdd(m).then(function(lastKey) {
-        }).catch(Dexie.BulkError, function (e) {
-        console.error ("Some raindrops did not succeed. However, "+ (100000-e.failures.length) + " raindrops was added successfully");
+    DB.db.instruments.bulkPut(m).then(function(lastKey) {
+        })['catch'](Dexie.BulkError, function (e) {
+           console.log ("Some raindrops did not succeed");
         });
    });
   },
