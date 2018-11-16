@@ -52,11 +52,29 @@ Ext.define('top.view.settings.IEXTab', {
           ],
 
        },
-        {
-            html: '<div style="text-align:right;padding:10px;"><a href="https://iextrading.com/api-exhibit-a/"><svg viewBox="0 0 5 5" fill="#ffa200" style="width: 3.125rem; height: 3.125rem; background-color :#ffd26e"> \
+      {
+        html: '<p/><hr/><p/>'
+      },
+      {
+        xtype: 'panel',
+        layout: 'hbox',
+        border: false,
+        align: 'end',
+        items: [
+          {
+            xtype: 'button',
+            text: STRINGS.get('loadInstruments'),
+            width: 150,
+            handler: function(){
+              CONTROLLER.getPSService().loadInstruments();
+            }
+          }]
+      },
+      {
+            html: '<div style="text-align:right;padding:10px;margin-top:10px;"><a href="https://iextrading.com/api-exhibit-a/"><svg viewBox="0 0 5 5" fill="#ffa200" style="width: 3.125rem; height: 3.125rem; background-color :#ffd26e"> \
                       <path d="M0,0v5h5V0H0z M4,4H2V3H1V1h3V4z"></path> \
                     </svg><span style="padding-left:15px;">Terms of IEX service</span></a></div>'
-        }
+      }
 
     ];
 

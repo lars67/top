@@ -55,23 +55,32 @@ Ext.define('top.service.PSService', {
                                 ticket: me.ticket,
                                 messageId: 0
                             }, function (response) {
-                                 me.requestDone = 0;
-                                me.requestDictionary("trade_types");
-                                me.requestData("portfolios", callback);
-                                me.requestData("currencies", callback);
-                                me.requestData("countries", callback);
-                                me.requestData("sectors", callback);
-                                me.subscribeMessages();
-                                while (me.delayedCommands.length > 0) {
-                                    var c = me.delayedCommands.shift();
-                                    me.communicator.sendCommand(c.command, c.params, c.callback);
+                              me.requestDone = 0;
+                              me.requestDictionary("trade_types");
+                              me.requestData("portfolios", callback);
+                              me.requestData("currencies", callback);
+                              me.requestData("countries", callback);
+                              me.requestData("sectors", callback);
+                              me.subscribeMessages();
+                              while (me.delayedCommands.length > 0) {
+                                var c = me.delayedCommands.shift();
+                                me.communicator.sendCommand(c.command, c.params, c.callback);
 
                                 }
-                                Ext.defer(function () {
+                               me.searchInstruments('AA')
+                                  .then( function(records) {
+                                      if(records.length <=1) {
+                                         me.loadInstruments();
+                                      }
+                                  })
+                                   .catch(function(error){
+                                    console.error("Failed  ISTRUMENTS Error: " + error);
+
+                                  })
+                               Ext.defer(function () {
                                     me.communicator.checkPortfolioChanges = function () {
                                         me.requestData("portfolios");
                                     }
-                                    me.loadInstruments();
                                 }, 3000);
 
                             });
@@ -85,6 +94,10 @@ Ext.define('top.service.PSService', {
 
         }
     },
+    close: function() {
+      me.communicator && me.communicator.close();
+    },
+
 
     requestDictionary: function (name) {
         var me = this;
@@ -299,32 +312,7 @@ Ext.define('top.service.PSService', {
         }
         return sec;
     },
-/*EBITDA: "0"
-  beta: "0"
-  concensusEPS: "0"
-  exchage: "n/a"
-  group: "n/a"
-  industry: "n/a"
-  marketCap: "0"
-  name: ""
-  profitMargin: "0"
-  revenuePerShare: "0"
-  shortRatio: "0"
-  symbol: "HWCPL"
-  year1Changepercent: "-0.0419"
-  year2ChangePercent: "-0.0419"
-  year5ChangePercent: "-0.0419"*/
-/*
-  country: "United-States"
-  date: "2018-08-10"
-  exch: "IEX"
-  iexId: "12042"
-  isEnabled: true
-  name: "Alcoa Corporation"
-  src: "iex"
-  symbol: "AA"
-  type: "cs"
-  */
+
   loadInstruments: function () {
     var me = this;
    me.communicator.sendCommand('MASS_INSTRUMENTS',{}, function (data) {
@@ -334,20 +322,10 @@ Ext.define('top.service.PSService', {
     })
 
     var m = me.instruments.map(function(i) { return {symbol: i.symbol, data: i}});
-     console.log("START---------- ");
     DB.db.instruments.bulkAdd(m).then(function(lastKey) {
-        console.log("Done -----------------------");
         }).catch(Dexie.BulkError, function (e) {
         console.error ("Some raindrops did not succeed. However, "+ (100000-e.failures.length) + " raindrops was added successfully");
         });
-    /*me.instruments.forEach(function (i) {
-      DB.db.instruments.put({symbol: i.symbol, data: i})
-          .then(function (result) {
-            console.log('ok');
-          }).catch(function (error) {
-        console.log(error);
-      })
-    });*/
    });
   },
 
@@ -580,7 +558,9 @@ Ext.define('top.service.PSService', {
         function doSend(message) {
             websocket.send(message);
         }
-
+        this.close =function(){
+          websocket.close();
+        }
         this.sendCommand = function (command, params, callback) {
             if (!params) {
                 params = {};

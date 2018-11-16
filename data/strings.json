@@ -358,5 +358,6 @@
     "dateFrom": "Date From",
     "dateTill": "Date Till",
     "showTradesInChart": "Show Trades in charts",
+    "loadInstruments": "Load Instruments",
     "end" : "End"
 }

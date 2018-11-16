@@ -53,6 +53,7 @@ Ext.define('top.view.main.MainController', {
         Ext.util.Cookies.clear("user_login");
         localStorage.removeItem('user-token');
         CONTROLLER.fix.logoutSession();
+        CONTROLLER.getPSService().close();
         window.location.reload();
     },
     showTransactions:function(){

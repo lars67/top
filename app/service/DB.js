@@ -26,10 +26,16 @@ Ext.define('top.service.DB',{
         });*/
         this.db.on('ready', function() {
             console.log('ready db');
-            me.callback();
         });
         this.db.open().then (function(){
             console.log ("opened");
+          me.checkInstruments()
+              .then(function(recs){
+                me.callback(!recs);
+              })
+              .catch(function(err){
+            me.callback(true);
+          });
         })['catch']('NoSuchDatabaseError', function(e) {
             // Database with that name did not exist
             console.error ("Database not found");
@@ -40,6 +46,13 @@ Ext.define('top.service.DB',{
         });
     },
 
+    checkInstruments: function() {
+       return DB.db.instruments
+          .where('symbol')
+          .startsWithIgnoreCase('AA')
+          .limit(2)
+          .toArray()
+    },
     getData:function(table, key) {
         return this.db[table].get(key)
     },
