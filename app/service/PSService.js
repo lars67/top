@@ -1,6 +1,8 @@
 Ext.define('top.service.PSService', {
     extend: 'Ext.util.Observable',
     cached: {},
+    cachedSymbols: {},
+    cachedSymbolKeys: [],
     underlyings: null,
     connected: false,
     contracts: null,
@@ -67,21 +69,19 @@ Ext.define('top.service.PSService', {
                                 me.communicator.sendCommand(c.command, c.params, c.callback);
 
                                 }
-                               me.searchInstruments('AA')
-                                  .then( function(records) {
-                                      if(records.length <=1) {
-                                         me.loadInstruments();
-                                      }
-                                  })
-                                   ['catch'](function(error){
-                                    console.error("Failed  ISTRUMENTS Error: " + error);
+                              DB.db.instruments.get('symbol').then(function (data) {
+                                if (data && data.data && data.data.length > 0) {
+                                  me.instruments = data.data;
+                                } else {
+                                  me.loadInstruments(true);
+                                }
+                              })
 
-                                  })
                                Ext.defer(function () {
                                     me.communicator.checkPortfolioChanges = function () {
                                         me.requestData("portfolios");
                                     }
-                                }, 3000);
+                                }, 2000);
 
                             });
                         });
@@ -313,29 +313,53 @@ Ext.define('top.service.PSService', {
         return sec;
     },
 
-  loadInstruments: function () {
+  loadInstruments: function (isLoad) {
     var me = this;
-   me.communicator.sendCommand('MASS_INSTRUMENTS',{}, function (data) {
-    me.instruments = Array.isArray(data) ? data : [];
-    me.instruments = me.instruments.map(function (i) {
-      return {symbol: i.symbol, name: i.name, country: 'United-States', exch: 'IEX', src: 'iex'};
-    })
+    if (isLoad) {
+      me.communicator.sendCommand('MASS_INSTRUMENTS',{}, function (data) {
+        me.instruments = Array.isArray(data) ? data : [];
+        me.instruments = me.instruments.map(function (i) {
+          return {symbol: i.symbol, name: i.name, country: 'United-States', exch: 'IEX', src: 'iex'};
+        })
 
-    var m = me.instruments.map(function(i) { return {symbol: i.symbol, data: i}});
-    DB.db.instruments.bulkPut(m).then(function(lastKey) {
+        //  var m = me.instruments.map(function(i) { return {symbol: i.symbol, data: i}});
+        DB.db.instruments.put({symbol:'symbol', data:me.instruments}).then(function(lastKey) {
         })['catch'](Dexie.BulkError, function (e) {
-           console.log ("Some raindrops did not succeed");
+          console.log ("Some raindrops did not succeed");
         });
-   });
+      });
+    } else {
+      DB.db.instruments.get('symbol').then(function (data) {
+        if (data && data.data) {
+          me.instruments = data.data;
+        }
+      })
+    }
   },
 
 
   searchInstruments: function (txt, maxRecords) {
-    return DB.db.instruments
-        .where('symbol')
-        .startsWithIgnoreCase(txt)
-        .limit(maxRecords || 10)
-        .toArray()
+        txt = txt.toLowerCase();
+        var me = this, result = [], limit = maxRecords || 25;
+        if (me.cachedSymbols[txt]) {
+          return me.cachedSymbols[txt]
+        }
+          me.instruments.some(function(i) {
+
+            if (i.symbol.toLowerCase().indexOf(txt) >= 0 || i.name.toLowerCase().indexOf(txt) >= 0) {
+              result.push(i);
+              limit--;
+            }
+
+            return !limit
+          });
+          if (me.cachedSymbolKeys.length > 15) {
+            var key = me.cachedSymbolKeys.shift();
+            delete me.cachedSymbolKeys(key);
+          }
+          me.cachedSymbolKeys.push(txt);
+          me.cachedSymbols[txt] = result;
+        return result;
   },
 
 

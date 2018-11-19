@@ -26,9 +26,9 @@ Ext.define('top.store.YahooLookupStore', {
       beforeload:function (store, operation,eOpts) {
           console.log(operation,eOpts);
           var query = operation.config.params.q;
-          CONTROLLER.getPSService().searchInstruments(query)
-              .then( function(records){
-                  store.loadData(records.map(function(r){return r.data}));
+          var service = CONTROLLER.getPSService();
+          var records = service.searchInstruments.call(service, query)
+                  store.loadData(records);
                    var    serverFiles = CONTROLLER.serverFiles;
                   if (CONTROLLER.fix && !this.isForex) {
                     var fixSymbols = CONTROLLER.fix.findSymbol.call(CONTROLLER.fix, query, 10);
@@ -74,8 +74,6 @@ Ext.define('top.store.YahooLookupStore', {
                       store.insert(0, groups);
                     }
                   }
-                })
-
               return false;
       },
      },

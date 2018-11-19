@@ -29,13 +29,14 @@ Ext.define('top.service.DB',{
         });
         this.db.open().then (function(){
             console.log ("opened");
-          me.checkInstruments()
+        /*  me.checkInstruments()
               .then(function(recs){
                 me.callback(!recs);
               })
               ['catch'](function(err){
             me.callback(true);
-          });
+          });*/
+            me.callback();
         })['catch']('NoSuchDatabaseError', function(e) {
             // Database with that name did not exist
             console.error ("Database not found");
@@ -49,7 +50,7 @@ Ext.define('top.service.DB',{
     checkInstruments: function() {
        return DB.db.instruments
           .where('symbol')
-          .startsWithIgnoreCase('AA')
+          .startsWithIgnoreCase('symbol')
           .limit(2)
           .toArray()
     },
