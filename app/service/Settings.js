@@ -56,10 +56,10 @@ Ext.define('top.service.Settings', {
                 // Do something on failure.
             }).
             always(function () {
+               SETTINGS.transaction.from = new Date();
                 if (!keysForReplace) { //replace only loaded keys
                     var lsettings = localStorage['top_settings_' + user_login];
-
-                    var user_settings = null;
+                  var user_settings = null;
                     try {
                         user_settings = JSON.parse(lsettings);
                     } catch(er){}

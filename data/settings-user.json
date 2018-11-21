@@ -10,9 +10,7 @@
  "news" : {
  },
  "transaction": {
-  isToday : true,
   from: "",
-  till: "",
   ts1: true,
   ts2: false,
   ts4: false,

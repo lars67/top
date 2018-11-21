@@ -178,24 +178,20 @@ Ext.define('top.view.transactions.transactionsController', {
   },
   getSettings: function() {
       var me = this;
-      var isToday = SETTINGS.transaction.isToday,
-         from = SETTINGS.transaction.from,
-         till = SETTINGS.transaction.till,
+      var
+         from = SETTINGS.transaction.from || new Date(),
+         till = new Date(),
          d = new Date(),
-         params = {},
-         from, till;
+         params = {};
+         from = me.getDateText(from);
+         d = Ext.Date.format(d, 'Y-m-d');
+         isToday =  from === d;
 
-      if(isToday) {
-        from = Ext.Date.format(d, 'Y-m-d');
-        params.from =  me.getDateText(from);
-      } else if (from) {
-        params.from = me.getDateText(from);
-      }
-      if (till) {
-        params.till =  me.getDateText(till);
-      }
-     // Object.keys(SETTINGS.transaction).filter(function(key){return key.indexOf('tt')=== 0 || key.indexOf('ts')=== 0 })
-      me.titleText = isToday ? 'Today' : 'From '+from+ (till ? '  Till '+till : '');
+        params.from =  from;
+      //if (!isToday) {
+      //  params.till =  d;
+      //}
+      me.titleText = isToday ? 'Today' : 'From '+from;//+ (till ? '  Till '+till : '');
       console.log('PARAMS=', params);
       return params;
   },
@@ -330,7 +326,6 @@ Ext.define('top.view.transactions.transactionsController', {
   },
 
   toggleTransactionsTab: function(container, button, pressed) {
-    //console.log("User toggled the '" + button.text + "' button: " + (pressed ? 'on' : 'off'));
     if (pressed) {
       this.currentBtnTab = button;
       this.setTab(button.getText());
@@ -410,7 +405,10 @@ Ext.define('top.view.transactions.transactionsController', {
 
   onPSTrades : function(data){
     var me = this;
-    if(me.isOrdersTab) return;
+    if(me.isOrdersTab) {
+      me.view.setLoading(false);
+      return;
+    }
     console.log('onPSTrades %j', data)
 
     if (!Array.isArray(data) || (Array.isArray(data) && data.length === 0)) {

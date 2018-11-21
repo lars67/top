@@ -83,9 +83,9 @@ Ext.define('top.view.settings.TransactionsTab', {
   getTransactionSource: function() {
     var me = this,
        source = {};
-    source.isToday = SETTINGS.transaction.isToday;
-    source.from = SETTINGS.transaction.from;
-    source.till = SETTINGS.transaction.till;
+//    source.isToday = SETTINGS.transaction.isToday;
+    source.from = SETTINGS.transaction.from || new Date();
+//    source.till = SETTINGS.transaction.till;
     return this.toArray(source, 'Dates')
        .concat(me.getTradeSettingsByKey('ts', 'Transaction States', me.tradeStates))
        .concat(me.getTradeSettingsByKey('tt', 'Transaction Types', me.tradeTypes));
@@ -114,7 +114,7 @@ Ext.define('top.view.settings.TransactionsTab', {
       sourceConfig[nm+'_bold'] =  {displayName: appendLen(p.label.length, ' Bold'), type:'boolean'}
     });
 
-    sourceConfig.isToday = {
+    /*sourceConfig.isToday = {
       displayName:STRINGS.get('isToday'),
       editor:  new Ext.grid.CellEditor({
         field: new Ext.form.field.ComboBox({
@@ -131,9 +131,9 @@ Ext.define('top.view.settings.TransactionsTab', {
         })
       }),
       type:'boolean'
-    },
+    },*/
     sourceConfig.from = {displayName: STRINGS.get('dateFrom'), type:'date', renderer:me.dateRenderer}
-    sourceConfig.till = {displayName: STRINGS.get('dateTill'), type:'date', renderer:me.dateRenderer}
+    //sourceConfig.till = {displayName: STRINGS.get('dateTill'), type:'date', renderer:me.dateRenderer}
     return sourceConfig;
   },
 
@@ -293,7 +293,7 @@ Ext.define('top.view.settings.TransactionsTab', {
        holder.hideGroupHeader.call(holder);
      } else {
        grid.store.loadData(holder.getTransactionSource.call(holder));
-       grid.store.filterBy(holder.filterCommon, grid);
+       //grid.store.filterBy(holder.filterCommon, grid);
      }
    }
 
