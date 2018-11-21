@@ -21,9 +21,9 @@ Ext.define('top.service.DB',{
             listsecurity: '&t100, list',
             instruments: '&symbol'
        });
-/*        this.db.version(2).stores({
-            listsecurity: '&t100, list' ,
-        });*/
+        this.db.version(2).stores({
+          instruments: '&symbol'
+        });
         this.db.on('ready', function() {
             console.log('ready db');
         });

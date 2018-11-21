@@ -113,7 +113,7 @@ Ext.define('top.view.main.StatusBar', {
     },
 
     setWorkspace:function(ws){
-        this.workspaceEl.text = ' <b>'+ws+'</b>';
+        this.workspaceEl.setText(' <b>'+ws+'</b>');
     },
 
     setWorkspaceMenu: function(menu){

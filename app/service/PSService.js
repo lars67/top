@@ -357,8 +357,10 @@ Ext.define('top.service.PSService', {
             var key = me.cachedSymbolKeys.shift();
             delete me.cachedSymbolKeys(key);
           }
-          me.cachedSymbolKeys.push(txt);
-          me.cachedSymbols[txt] = result;
+          if(result.length) {
+            me.cachedSymbolKeys.push(txt);
+            me.cachedSymbols[txt] = result;
+          }
         return result;
   },
 

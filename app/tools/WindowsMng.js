@@ -328,8 +328,8 @@ Ext.define('top.tools.WindowsMng', {
             return;
         }
         //hide win
-        var wreg = Ext.getCmp('centerRegion').getWidth()/2,
-            hreg = Ext.getCmp('centerRegion').getHeight()/2;
+        var wreg = Ext.getCmp('centerRegion').getWidth(),///2,
+            hreg = Ext.getCmp('centerRegion').getHeight() ///2;
         if (me.currentScreen) {
             me.currentScreen.holder=[Ext.getCmp('centerRegion').getWidth(),Ext.getCmp('centerRegion').getHeight() ]
             for (var j = 0; j < me.currentScreen.wins.length; j++)
@@ -537,7 +537,7 @@ Ext.define('top.tools.WindowsMng', {
                 console.log("$$$$$ window.user_country %s", window.user_country);
                 if (window.user_country) {
                     this.screens = this.createDefaultCountryWS();
-                    this.needCalcPosition = true;
+                    this.needCalcPosition = true;//?
                     this.currentWS = JSON.stringify(this.screens);
                 } else {
                     this.screens = [
@@ -548,6 +548,9 @@ Ext.define('top.tools.WindowsMng', {
 
             for (var j = 0; j < this.screens.length; j++) {
                 this.screens[j].wins = null;
+                if(this.screens[j].holder) {
+                  this.screens[j].firstHolder = this.screens[j].holder.slice();
+                }
             }
             this.wsScreenLoaded = true;
             this.fireEvent('workspace_changed', this.screens);
@@ -834,10 +837,6 @@ Ext.define('top.tools.WindowsMng', {
           console.log('pos: %j', p);
           console.log('size: %j', sz);
           console.log('cx'+cx+' cy' + cy);
-          //w.setPosition(0,0);
-          //w.setSize(100,100);
-         // setTimeout(function(w, p, sz){
-          //    return function(){
               var nx = Math.round(p[0] * cx);
               var ny = Math.round(p[1] * cy);
               if (ny < 32) ny=32
@@ -851,8 +850,6 @@ Ext.define('top.tools.WindowsMng', {
               w.constrain = true
                 w.show();
 
-          //}}(w,p, sz), 10)
-
         }
       }
     },
@@ -864,9 +861,20 @@ Ext.define('top.tools.WindowsMng', {
         }
         CONTROLLER.fireEvent('ongetsnapshot');
         var region = Ext.getCmp('centerRegion');
-        me.currentScreen.holder=[Ext.getCmp('centerRegion').getWidth(),Ext.getCmp('centerRegion').getHeight() ]
+        var currentNewHolder = [Ext.getCmp('centerRegion').getWidth(), Ext.getCmp('centerRegion').getHeight()];
+        //console.log('>>>>>>>>>>oldHolder', oldHolder, '>',currentNewHolder);
         currentWS = JSON.parse(this.currentWS);
         for (var j = 0; j < this.screens.length; j++) {
+            if (withConfig && this.currentScreen == this.screens[j]){
+              console.log('$$$> USE new holder', this.screens[j].firstHolder, '>', currentNewHolder);
+              this.screens[j].holder = currentNewHolder;
+              this.screens[j].firstHolder = currentNewHolder.slice();
+            } else {
+                console.log('$$$> WILL REUSE old holder', this.screens[j].holder, '>', this.screens[j].firstHolder);
+              //  this.screens[j].holder = this.screens[j].firstHolder.slice();
+
+
+            }
             var screenName = this.screens[j].name;
             var ws = this.screens[j].wins;
             var currentScreen = currentWS.find( function(ws){ return ws.name === screenName});
@@ -887,19 +895,21 @@ Ext.define('top.tools.WindowsMng', {
                                 return;//continue;
                             }
                            var curWin = currentScreen && currentScreen.windows.find(function(win){ return  win.config.type === w.config.type});
-                            if (withConfig || !curWin || !curWin.config) {
+                         console.log('$$$> before config=', w.config);
+                            if ((withConfig && me.currentScreen == me.screens[j]) || !curWin || !curWin.config) {
                               w.config.x = useWBox ? wBox.x : ws[i].x;
                               w.config.y = useWBox ? wBox.y - 32 : ws[i].y;
                               w.config.width = wBox.width;
                               w.config.height = wBox.height;
+                              console.log('$$$> set  w.config now=', w.config,'holder=',this.screens[j].holder,useWBox);
                             } else {
-                                console.log('apply', curWin.config);
 
                               var cfg = curWin.config
                               w.config.x = cfg.x;
                               w.config.y = cfg.y;
                               w.config.width = cfg.width;
                               w.config.height = cfg.height;
+                              console.log('$$$> reapply', w.config,'holder=',this.screens[j].holder);
                             }
 
                             wsnapshot.push(w);
@@ -909,7 +919,7 @@ Ext.define('top.tools.WindowsMng', {
                     }
                 }
               ssnapshot.push({name:this.screens[j].name,
-                  holder: this.screens[j].holder,
+                  holder: withConfig && me.currentScreen == me.screens[j]  ? this.screens[j].holder : this.screens[j].firstHolder ,
                   layoutType:this.screens[j].layoutType, windows:wsnapshot});
             } else {
                 ssnapshot.push({name:this.screens[j].name,

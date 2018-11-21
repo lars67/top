@@ -88,15 +88,15 @@ Ext.define('top.service.PSObserver', {
     this.observers[key] = {params: params, callback: callback, delay: delay};
     this.loadData(this.observers[key]);
   },
-  update: function (command, params) {
-    var observer = this.observers[command];
+  update: function (key, params) {
+    var observer = this.observers[key];
     if (observer) {
       observer.timer && clearTimeout(observer.timer);
       if (!this.isParamsChanged(observer.params, params)) {
         observer.callback([]);
       }
       Ext.apply(observer, {params: params});
-      this.loadData(this.observers[command]);
+      this.loadData(observer);
     } else {
       throw new Error('ERR.PSObserver ' + command + ' is absent');
     }
