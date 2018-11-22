@@ -19,13 +19,10 @@ Ext.define('top.tools.IEXServerEvents', {
       }
       this.symbols = symbols;
       this.source = new EventSource('https://apisse-tops.iextrading.com/1.0/tops?symbols=' + this.symbols)
-      console.log('START EventSource' + this.symbols);
       this.stopped = false;
       this.source.onopen = function (event) {
-        console.log('sse onopen' + symbols);
       };
       this.source.onmessage = function (event) {
-        console.log('sse ' + event.data);
         data = JSON.parse(event.data);
         var changes = [];
         data.forEach(function (d) {

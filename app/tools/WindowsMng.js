@@ -361,10 +361,10 @@ Ext.define('top.tools.WindowsMng', {
                 if (!scrWins[j]) scrWins[j]= {};
                 scrWins[j].config.screenInitialization=true;
                 if (me.needCalcPosition) {
-                    scrWins[j].config.width = wreg;//20;
-                    scrWins[j].config.height = hreg;//20;
-                    scrWins[j].config.x *= wreg;
-                    scrWins[j].config.y *= hreg;
+                    scrWins[j].config.width = wreg/2;//20;
+                    scrWins[j].config.height = hreg/2;//20;
+                    scrWins[j].config.x *= wreg/2;
+                    scrWins[j].config.y *= hreg/2;
 
                 } else {
                   scrWins[j].config.constrain = false
@@ -526,15 +526,15 @@ Ext.define('top.tools.WindowsMng', {
 
     loadWorkspace:function (from) {
         this.workspaceName = this.wsname + (this.workspace == "Default" ? "" : "_" + this.workspace) + "_screens";
-        console.log('loadWorkspace ' + this.workspaceName);
+        //console.log('loadWorkspace ' + this.workspaceName);
         if (this.useLocalStorage) {
             this.currentWS = localStorage[this.workspaceName]
             if (this.currentWS) {
                 var localscreens = JSON.parse(this.currentWS);
-                console.log("$$$$$ read localscreens %j", localscreens);
+                //console.log("$$$$$ read localscreens %j", localscreens);
                 this.screens = localscreens;
             } else {
-                console.log("$$$$$ window.user_country %s", window.user_country);
+                //console.log("$$$$$ window.user_country %s", window.user_country);
                 if (window.user_country) {
                     this.screens = this.createDefaultCountryWS();
                     this.needCalcPosition = true;//?
@@ -561,7 +561,7 @@ Ext.define('top.tools.WindowsMng', {
 
     //Worspace_handlers
     workspaceHandler:function (item, e, eOpts) {
-        console.log('item.text=' + item.text + ' item.checked=' + item.checked);
+        //console.log('item.text=' + item.text + ' item.checked=' + item.checked);
         if (item.checked) {
             this.workspace = item.text;
             localStorage[this.wsname + '_workspace'] = this.workspace;
@@ -607,7 +607,7 @@ Ext.define('top.tools.WindowsMng', {
     },
 
     beforeStart:function(view, e, eOpts ){
-        console.log('beforeStart');
+        //console.log('beforeStart');
 
     },
 
@@ -662,7 +662,7 @@ Ext.define('top.tools.WindowsMng', {
         //argsArray[1]=argsArray[0]+' '+argsArray[1];
         //argsArray.splice(0, 1);
         //console.log.apply(null, argsArray);
-        console.log.apply(console, argsArray);
+        //console.log.apply(console, argsArray);
     },
 
     getDate: function(){
@@ -733,7 +733,7 @@ Ext.define('top.tools.WindowsMng', {
             var hcenter = Ext.getCmp('centerRegion').getHeight();
             var hcenter0 = winds.length > 2 ? hcenter / (1 + Math.floor((winds.length-1) / 2)) : hcenter;
             this.lastPolosa = this.lastPolosa || hcenter0;
-            console.log("this.lastPolosa="+this.lastPolosa +" "+ hcenter0 );
+            //console.log("this.lastPolosa="+this.lastPolosa +" "+ hcenter0 );
             winds.sort(function (w1, w2) {
                 var w1p=w1.getPosition();
                 var w2p=w2.getPosition();
@@ -779,7 +779,7 @@ Ext.define('top.tools.WindowsMng', {
                         break;
 
                 }
-                console.log(j+" "+ wd.title+ " " +xw+" "+yw);
+                //console.log(j+" "+ wd.title+ " " +xw+" "+yw);
                 wd.setPosition(xw, yw, { easing:'easyOut', duration:100 }).
                     setSize(ww, hw, { easing:'easyOut', duration:100 });
                 ;
@@ -796,7 +796,7 @@ Ext.define('top.tools.WindowsMng', {
 
 //Worspace_handlers
     workspaceClose:function () {
-        console.log('saveWorkspace');
+        //console.log('saveWorkspace');
         this.saveInLocalStorage();
         this.skipSaving = true;
         this.currentScreen = null;
@@ -813,7 +813,7 @@ Ext.define('top.tools.WindowsMng', {
 
     saveWorkspaces:function() {
         var me = this;
-        console.log("saveWorkspaces workspace:%s workspaces:%j", me.workspace, me.workspaces);
+        //console.log("saveWorkspaces workspace:%s workspaces:%j", me.workspace, me.workspaces);
         if (me.useLocalStorage) {
             localStorage[me.wsname + '_workspaces'] = JSON.stringify(me.workspaces);
         } else {
@@ -834,9 +834,9 @@ Ext.define('top.tools.WindowsMng', {
           w.constrain = false
           var p = w.getPosition();
           var sz = w.getSize();
-          console.log('pos: %j', p);
-          console.log('size: %j', sz);
-          console.log('cx'+cx+' cy' + cy);
+          //console.log('pos: %j', p);
+          //console.log('size: %j', sz);
+          //console.log('cx'+cx+' cy' + cy);
               var nx = Math.round(p[0] * cx);
               var ny = Math.round(p[1] * cy);
               if (ny < 32) ny=32
@@ -844,8 +844,8 @@ Ext.define('top.tools.WindowsMng', {
 
           w.setPosition(nx, ny - 32)
               w.setSize(Math.round(sz.width * cx), Math.round(sz.height * cy));
-              console.log('pos=>: %j', w.getPosition());
-              console.log('size=>: ' + w.getSize().width + ' x ' + w.getSize().height);
+              //console.log('pos=>: %j', w.getPosition());
+              //console.log('size=>: ' + w.getSize().width + ' x ' + w.getSize().height);
                 w.hide();
               w.constrain = true
                 w.show();
@@ -866,11 +866,11 @@ Ext.define('top.tools.WindowsMng', {
         currentWS = JSON.parse(this.currentWS);
         for (var j = 0; j < this.screens.length; j++) {
             if (withConfig && this.currentScreen == this.screens[j]){
-              console.log('$$$> USE new holder', this.screens[j].firstHolder, '>', currentNewHolder);
+              //console.log('$$$> USE new holder', this.screens[j].firstHolder, '>', currentNewHolder);
               this.screens[j].holder = currentNewHolder;
               this.screens[j].firstHolder = currentNewHolder.slice();
             } else {
-                console.log('$$$> WILL REUSE old holder', this.screens[j].holder, '>', this.screens[j].firstHolder);
+                //console.log('$$$> WILL REUSE old holder', this.screens[j].holder, '>', this.screens[j].firstHolder);
               //  this.screens[j].holder = this.screens[j].firstHolder.slice();
 
 
@@ -895,13 +895,13 @@ Ext.define('top.tools.WindowsMng', {
                                 return;//continue;
                             }
                            var curWin = currentScreen && currentScreen.windows.find(function(win){ return  win.config.type === w.config.type});
-                         console.log('$$$> before config=', w.config);
+                         //console.log('$$$> before config=', w.config);
                             if ((withConfig && me.currentScreen == me.screens[j]) || !curWin || !curWin.config) {
                               w.config.x = useWBox ? wBox.x : ws[i].x;
                               w.config.y = useWBox ? wBox.y - 32 : ws[i].y;
                               w.config.width = wBox.width;
                               w.config.height = wBox.height;
-                              console.log('$$$> set  w.config now=', w.config,'holder=',this.screens[j].holder,useWBox);
+                              //console.log('$$$> set  w.config now=', w.config,'holder=',this.screens[j].holder,useWBox);
                             } else {
 
                               var cfg = curWin.config
@@ -909,7 +909,7 @@ Ext.define('top.tools.WindowsMng', {
                               w.config.y = cfg.y;
                               w.config.width = cfg.width;
                               w.config.height = cfg.height;
-                              console.log('$$$> reapply', w.config,'holder=',this.screens[j].holder);
+                              //console.log('$$$> reapply', w.config,'holder=',this.screens[j].holder);
                             }
 
                             wsnapshot.push(w);
@@ -938,7 +938,7 @@ Ext.define('top.tools.WindowsMng', {
         if (snapshot) {
             this.currentWS = snapshot;
             localStorage[ name || this.workspaceName] = snapshot;
-            console.log('$$$$$SaveInLocalStorage');
+            //console.log('$$$$$SaveInLocalStorage');
            /* var hasChanges = false,
                 lsc = localStorage[ this.wsname +'_columns'];
             lsc = lsc ? JSON.parse(lsc) : {};
@@ -1087,7 +1087,7 @@ Ext.define('top.tools.WindowsMng', {
                 screen.windows.push(news);
             }
         }
-        console.log('$$$$$$ country screen '+JSON.stringify(screen));
+        //console.log('$$$$$$ country screen '+JSON.stringify(screen));
         return [screen];
     }
     //                    [{"name":"Screen1","layoutType":0,"windows":[

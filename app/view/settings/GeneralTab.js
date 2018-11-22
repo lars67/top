@@ -8,26 +8,26 @@ Ext.define('top.view.settings.GeneralTab', {
   ],
   layout: {
     type: 'vbox',
-    align : 'stretch',
-    pack:'start'
+    align: 'stretch',
+    pack: 'start'
   },
 
 
-  initComponent:function () {
+  initComponent: function () {
     var me = this;
     me.items = [
 
-      Ext.create('top.view.settings.SettingsHeader',{
-        data : {
-          title : STRINGS.get('general')+' ' +  STRINGS.get('settings'),
-          text :  STRINGS.get('settings.general.text')
+      Ext.create('top.view.settings.SettingsHeader', {
+        data: {
+          title: STRINGS.get('general') + ' ' + STRINGS.get('settings'),
+          text: STRINGS.get('settings.general.text')
         }
       }),
       {
-        xtype:'propertygrid',
+        xtype: 'propertygrid',
         nameColumnWidth: 150,
         source: {
-          "defaultVolume": SETTINGS.general.defaultVolume,
+          "defaultVolume": SETTINGS.general.defaultVolume
         },
         sourceConfig: {
           defaultVolume: {
@@ -40,8 +40,9 @@ Ext.define('top.view.settings.GeneralTab', {
           }
         }
        }
+
     ]
     this.callParent(arguments);
   }
 
-});
+  });

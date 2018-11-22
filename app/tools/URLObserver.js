@@ -3,7 +3,6 @@ Ext.define('top.tools.URLObserver', {
 
   subscribe: function(symbol, timeout) {
     var me = this;
-    console.log('URLObserver subscribe ' + symbol);
     me.stop();
     me.symbol = symbol;
 
@@ -11,7 +10,6 @@ Ext.define('top.tools.URLObserver', {
       return v === 'N/A' ?  '' : v;
     }
     function request(getChanges, callback) {
-      console.log('URLObserver: send price request '+me.symbol);
       var req = Ext.data.JsonP.request({
         url: 'https://query.yahooapis.com/v1/public/yql?format=json&env=store%3A%2F%2Fdatatables.org%2Falltableswithkeys&',
         params: {
@@ -27,7 +25,6 @@ Ext.define('top.tools.URLObserver', {
           }
           var obj = result.query.results.row,
               reqSymbol = obj && obj.col3;
-          console.log('URLObserver: request succesful reqSymbol='+reqSymbol+' me.symbol='+me.symbol+' '+me.stopped);
           if (me.symbol === reqSymbol && !me.stopped) {
             var isNew = !getChanges || Object.keys(me.data).length == 0,
             keys = Object.keys(obj),
@@ -65,7 +62,6 @@ Ext.define('top.tools.URLObserver', {
               }
             }
             if (isNew) {
-              console.log(newObj);
               callback(newObj, isNew, reqSymbol);
             } else {
               // console.log(changes);

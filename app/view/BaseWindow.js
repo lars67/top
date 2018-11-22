@@ -82,11 +82,9 @@ Ext.define('top.view.BaseWindow', {
                 Ext.each(xLines, function(xl){
                     if ( Math.abs(l - xl.right) < del){
                         offset[0] = xl.right+1 - me.startPosition[0];
-                        console.log('  change offset'+offset[0]);
                         return false;
                     } else if ( Math.abs(r - xl.left) < del ){
                         offset[0] = xl.left - 1 -  me.startPosition[0]- comp.getWidth();
-                        console.log('  change offset'+offset[0]);
                         return false;
                     } else if ( Math.abs(l - xl.left) < del){
                         offset[0] = xl.left - me.startPosition[0];
@@ -97,14 +95,11 @@ Ext.define('top.view.BaseWindow', {
                     }
                 });
                 Ext.each(yLines, function(yl){
-                    console.log(t+'-'+b+' : '+yl.top+'-'+yl.bottom+':'+Math.abs(b - yl.top) +' '+Math.abs(t - yl.bottom));
                     if ( Math.abs(b - yl.top) < del){
                         offset[1] = yl.top - 1 - me.startPosition[1] - comp.getHeight();
-                        console.log('  y change offset'+offset[1]);
                         return false;
                     } else if ( Math.abs(t - yl.bottom) < del){
                         offset[1] = yl.bottom + 1 -  me.startPosition[1];
-                        console.log('  y change offset'+offset[1]);
                         return false;
                     }
                 });

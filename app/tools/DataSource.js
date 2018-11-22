@@ -109,7 +109,6 @@ Ext.define('top.tools.DataSource', {
 
 resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
     var me = this;
-    console.log('DS.RESUME ' + symbols + '| ' + symbolsYahoo + '| ' + fixSymbols.length + '=>' + this.stopped + ' ' + this.processing);
     this.setUrl(symbols);
     this.setUrlYahoo(symbolsYahoo);
     this.setHasSymbols(symbols.length > 0);
@@ -220,7 +219,6 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
 
   updateFromServerEvents: function(changes, skipConvert) {
     var me = this;
-    console.log('updateFromServerEvents %s %j', skipConvert, changes);
 
     function dateToMMDDhhmmss(date) {
       function pad(num) {
@@ -242,7 +240,7 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
           row[f] = value;
           if (key === 'lastSaleTime'){
             row[f] = dateToMMDDhhmmss(new Date(row[f]))
-            console.log(row[f] );
+
           }
         }
       })
@@ -292,12 +290,11 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
           } else {//key absent, add new key
 
             me.data[symbol] = json;
-            console.log('N=======> %j', json);
               me.processCallback([json], false);
           }
           if (rowChanges.length > 0 && me.processCallback && !me.stopped) {
             me.processCallback([{row: symbol, data: rowChanges}], true);
-            console.log('C=======>%s %j', symbol, rowChanges);
+
           }
         }
       });
@@ -357,7 +354,6 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
 
 
     function processOld() {
-      console.log('$$$DS process() ' + me.processing);
 
       if (me.processing) {
         return;
@@ -369,7 +365,6 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
       var processed = 0;
       var keyIndex = me.getKeyIndex();
       var reqs = symbols.map(function (s) {
-        console.log('$$$DS send request ' + s);
         return top.tools.Util.request('https://api.iextrading.com/1.0/stock/' + s + '/quote').then(
            function (request) {
              processed++;
@@ -378,7 +373,6 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
                json = JSON.parse(request.currentTarget.response)
                json = mapFromIEX(json);
                if (me.lastSymbols && me.lastSymbols.indexOf('+' + json.Symbol) >= 0) {
-                 console.log('$$$DS /request' + s);
                  var ind = me.keyMap[json[keyIndex]],
                     rowChanges = [];
                  if (ind >= 0) {
@@ -405,14 +399,12 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
              }
 
            }, function () {
-             console.log('$$$DS /request reject' + s);
              processed++;
            })
 
       });
       Ext.Promise.all(reqs).then(
          function () {
-           console.log('$$$DS Ext.Deferred.all processed=' + processed);
            me.processing = false;
            next();
 
@@ -459,7 +451,6 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
     var me = this, lastRequest = Date.now();
 
     function process() {
-      console.log('$$$DS Yahoo processNext() ' + me.processing);
 
       if (me.processingYahoo) {
         return;
@@ -468,7 +459,6 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
       var keyIndex = me.getKeyIndex();
       var s = me.getUrlYahoo();
       if (!s) {
-        console.log('$$$DS Yahoo processNext() STOPPED ');
         return;
       }
       me.processingYahoo = true;
@@ -483,7 +473,6 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
                }
              })
              row.src = 'yahoo';
-             console.log('$$$DS Yahoo /request done for' + s);
              var ind = me.keyMapYahoo[row[keyIndex]],
                 rowChanges = [];
              if (ind >= 0) {
@@ -508,7 +497,6 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
            next();
 
          }, function () {
-           console.log('$$$DS Yahoo /request reject');
            next();
          })
 
@@ -520,10 +508,8 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
       //console.log('$$$DS next me.timer='+me.timer +' delay='+d+' del='+del);
       if (me.stopped || me.timerYahoo > 0) return;
       if (d < del) {
-        console.log('$$$DS Yahoo start timer');
         me.timerYahoo = Ext.Function.defer(function () {
           me.timerYahoo = 0;
-          console.log('$$$DS Yahoo stop timer');
           if (!me.stopped) {
             process.call(me);
           }
@@ -561,7 +547,6 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
     //var key = fixSymbolObj.Symbol +'_' + fixSymbolObj.server+ ' _'+fixSymbolObj.exchange:
     var def = new Ext.Deferred();
     if (!fix) {
-      console.log('FIX  is absent ' + fixSymbolObj.Symbol);
       def.resolve(false);
     } else {
       CONTROLLER.fix.getSecurityByKey(fix.getMarketKey(fixSymbolObj.exchange), fixSymbolObj.Symbol).then(
