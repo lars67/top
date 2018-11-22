@@ -69,7 +69,6 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
     loadPrortfolios: function() {
         var me = this;
             data = me.psService.portfolios.concat();
-            console.log('portfolios '+ JSON.stringify(data));
             me.grid.setLoading(false);
             if (typeof data === 'string') {
                 me.gridData = [];
@@ -263,7 +262,6 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
      */
     portfoliosProcess: function(data, oper){
         var me = this;
-        console.log("portfoliosProcess data ", data, 'oper ', oper);
         if (me.closing || me.isDestroyed){
             return;
         }
@@ -318,7 +316,6 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
      */
     portfoliosComponentProcess: function(data, parentId, oper){
             var me = this;
-        console.log("portfoliosComponentProcess %j", data);
         if(me.closing){
             return;
         }
@@ -514,7 +511,6 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
             if (trg.data.type == 1 ){
                 trg = trg.parentNode;
             }
-            console.log("PortfolioId:%s, ComponentId:%s", trg.data.portfolio_id, record.data.portfolio_id );
             var rid = record.data.portfolio_id;//isInnerDrag ? record.data.ComponentId : record.data.portfolio_id;
             var pid = trg.data.portfolio_id;//trg.data.ComponentId || trg.data.portfolio_id;//depth
             me.psService.sendCommand('ADD_PORTFOLIO_COMPONENT', {portfolio_id:pid, component_id: rid}, {one:true, decode:true, handler:function(data, qid, res){
@@ -638,7 +634,6 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                         iconCls:'icon-remove-symbol',
                         text:STRINGS.get('portfolioRemove'),
                         handler:function (widget, event) {
-                            console.log("remeove %j", me.contextRecordData);
                             Ext.MessageBox.confirm(STRINGS.get('confirmDeletePortfolio'),
                                 STRINGS.get('likeDeletePortfolio') +" "+ me.contextRecordData.name + " ?", function (choice) {
                                     if (choice == 'yes') {
@@ -837,7 +832,6 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
     },
 
     selectGridRow :	function (view, record, index, eOpts) {
-        console.log("row changed %j", record);
         WINDOWSMNG.fireEvent('portfolios_row_change', {record:record.data});//, this.winid)
     },
 
@@ -876,13 +870,11 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
         function find(node) {
             var allNodes = [];
 
-                console.log(value+' '+node.data.name +' '+node.data[field]);
                 if (node.data[field] == value) {
                     allNodes.push(node);
                 }
 
                 node.eachChild(function(n) {
-                    console.log('child' + n.data.name +' '+n.data[field]);
                     allNodes = allNodes.concat(find(n));
                 });
 

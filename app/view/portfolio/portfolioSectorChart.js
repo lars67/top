@@ -147,7 +147,6 @@ Ext.define('top.view.portfolio.portfolioSectorChart', {
                         w.sector = me.dictionarySector[datas[i].sector] + me.dictionaryIndustry[datas[i].industry];
                             console.log(i+' :'+datas[i].sector+'  '+ datas[i].industry+ ' '+w.sector)
                     })
-                    console.log(workData)
                     workData = _.filter(data, function (obj) {
                         return !!obj.sector;
                     });

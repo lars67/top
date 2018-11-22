@@ -192,12 +192,10 @@ Ext.define('top.view.transactions.transactionsController', {
       //  params.till =  d;
       //}
       me.titleText = isToday ? 'Today' : 'From '+from;//+ (till ? '  Till '+till : '');
-      console.log('PARAMS=', params);
       return params;
   },
 
   transactionSettingsChangedHolder: function(transactionCommonSettings){
-    console.log('transactionCommonSettings>>>>>>', transactionCommonSettings);
     var all = {};
     Ext.apply(all, this.getSettings(), this.filter);
     this.psTrades.update(this.TRADES, all);
@@ -378,7 +376,6 @@ Ext.define('top.view.transactions.transactionsController', {
   onFixOrderTradeData : function(data){//TODO move to correct place
     var me = this;
     me.view.setLoading(false);
-    console.log('onFixOrderTradeData %j', data)
     if (data.clear){
       var allFixs = me.view.store.getData().items.filter(function (d){return ! d.data.trade_id})
       me.view.store.remove(allFixs);
@@ -390,12 +387,10 @@ Ext.define('top.view.transactions.transactionsController', {
           var stag = data.tag || 11;
           rec = me.view.store.findRecord (stag, data.msg[stag]);
           if(rec){
-            console.log('finded record')
             rec.set(me.mapFields(data.msg));
             rec.commit();
             me.view.getView().refreshNode(rec);
           } else {
-            console.log('???????????????? notfinded record')
             me.view.store.add(me.mapFields(data.msg));
           }
         }
@@ -409,7 +404,6 @@ Ext.define('top.view.transactions.transactionsController', {
       me.view.setLoading(false);
       return;
     }
-    console.log('onPSTrades %j', data)
 
     if (!Array.isArray(data) || (Array.isArray(data) && data.length === 0)) {
       var allPS = me.view.store.getData().items.filter(function (d){return  d.data.trade_id})
@@ -430,16 +424,13 @@ Ext.define('top.view.transactions.transactionsController', {
       rec.trade_id = row.trade_id;
       return rec;
     })
-    console.log('onPSTrades dataMaps %j', dataMaps)
     dataMaps.forEach(function(rec) {
       trg = me.view.store.findRecord ('trade_id', rec.trade_id);
       if(trg){
-        console.log('finded record')
         trg.set(rec);
         trg.commit();
         me.view.getView().refreshNode(trg);
       } else {
-        console.log('add record')
         me.view.store.add(rec);
       }
     })
@@ -559,7 +550,6 @@ Ext.define('top.view.transactions.transactionsController', {
     }
     me.masterRecord = rowObj.record;
     if (me.view.isDynamic) {
-      console.log('FillTab row change', me.masterRecord);
       me.createFilter('portfolio',me.masterRecord.name);
       me.fillTab();
     }
@@ -587,7 +577,6 @@ Ext.define('top.view.transactions.transactionsController', {
     me.view.isDynamic = value;
     if (value){
       if (me.masterRecord) {
-        console.log('FillTab setDynamic', me.masterRecord);
         me.createFilter('portfolio', me.masterRecord.name);
       }
     } else {

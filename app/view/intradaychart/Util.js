@@ -14,7 +14,6 @@ Ext.define('top.view.intradaychart.Util',
 
           Highcharts.addEvent(me.chart.container, 'mousedown', function (e){
             if(me.lineHover){
-              console.log('lineHover'+e.pageY);
               me.lineHoverDragged=true;
               me.currentOrder.redrawPlotLine(e.pageY);
               me.currentOrder.activateBack(false);
@@ -26,7 +25,7 @@ Ext.define('top.view.intradaychart.Util',
                   me.lastNewValue = me.currentOrder.newValue;
                   me.lastNewVolume = me.currentOrder.newVolume
                   WINDOWSMNG.fireEvent('lineorder_change', me.currentOrder.getOrder(), me.lastNewValue, me.lastNewVolume,me);
-                  console.log('$$$new Value=' + me.currentOrder.newValue);
+
                 }
               }, 300);
             }
@@ -51,7 +50,6 @@ Ext.define('top.view.intradaychart.Util',
               me.lineHoverDragged=false;
               me.currentOrder.activateBack(true);
               clearTimer();
-              console.log('$$$$$$$$$$$$$$$new Value=' + me.currentOrder.newValue);
             }
           })
         },

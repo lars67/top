@@ -72,7 +72,6 @@ Ext.define('top.view.news.NewsController', {
                 if(row){
                     el = Ext.fly(row);
                     el.highlight("#ffffaa", {duration: 1200});
-                    console.log('highlight');
                 } else if (!repeated){
                     me.animateRec(rec, true);
                 }

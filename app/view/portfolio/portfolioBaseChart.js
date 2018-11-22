@@ -163,7 +163,6 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                 unsubscribeParams: {REQUEST_TYPE: 2, PORTFOLIO_ID: me.portfolio_id}
             };
             me.dsPortfolios = Ext.create('top.service.DataSubscriber');
-            console.log('-->call me.dsPortfolios');
         } else {
             me.dsPortfolios.remove(me.dsPortfoliosConfig);
             me.gridData = [];
@@ -194,7 +193,6 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
 
     portfolioContentProcess: function (data, oper) {
         var me = this;
-        console.log('$pf portfolioProcess' + oper + ' data length=' + data.length);
         if (!oper || oper == 1) { //full data
             me.setLoading(false);
             me.hasData = true;

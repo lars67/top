@@ -17,7 +17,6 @@ Ext.define('top.view.settings.Settings', {
         tabRotation: 0,
         initComponent:function () {
             var me = this;
-            console.log('settingsPage initComponent');
             me.items= [
                 Ext.create('top.view.settings.GeneralTab', {title: STRINGS.get('general')}),
                 Ext.create('top.view.settings.MarketGridTab', {title: STRINGS.get('marketGrid')}),

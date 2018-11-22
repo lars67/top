@@ -201,12 +201,10 @@ Ext.define('top.view.main.MainController', {
 
 
         setTimeout(function () {
-            console.log('$$$+++++++++++++++++');
             new Ext.dd.DropTarget(Ext.getCmp('centerRegion').getEl(),
                 {
                     ddGroup: "GridDD",
                     notifyEnter: function (ddSource, e, data) {
-                        console.log('DropTarget notifyEnter');
                         if (ddSource.ddGroup === "GridDD") {
                             return 'x-dd-drop-remove';
                         } else if (ddSource.ddGroup === "forexDD") {
@@ -216,7 +214,6 @@ Ext.define('top.view.main.MainController', {
                     },
                     notifyOver: function (dd, e, data) {
                         //dd.dragText ="remove {0}";
-                        console.log('DropTarget notifyOver');
                         if (dd.ddGroup === "GridDD") {
                             return 'x-dd-drop-remove';
                         } else if (dd.ddGroup === "forexDD") {
@@ -279,7 +276,6 @@ Ext.define('top.view.main.MainController', {
     },
 
 renderHandler:function() {
-    console.log('$$$+++++++++++++++++enderHandler');
 }
 
 

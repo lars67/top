@@ -474,10 +474,9 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     ani = true ;// !!record.data.hasOwnProperty("_"+delta);
                 delta = record.data.hasOwnProperty(delta) ? (record.data[delta] || 0 ): 0;
                 metaData.tdCls = me.getArrowCss(delta, ani);
-                if(ani && delta !=0){
-                    console.log("-> "+nm + " delta= "+delta +" "+metaData.tdCls);
-
-                }
+//                if(ani && delta !=0){
+//                    console.log("-> "+nm + " delta= "+delta +" "+metaData.tdCls);
+//                }
                 value = value ? parseFloat(value) : ''
                 if ( nm === 'ChangePercent'  && value) {
                   value +='%';
@@ -688,7 +687,6 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         }
         if (me.ds) {
             me.ds.resume(me.view.symbols,me.view.symbolsYahoo, me.view.fixSymbols);
-            console.log( "q="+me.view.symbols);
         } else {
             me.ds = Ext.create('top.tools.DataSource', {
                 keyIndex: 'Symbol',
@@ -1018,8 +1016,6 @@ Ext.define('top.view.marketgrid.MarketGridController', {
 
 
     selectGridRow :	function (view, record, index, eOpts) {
-            console.log("%j", record);
-            //this.currentRecord = record.data;
         if (this.currentTab.dynamic) {
             WINDOWSMNG.fireEvent('marketgrid_row_change', {record: record.data});
         }

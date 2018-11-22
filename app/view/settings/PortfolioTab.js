@@ -103,14 +103,11 @@ Ext.define('top.view.settings.PortfolioTab', {
         var isStarted=0;
         me.groupsActivated = false;
 
-        console.log('portfolios initComponent %j',me.params);
         if (!me.hasOwnProperty('params')){
             me.params = SETTINGS.portfolio;
-            console.log('portfolios initComponent params=%j', me.params);
             DB.getParam("portfolio").then(function (doc) {
                 if (doc)
                     Ext.merge(me.params, doc.value);
-                console.log('isStarted get()');
                 start();
             });
         } else{
@@ -388,7 +385,6 @@ Ext.define('top.view.settings.PortfolioTab', {
 
         me.on('added', function () {
             //set layout
-            console.log('isStarted added()');
           //  start();
 
         }, me);
@@ -396,7 +392,6 @@ Ext.define('top.view.settings.PortfolioTab', {
 
         function start() {
             isStarted++;
-            console.log('isStarted='+isStarted);
             //if(isStarted!=2)return;
             me.started =false;
             //set layout

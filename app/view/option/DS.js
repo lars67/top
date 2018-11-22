@@ -25,7 +25,6 @@ Ext.define('top.view.option.DS', {
   getData:function(symbol, date) {
     var me = this;
         var lastRequest = 0;
-console.log('getData: %s, %s ,  | %s %s',symbol, date,  symbol, me.symbol);
     if (symbol != me.symbol) {
       me.priceObserver.subscribe(symbol);
     }
@@ -46,10 +45,8 @@ console.log('getData: %s, %s ,  | %s %s',symbol, date,  symbol, me.symbol);
         straddle: true
         //&corsDomain=finance.yahoo.com
       };
-      console.log('me.priceObserver.get =' +(Date.now()-prevTime));
       prevTime = Date.now();
       me.priceObserver.get(!!me.data.length, function(priceChanges, isNew, reqSymbol){
-        console.log('priceChanges %s me.stopped=%s isNew=%s ', !!priceChanges, me.stopped, isNew);
         if (!priceChanges) { //error
           if (!me.stopped) {
             next();
@@ -65,7 +62,6 @@ console.log('getData: %s, %s ,  | %s %s',symbol, date,  symbol, me.symbol);
           for(var p in params) {
             paramsAr.push(Ext.String.format('{0}={1}', p, params[p]));
           }
-          console.log('send option request %s?%s %d', paramsAr.join('&'), me.symbol, Ext.data.JsonP.requestCount);
           var req = Ext.data.JsonP.request({
             url : 'https://query.yahooapis.com/v1/public/yql',
             params : {
@@ -79,7 +75,6 @@ console.log('getData: %s, %s ,  | %s %s',symbol, date,  symbol, me.symbol);
               process(result.query.results, priceChanges, isNew);
             },
             failure: function (err) {
-              console.log('failure '+err+' me.stopped='+me.stopped);
               next();
             }
 
@@ -104,7 +99,6 @@ console.log('getData: %s, %s ,  | %s %s',symbol, date,  symbol, me.symbol);
     }
     function process(result, underlying) {//underlying = initial underlying prices or changes array [{field: new: pold:},]
       if (!result || !result.optionChain || (result.optionChain.error && result.optionChain.error != 'null') ){
-        console.log('process %j', result);
         next();
         return;
       }
@@ -232,7 +226,6 @@ console.log('getData: %s, %s ,  | %s %s',symbol, date,  symbol, me.symbol);
     function next(){
       if ( me.stopped || me.timer > 0) return;
       var d = Date.now() - lastRequest, del = SETTINGS.option.delay;
-      console.log('delay request %d',del-d);
       if (lastRequest != 0 && d+100 < del) {
         me.timer = Ext.defer(function () {
           me.timer = 0;
@@ -252,7 +245,6 @@ console.log('getData: %s, %s ,  | %s %s',symbol, date,  symbol, me.symbol);
   },
 
   stop:function(preserveData){
-    console.log('stop');
     var me = this;
     me.stopped = true;
     if (me.timer > 0){
@@ -270,7 +262,6 @@ console.log('getData: %s, %s ,  | %s %s',symbol, date,  symbol, me.symbol);
   },
 
   applyChanges:function (changes) {
-    console.log('applyChanges %j',changes);
     this.processCallback(changes);
   }
 

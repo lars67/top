@@ -98,7 +98,6 @@ Ext.define('top.view.main.StatusBar', {
 
     removeTabs:function(){
         var n =this.items.length-this.screensOffset;
-        console.log('removeTabs '+n);
         if (n>this.screensStart){
             for (var j=n-1;j>=this.screensStart;j--){
                 var tab =this.getComponent(j);

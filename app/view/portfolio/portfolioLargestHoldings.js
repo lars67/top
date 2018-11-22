@@ -42,7 +42,6 @@ Ext.define('top.view.portfolio.portfolioLargestHoldings', {
     prepareData:function(data){
         data = data.filter(function(d){return d.type==1});
         var sumAll =0;
-        console.log("$ prepareData ",data);
         var groupedData =_.groupBy(data, function(obj){
             return  obj.underlying;//UnderlyingID;
         })

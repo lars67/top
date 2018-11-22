@@ -59,7 +59,6 @@ Ext.define('top.view.historychart.HistoryChartController', {
     },
    onPSTrades: function(trades) {
      var me = this;
-     console.log('-----------------TRADES >>> ', trades);
      var points =  trades.map(function(trade, i){
        return {
          x:  top.tools.Util.toDate(trade.trade_time),
@@ -684,7 +683,6 @@ Ext.define('top.view.historychart.HistoryChartController', {
         var me = this;
         if (me.currentTab && me.currentTab.symbol) {
             if (reset || me.lastSymbol != me.currentTab.symbol){
-                console.log(WINDOWSMNG.getTime()+ ' processRecordSymbolNews');
                 me.lastSymbol = me.currentTab.symbol;
                 me.newsSymbolLoader.loadSymbolNews(me.lastSymbol, function(data, symbol) {
                     if (data.length > 0 && me.lastSymbol == symbol) {
@@ -709,7 +707,6 @@ Ext.define('top.view.historychart.HistoryChartController', {
 
     showFlags: function(flagName, points, canDrawDirect){
         var me = this;
-        console.log(flagName);
         var flag = me.chart.get(flagName);
         if (flag) {
           me.clearFlags(flagName);
@@ -723,7 +720,6 @@ Ext.define('top.view.historychart.HistoryChartController', {
     },
     newsProcess:function (symbol,data, append){
         var me = this;
-        console.log(WINDOWSMNG.getTime()+ ' $$$$$$history newsProcess symbol'+me.currentTab.symbol+' news  %j', data);
 
         if (!SETTINGS.historyChart.showNewsInChart || !me.chart){
             me.flagSymbol = '';
@@ -734,7 +730,6 @@ Ext.define('top.view.historychart.HistoryChartController', {
             var flagNews = me.chart.get('flagNews');
             oldFlagSymbol = me.flagSymbol;
             if(flagNews) {
-                console.log(WINDOWSMNG.getTime()+' history show news '+symbol+' oldFlagSymbol='+oldFlagSymbol+' len='+flagNews.data.length);
                 if (oldFlagSymbol != symbol){
                     me.flagSymbol = symbol;
                     me.clearFlags('flagNews');
@@ -759,7 +754,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
 
     },
     clickChartFlag:function (event) {
-        console.log('click %j ',event);
+
         this.flagClick(event.point.link);
     },
     flagClick:function (link) {

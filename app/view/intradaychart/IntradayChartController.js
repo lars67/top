@@ -54,7 +54,6 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
   onPSTrades: function(trades) {
     var me = this,
        extremes = me.chart.xAxis[0].getExtremes();
-    console.log('-----------------TRADES >>> ', extremes, trades);
     var points = trades
       // .filter(function (trade) {
       //   return top.tools.Util.toDate(trade.trade_time) >= extremes.min;
@@ -62,7 +61,6 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
        .map(function (trade, i) {
          var dateTime = top.tools.Util.toDate(trade.trade_time);
           var dateTimeT = new Date(dateTime.getTime() - 2 * dateTime.getTimezoneOffset() * 60000)//2shift highchart will show (timeoffset=0)
-         console.log(dateTime, dateTime.getTime() , dateTimeT, dateTimeT.getTime());
          return {
            x: dateTimeT.getTime(),
            text: Ext.String.format('Time:{0}<br/>' +
@@ -81,7 +79,6 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
   },
   showFlags: function(flagName, points, canDrawDirect){
     var me = this;
-    console.log(flagName);
     var flag = me.chart.get(flagName);
     if (flag) {
       me.clearFlags(flagName);
@@ -158,7 +155,6 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                         }
 
                         if (mi || ma) {
-                            console.log("mi=" + mi + " ma=" + ma + " | " + (mi || extremes.min) + " - " + ( ma || extremes.max));
                             me.chart.xAxis[0].setExtremes(mi || extremes.min, ma || extremes.max)
                             me.chart.xAxis[1].setExtremes(mi || extremes.min, ma || extremes.max)
                         }
@@ -219,7 +215,6 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
             me.ordersData.on('order', me.onOrderTradeData, me);
             me.ordersData.getOrderTrades(true, false).then(
                 function (orders) {
-                    console.log('$$$ getOrderTrades %d me.actualAllOrders.length=%d', orders.length, me.actualAllOrders.length);
                     // if (me.actualAllOrders.length <=0 ) {
                     //     me.actualAllOrders = orders;
                     //  } else {
@@ -262,7 +257,6 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
 
     showOrdersIfCan: function () {
         var me = this;
-        console.log('$$$ showOrdersIfCan ' + me.actualAllOrders.length);
         if (me.chart && me.chart.yAxis) {
             me.showOrders();
         } else {
@@ -291,7 +285,6 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
     onOrderTradeData: function (data) {
         var me = this;
         me.view.setLoading(false);
-        console.log('$$$ onOrderData %j', data);
         if (data.clear) {
             me.actualAllOrders = [];
         } else if (data.hasOwnProperty('added')) {
@@ -323,7 +316,6 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
             if (me.view) {
                 me.intradayService.getIntradayUpdates(me.view.symbol, me.symbolSource, function (changes) {
                     if (changes && changes.add && !me.isStopped) {
-                        console.log("Intraday replace %s, %j", me.view.symbol, changes);
                         if (me.chart) {//&& data.length > 0  && me.lastTickTime === data[0][0]) {
                             var topData = me.chart.get('chartTop').data,
                                 needRedraw = false;
@@ -363,7 +355,6 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
 
                     }
                     if (!me.isStopped) {
-                        console.log('Re startUpdates ' + top.tools.Util.timeNow());
                         me.startUpdates();
                     }
 
@@ -660,7 +651,6 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         if (me.chart && me.chart.yAxis) {
 
             if (me.showOrdersTimer != 0) {
-                console.log('$ ---me.showOrdersTimer ' + me.showOrdersTimer);
                 clearTimeout(me.showOrdersTimer);
                 me.showOrdersTimer = 0;
             }
@@ -691,7 +681,6 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
             })
             var needScale = true;
             _.each(me.symbolOrders, function (o) {
-                console.log('$$$ showOrders ' + o['11'] + ' ' + o.Symbol + " " + o.State);
                 me.lineOrders.push(new top.view.intradaychart.lineOrder(me, o, needScale, oMin.Price, oMax.Price));
                 needScale = false;
             })
@@ -797,7 +786,6 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
         var targetLine = _.find(me.lineOrders, function (l) {
             return l.getOrder().PKID == order.PKID;
         })
-        console.log("targetOrder= %j", targetLine);
         if (targetLine) {
             targetLine.redrawValue(newValue, newVolume);
         }

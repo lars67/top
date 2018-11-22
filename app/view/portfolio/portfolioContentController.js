@@ -209,7 +209,6 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                 unsubscribeParams: {REQUEST_TYPE: 2, PORTFOLIO_ID: me.portfolio_id}
             };
             me.dsPortfolios = Ext.create('top.service.DataSubscriber');
-            console.log('-->call me.dsPortfolios');
         } else {
             me.dsPortfolios.remove(me.dsPortfoliosConfig);
             me.gridData = [];
@@ -243,9 +242,6 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         var me = this,
             grid = me.getView(),
             cssHeader = ' x-column-header rl-position-relative';
-        //dataHolder = Radarlite.app.getController("Main").dataHolder;
-        console.log('prepareGrid ' + me.fields.length + ' ' + me.defaultColumns.length);
-        //grid.columns = [];
         for (var j = me.defaultColumns.length - 1; j >= 0; j--) {
             var i = me.fields.indexOf(me.defaultColumns[j]);
             if (i >= 0) {
@@ -253,11 +249,9 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                 me.fields.unshift(me.defaultColumns[j]);
             }
         }
-        console.log('prepareGrid.');
         me.sumarizedFields = [];
         var tempColumns = [];
         for (var j = 0; j < me.fields.length; j++) {
-            console.log('prepareGrid.' + j);
             var fld = me.fields[j];
             var t = me.floatFields.indexOf(fld) >= 0 ? 'float' : me.intFields.indexOf(fld) >= 0 ? 'int' : 'string';
             var col = {
@@ -341,9 +335,6 @@ Ext.define('top.view.portfolio.portfolioContentController', {
 
         me.todaySumIndexes = [me.sumarizedFields.indexOf('todayResult'), me.sumarizedFields.indexOf('todayResult_pc')];
 
-
-        console.log('prepareGrid...');
-
         grid.store = {
             data: me.gridData,
             fields: me.fields
@@ -399,7 +390,6 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                    }
                    return me.sectorsInfo[f.position_id] || (!!f.underlying  && f.type==1)
         })
-        console.log('workData.length='+workData.length );
         if (hasSector === workData.length) {
             return Ext.Promise.resolve(data)
         } else {
@@ -418,7 +408,6 @@ Ext.define('top.view.portfolio.portfolioContentController', {
                         w.industryName = datas[i].industry || 'No Industry';
                         me.sectorsInfo[w.position_id] = {sectorName:w.sectorName, industryName:w.industryName};
                     })
-                    console.log(workData)
                     deferred.resolve(workData);
 
                 },
@@ -542,7 +531,6 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         var me = this;
         var rec = me.changes[d.position_id];
         if (me.isActualPosition(d.position_id)) {
-            console.log('apply to '+d.position_id+' '+JSON.stringify(d));
             if (rec) {
                 me.changes[d.position_id] = {data : Object.assign(rec.data, d), oper:2 }
             } else {
@@ -1087,7 +1075,6 @@ Ext.define('top.view.portfolio.portfolioContentController', {
 
     },
   selectGridRow :	function (view, record, index, eOpts) {
-    console.log("row changed %j", record);
     if (this.view.isDynamicMaster) {
       WINDOWSMNG.fireEvent('portfolio_content_row_change', {record: { Symbol:record.data.underlying}});
     }

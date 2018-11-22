@@ -205,7 +205,6 @@ Ext.define('top.view.depth.depthController', {
     },
 
     iexBookSubscriber: function (data) {
-        console.log("%j", data);
         var me = this, prices = [], amax = bmax = 0, vb, va;
         data.bids.forEach(function (b) {
             prices.push({Bid: b.price, BidSize: b.size, Ask: '', AskSize: ''});
@@ -338,7 +337,6 @@ Ext.define('top.view.depth.depthController', {
             // 269=1270=90.993 271=1
             // 269=1270=90.994271=1
             // 269=1270=90.995271=1269=1270=90.996271=1269=1270=90.997271=1269=1270=90.998271=1269=1270=90.999271=1269=1270=91271=10010=106
-            console.log('$$$ %j', data);
             var depths = data[268], prices = [], ind = 0,
                 amax = bmax = 0, vb, va;
             depths.forEach(function (d) {
