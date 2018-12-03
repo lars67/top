@@ -6,7 +6,7 @@
     "build" : 45,
     "portfolioServer" : {
         "wsUri" : "ws://144.76.109.66:2101/",
-        "wsUriLogin" : "ws://144.76.109.66:2102/",
+        "wsUriLogin" : "wss://top.softcapital.com:2102/",
         "login" : "Lars",
         "password" : "test45"
     },

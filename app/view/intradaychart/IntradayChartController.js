@@ -43,10 +43,15 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
     var me = this,
        params = {  underlying: me.view.symbol };
     if(!me.psTrades) {
-      CONTROLLER.getPSService().init(function() {
+      if(CONTROLLER.getPSService()) {
         me.psTrades = CONTROLLER.getPSObserver();
         me.psTrades.add(me.TRADES, params, me.onPSTrades.bind(me), 10000);
-      });
+      } else {
+        console.log('wait  PSService');
+        Ext.defer(function(){
+          me.getChartTrades(callback)
+        }, 1000)
+      }
     } else {
       me.psTrades.update(me.TRADES, params);
     }

@@ -27,24 +27,49 @@ Ext.define('top.view.login.SignInController', {
 
   hideForm : function() {
     var w = this.view.down('form');
-    w.animate( { to: {opaque:0}, duration:500 } )
+    //w.animate( { to: {opaque:0}, duration:500 } )
+    w.destroy();
   },
 
   onSignInClick: function() {
     var me = this, w = this.view.down('form'),
       values = w.getForm().getValues();
-      delete values.password2;
-    top.app.getController("MainController")
-        .loginService.signin(values)
-        .then(function (rez) {
-          me.hideForm();
-          CONTROLLER.showView('top.view.login.Confirm', {description:rez});
-          Ext.util.Cookies.set("user_login", values.login);
-        },
-        function(err){
-          w.unmask();
-          me.shakeForm('Problem with request '+err);
-        });
+      delete values.pwd2;
+    var psService = Ext.create('top.service.PSService');
+    psService.signin(values, function(isOk, msg){
+      if (isOk) {
+        me.hideForm();
+        Ext.Msg.alert('Registration', msg);
+        Ext.defer(function(){
+          window.location.reload(true);
+        }, 3000)
+      } else {
+        w.unmask();
+        me.shakeForm('Problem with request '+err);
+      }
+    })
+  },
+
+  onSignTest: function() {
+    var val = this.view.down('form');
+    var val = {
+      country: "Denmark",
+      mail: "victor_tci@mail.ru",//email
+      name: "test7",//firstName
+      second_name: "test7",//lastName
+      login: "test7",
+      pwd: "test7"//password
+    }
+    var psService = Ext.create('top.service.PSService');
+    psService.signin(val, function(isOk, msg){
+      if (isOk) {
+        me.hideForm();
+        Ext.Msg.alert('Registration', msg);
+      } else {
+        w.unmask();
+        me.shakeForm('Problem with request '+err);
+      }
+    });
 
   },
 
@@ -65,3 +90,4 @@ Ext.define('top.view.login.AdvancedVType', {
 
   passwordText: 'Passwords do not match'
 });
+

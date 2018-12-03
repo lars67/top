@@ -158,12 +158,30 @@ Ext.define('top.controller.MainController', {
     },
 
     init: function(application) {
-        var isNotApp = !!this.controlInitialized;
-   //     var isNotAppSettings = {user:'Lars', pwd:'test45', resourcePath: '/top', dataPath:'/top/data'}
-         var isNotAppSettings = {user:'Lars', pwd:'test45', resourcePath: '/portfolios/top', dataPath:'/portfolios/top/data'}
-        console.log('$$$Main init()');
+      var me = this;
+      //have parameter ticket = so it confirmation
+      var ticket = Ext.urlDecode(location.search.substring(1))['ticket'];
+      console.log('$$$Main init()', ticket);
+      if (ticket) {
+        SETTINGS = Ext.create('top.service.Settings', { dataPath: me.dataPath || 'data'});
+        SETTINGS.serverSettings(function(){
+          var psService = Ext.create('top.service.PSService');
+          psService.confirmation(ticket, function (isOk, msg) {
+          Ext.Msg.alert('Registration', isOk ? 'Your account successfully added' : msg);
+          me.initAll(application);
+          });
+        });
+      } else {
+        me.initAll(application);
+      }
+    },
 
-            var me = this, session = this.session = new Ext.data.Session();
+    initAll: function(application) {
+      var isNotApp = !!this.controlInitialized;
+      //     var isNotAppSettings = {user:'Lars', pwd:'test45', resourcePath: '/top', dataPath:'/top/data'}
+      var isNotAppSettings = {user:'Lars', pwd:'test45', resourcePath: '/portfolios/top', dataPath:'/portfolios/top/data'}
+
+      var me = this, session = this.session = new Ext.data.Session();
            // var user_name = decodeURI(Ext.util.Cookies.get("user_name"));
            //var user_login = decodeURI(Ext.util.Cookies.get("user_login"));
            // var user_pwd = decodeURI(Ext.util.Cookies.get("user_pwd"));
@@ -205,9 +223,9 @@ Ext.define('top.controller.MainController', {
                     wsname: me.wsname, callback: function () {
                         if (isNotApp) {
                             me.openDB(function() {
-                                me.getPSService(function() {
+                              //$!me.getPSService(function() {
                                     me.controlInitialized(); //not app
-                                })
+                              //$! })
 
                             });
                         } else {
@@ -371,12 +389,17 @@ Ext.define('top.controller.MainController', {
 
     },
 
-    getPSService: function(callback) {
-      var me= this;
-      if (!me.psService && SETTINGS.portfolioServer) {
+    setPSService: function(psService){
+      console.log('$$$$$$$$$$$$$$$$$$$$$$setPSservice');
+      this.psService = psService;
+    },
+     getPSService: function(callback) {
+      console.log('$$$$$$$$$$$$$$$$$$$$$$getPSService');
+      var me = this;
+     /* if (!me.psService && SETTINGS.portfolioServer) {
           me.psService = Ext.create('top.service.PSService');
           me.psService.init(callback || function(){});
-      }
+      }*/
       if (callback) {
         callback(me.psService)
       }

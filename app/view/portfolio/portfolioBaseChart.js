@@ -57,10 +57,10 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                 this.setChartSize();
         }, me);
 
-       CONTROLLER.getPSService().init(function () {
+      //$!CONTROLLER.getPSService().init(function () {
          me.portfolios = CONTROLLER.psService.portfolios;
          me.requestData();
-       });
+      //$!});
 
         me.plotOptions = {
             column: {

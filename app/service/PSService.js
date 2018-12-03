@@ -23,6 +23,90 @@ Ext.define('top.service.PSService', {
         this.messagesTypes1 = []
         this.init(callback, loginObj)
     },
+//
+//response cmd="REGISTER_USER"><row result="OK" msg="Mail message with regisrtation code wiil be send to victor_tci@mail.ru"/></response>
+  signin: function(values, callback) {
+      var me = this;
+      var communicator = new me.PScommunicator(SETTINGS.portfolioServer.wsUriLogin,
+        function () {
+          communicator.sendCommand('REGISTER_USER', values)
+        },
+        function (msg) {
+          communicator.close();
+          if (top.tools.Util.getAttr('result',msg))
+          console.log(msg);
+          callback(top.tools.Util.getAttr('result',msg)==="OK",
+              top.tools.Util.getAttr('msg',msg));
+      });
+
+    },
+  //<cmd _name="LOGIN" ticket="3BC21AEF-78BE-4181-B77A-7D2620E94F4B" messageId="0" />
+  //"<response cmd="LOGIN" status="-2" msg="Invalid command name"/>"
+  confirmation: function(ticket, callback) {
+    var me = this;
+    me.ps = SETTINGS.portfolioServer;
+    var communicator = new me.PScommunicator(me.ps.wsUriLogin,
+        function () {
+          communicator.sendCommand('GET_AVAILABLE_SERVERS', {SERVER_TYPE:'W'})},
+        function (msg) {
+          communicator.close();
+          console.log(msg);
+          me.dataCommunicatorInit(ticket, callback, true)
+        });
+  },
+  dataCommunicatorInit: function(ticket, callback) {
+      var me = this;
+    me.communicator = new me.PScommunicator(me.ps.wsUri, function () {
+      me.communicator.sendCommand('LOGIN', {
+        ticket: ticket,
+        messageId: 0
+      }, function (response) {
+        /*0: {name: "test11", second_name: "test11", valid_till: "2018-12-28", valid_days: "29", group: "Default"}
+        1: {property: "portfolio_acess", value: "Yes"}
+        2: {property: "FIX_access", value: "Yes"}
+        3: {property: "option_access", value: "Yes"}
+        4: {property: "chart_access", value: "Yes"}
+        5: {property: "max_subscriptions", value: "100"}
+        6: {property: "max_market_page_size", value: "100"}
+        7: {property: "Icecream", value: "5"}*/
+
+        if (!Array.isArray(response) < 0) {
+          callback && callback(false, top.tools.Util.getAttr('msg',response));
+          return;
+        }
+        if(callback){
+          callback(true);
+          return;
+        }
+        me.requestDone = 0;
+        me.requestDictionary("trade_types");
+        me.requestData("portfolios", callback);
+        me.requestData("currencies", callback);
+        me.requestData("countries", callback);
+        me.requestData("sectors", callback);
+        me.subscribeMessages();
+        while (me.delayedCommands.length > 0) {
+          var c = me.delayedCommands.shift();
+          me.communicator.sendCommand(c.command, c.params, c.callback);
+
+        }
+        DB.db.instruments.get('symbol').then(function (data) {
+          if (data && data.data && data.data.length > 0) {
+            me.instruments = data.data;
+          } else {
+            me.loadInstruments(true);
+          }
+        })
+
+        Ext.defer(function () {
+          me.communicator.checkPortfolioChanges = function () {
+            me.requestData("portfolios");
+          }
+        }, 2000);
+
+      });
+    });
+  },
 
     init: function (callback, loginObj) {
         var me = this;
@@ -49,44 +133,14 @@ Ext.define('top.service.PSService', {
                 function (msg) {
                     me.portfolioUser = (loginObj && loginObj.login) || window.user_login;
                     communicator.close();
-                    var xml = $.parseXML(msg);
-                    if (!xml.documentElement.attributes.msg) {
-                        me.ticket = xml.documentElement.attributes.ticket.nodeValue;
-                        me.communicator = new me.PScommunicator(me.ps.wsUri, function () {
-                            me.communicator.sendCommand('LOGIN', {
-                                ticket: me.ticket,
-                                messageId: 0
-                            }, function (response) {
-                              me.requestDone = 0;
-                              me.requestDictionary("trade_types");
-                              me.requestData("portfolios", callback);
-                              me.requestData("currencies", callback);
-                              me.requestData("countries", callback);
-                              me.requestData("sectors", callback);
-                              me.subscribeMessages();
-                              while (me.delayedCommands.length > 0) {
-                                var c = me.delayedCommands.shift();
-                                me.communicator.sendCommand(c.command, c.params, c.callback);
-
-                                }
-                              DB.db.instruments.get('symbol').then(function (data) {
-                                if (data && data.data && data.data.length > 0) {
-                                  me.instruments = data.data;
-                                } else {
-                                  me.loadInstruments(true);
-                                }
-                              })
-
-                               Ext.defer(function () {
-                                    me.communicator.checkPortfolioChanges = function () {
-                                        me.requestData("portfolios");
-                                    }
-                                }, 2000);
-
-                            });
-                        });
+                    var msgResult = top.tools.Util.getAttr('msg',msg),
+                        ticket = top.tools.Util.getAttr('ticket',msg)
+                    if (!msgResult && ticket) {
+                      callback(true);
+                       me.dataCommunicatorInit(ticket)
                     } else {
-                        Ext.Msg.alert('Problem', 'Login or Password is incorrect for PS Server ');
+                        //Ext.Msg.alert('Problem', 'Login or Password is incorrect for PS Server ');
+                      callback(false, msgResult);
                     }
                 }
             );

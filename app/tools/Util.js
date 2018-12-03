@@ -293,7 +293,7 @@ Ext.define('top.tools.Util', {
       getAttr: function(attrName, str) {
         const regex = new RegExp(attrName+'="([^"]+)"',"m");
         var m = str.match(regex);
-        return m[0]
+        return m ?  m[1]: '';
       }
     }
 });

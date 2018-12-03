@@ -33,49 +33,73 @@ Ext.define('top.view.login.LoginController', {
 
 	hideForm : function() {
 		var w = this.view.down('form');
-		w.animate( { to: {opaque:0}, duration:500 } )
-	},
+		//w.animate( { to: {opaque:0}, duration:500 } )
+    w.destroy();
+  },
 
 	onLoginClick: function() {
 		this.doLogin();
 	},
 
 	doLogin: function() {
-		var form = this.lookupReference('login-form'),
-			me = this;
+    var form = this.lookupReference('login-form'),
+        me = this;
 
-		if (form.isValid()) {
-			var loginForm = this.lookupReference('login'),
-					login = loginForm.getValue(),
-				pwd = this.lookupReference('password').getValue();
-			loginForm.mask(this.loginText);
-			top.app.getController("MainController").loginService.login(login, pwd)
-				.then(
-				function (rez) {
-					loginForm.unmask();
-					if (rez.result) {
-						window.user_login = login;
-						window.user_name = window.user_login;//$(ui[0]).attr("UserDescription")
-                        window.user_pwd = pwd;
-						window.user_country = rez.country;
-						Ext.util.Cookies.set("user_login", login);
-						 localStorage.setItem('user-token', rez.token);
-						me.hideForm();
-                        CONTROLLER.openDB();
-                        //Ext.defer(function() {
-						//	me.fireEvent('login', login);
-						//}, 500);
-					} else {
-						me.shakeForm( cmd.attr('msg'));
-					}
-				},
-				function(){
-					loginForm.unmask();
-					me.shakeForm('Login or password incorrect');
-				});
-		} else {
+    if (form.isValid()) {
+      var loginForm = this.lookupReference('login'),
+          login = loginForm.getValue(),
+          pwd = this.lookupReference('password').getValue();
+      loginForm.mask(this.loginText);
+
+			/*top.app.getController("MainController").loginService.login(login, pwd)
+			 .then(
+			 function (rez) {
+			 loginForm.unmask();
+			 if (rez.result) {
+			 window.user_login = login;
+			 window.user_name = window.user_login;//$(ui[0]).attr("UserDescription")
+			 window.user_pwd = pwd;
+			 window.user_country = rez.country;
+			 Ext.util.Cookies.set("user_login", login);
+			 localStorage.setItem('user-token', rez.token);
+			 me.hideForm();
+			 CONTROLLER.openDB();
+			 //Ext.defer(function() {
+			 //	me.fireEvent('login', login);
+			 //}, 500);
+			 } else {
+			 me.shakeForm( cmd.attr('msg'));
+			 }
+			 },
+			 function(){
+			 loginForm.unmask();
+			 me.shakeForm('Login or password incorrect');
+			 });*/
+      var loginObj = {
+        login: login,
+        pwd: pwd,
+        SERVER_TYPE: 'W'
+      }
+      var psService = Ext.create('top.service.PSService');
+      psService.init(function (isOk, msg) {
+        loginForm.unmask();
+        if (isOk) {
+          CONTROLLER.setPSService(psService);
+          window.user_login = login;
+          window.user_name = window.user_login;//$(ui[0]).attr("UserDescription")
+          window.user_pwd = pwd;
+          window.user_country = 'United States';
+          Ext.util.Cookies.set("user_login", login);
+          me.hideForm();
+          CONTROLLER.openDB();
+        } else {
+          me.shakeForm(msg);
+        }
+      }, loginObj);
+
+    } else {
 			//Ext.Msg.alert('Warning', 'Unable to login. \n');
-			loginForm.unmask();
+
 		}
 
 	},

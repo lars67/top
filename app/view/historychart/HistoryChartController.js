@@ -46,11 +46,17 @@ Ext.define('top.view.historychart.HistoryChartController', {
              params = {  underlying: me.view.symbol };
         if (SETTINGS.historyChart && SETTINGS.historyChart.showTradesInChart) {
           if (!me.psTrades) {
-            CONTROLLER.getPSService().init(function () {
-              me.psTrades = CONTROLLER.getPSObserver();
-              me.psTrades.add(me.TRADES, params, me.onPSTrades.bind(me), 10000);
-              callback && callback();
-            });
+           if(CONTROLLER.getPSService()){
+             me.psTrades = CONTROLLER.getPSObserver();
+             me.psTrades.add(me.TRADES, params, me.onPSTrades.bind(me), 10000);
+             callback && callback();
+           } else {
+             console.log('wait  PSService');
+             Ext.defer(function(){
+               me.getChartTrades(callback)
+             }, 1000)
+           }
+            //$! });
           } else {
             me.psTrades.update(me.TRADES, params);
             callback && callback();

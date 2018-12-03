@@ -43,7 +43,7 @@ Ext.define("top.view.login.SignIn",{
       },
     {
       xtype: 'textfield',
-      name: 'firstName',
+      name: 'name',
       fieldLabel: 'First Name',
       allowBlank: false,
       enableKeyEvents: true,
@@ -53,7 +53,7 @@ Ext.define("top.view.login.SignIn",{
     },
       {
         xtype: 'textfield',
-        name: 'lastName',
+        name: 'second_name',
         fieldLabel: 'Last Name',
         allowBlank: false,
         enableKeyEvents: true,
@@ -64,10 +64,10 @@ Ext.define("top.view.login.SignIn",{
       {
         xtype: 'textfield',
         allowBlank: false,
-        reference: 'password',
+        reference: 'pwd',
         fieldLabel: 'Password',
-        name: 'password',
-        itemId: 'password',
+        name: 'pwd',
+        itemId: 'pwd',
         emptyText: '',
         inputType: 'password',
         listeners: {
@@ -78,12 +78,12 @@ Ext.define("top.view.login.SignIn",{
       }, {
         xtype: 'textfield',
         allowBlank: false,
-        reference: 'password2',
+        reference: 'pwd2',
         fieldLabel: 'Repeat Password',
-        name: 'password2',
+        name: 'pwd2',
         emptyText: '',
         inputType: 'password',
-        initialPassField: 'password',
+        initialPassField: 'pwd',
         vtype: 'password',
         listeners: {
           keypress : 'clearErrorText',
@@ -93,16 +93,16 @@ Ext.define("top.view.login.SignIn",{
       , {
         xtype: 'textfield',
         allowBlank: false,
-        reference: 'email',
+        reference: 'mail',
         fieldLabel: 'EMail',
-        name: 'email',
+        name: 'mail',
         vtype: 'email',
         emptyText: '',
         inputType: 'email',
         listeners: {
           keypress : 'clearErrorText'
         }
-      }, {
+      }/*, {
         xtype: 'combobox',
         fieldLabel: 'Country',
         reference: 'countries',
@@ -118,7 +118,7 @@ Ext.define("top.view.login.SignIn",{
         typeAhead: true,
         queryMode: 'local',
         emptyText: 'Select a country...'
-      }
+      }*/
     ],
 
     buttons: [
@@ -139,7 +139,7 @@ Ext.define("top.view.login.SignIn",{
     localStorage.removeItem('user-token');
     this.callParent();
 
-    var countriesList = this.controller.lookupReference('countries');
+    /*var countriesList = this.controller.lookupReference('countries');
     Ext.Ajax.request({
       url:CONTROLLER.dataPath+'/countries.json',
         method:'GET',
@@ -155,7 +155,7 @@ Ext.define("top.view.login.SignIn",{
         failure:function (response, opts) {
          Ext.MessageBox.show('Imposible to load countries');
       }
-    });
+    });*/
   }
 
 });

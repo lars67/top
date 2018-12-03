@@ -6,7 +6,7 @@ Ext.define('top.service.PSObserver', {
     me.observers = {};
     me.trades = [];
     me.TRADES = Math.random().toString(36).substr(2);
-       CONTROLLER.getPSService().init(function (service) {
+    //$!CONTROLLER.getPSService().init(function (service) {
          CONTROLLER.getPSService().sendCommand('TRADES', {}, {
            one: true, decode: true, handler: function (data) {
              if (typeof data === 'string') {
@@ -22,7 +22,7 @@ Ext.define('top.service.PSObserver', {
              }
            }
          });
-       });
+    //$! });
     WINDOWSMNG.on('ps_command_add_trade', function () {
       setTimeout(function () {
         me.request();

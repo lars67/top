@@ -44,9 +44,9 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         me.changes = {};
         if(!me.view.isWindowed) {
             me.lookupReference('tbar').setHidden(true);
-            CONTROLLER.getPSService().init(function () {
+          //$!CONTROLLER.getPSService().init(function () {
                 me.startWindow();
-            });
+          //$! });
         }
     },
 
@@ -65,11 +65,11 @@ Ext.define('top.view.portfolio.portfolioContentController', {
 
     onShowWin: function () {
         var me = this;
-        CONTROLLER.getPSService().init(function () {
+      //$!CONTROLLER.getPSService().init(function () {
             if (this.view){
                 me.startWindow();
             }
-        });
+      //$!});
     },
     startWindow: function() {
         var me = this, //this - not controller

@@ -378,9 +378,12 @@ Ext.define('top.tools.WindowsMng', {
                         me.resizeWindowsToScreen(wreg, hreg, me.screens[index].holder[0], me.screens[index].holder[1])
                 }
             }
+          if(me.needCalcPosition) {
+            me.saveInLocalStorage.call(me);
+            me.needCalcPosition = false;
+          }
 
 
-          me.needCalcPosition = false;
         }
         me.fireEvent('screen_layout_change',me.currentScreen.layoutType || 0);
 
@@ -526,24 +529,21 @@ Ext.define('top.tools.WindowsMng', {
 
     loadWorkspace:function (from) {
         this.workspaceName = this.wsname + (this.workspace == "Default" ? "" : "_" + this.workspace) + "_screens";
-        //console.log('loadWorkspace ' + this.workspaceName);
         if (this.useLocalStorage) {
             this.currentWS = localStorage[this.workspaceName]
             if (this.currentWS) {
                 var localscreens = JSON.parse(this.currentWS);
-                //console.log("$$$$$ read localscreens %j", localscreens);
                 this.screens = localscreens;
             } else {
-                //console.log("$$$$$ window.user_country %s", window.user_country);
                 if (window.user_country) {
                     this.screens = this.createDefaultCountryWS();
                     this.needCalcPosition = true;//?
-                    this.currentWS = JSON.stringify(this.screens);
                 } else {
                     this.screens = [
                         {name:'Screen1', windows:[]}
                     ];
                 }
+              this.currentWS = JSON.stringify(this.screens);
             }
 
             for (var j = 0; j < this.screens.length; j++) {
