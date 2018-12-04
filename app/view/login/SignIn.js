@@ -69,6 +69,7 @@ Ext.define("top.view.login.SignIn",{
         name: 'pwd',
         itemId: 'pwd',
         emptyText: '',
+        minLength: 7,
         inputType: 'password',
         listeners: {
           keypress : 'clearErrorText',
@@ -81,6 +82,7 @@ Ext.define("top.view.login.SignIn",{
         reference: 'pwd2',
         fieldLabel: 'Repeat Password',
         name: 'pwd2',
+        minLength: 7,
         emptyText: '',
         inputType: 'password',
         initialPassField: 'pwd',
@@ -102,23 +104,23 @@ Ext.define("top.view.login.SignIn",{
         listeners: {
           keypress : 'clearErrorText'
         }
-      }/*, {
+      }, {
         xtype: 'combobox',
         fieldLabel: 'Country',
-        reference: 'countries',
-        name: 'country',
+        reference: 'country_id',
+        name: 'country_id',
         valueField: 'countryCode',
         displayField: 'countryName',
         allowBlank: false,
-        listConfig:{
-          getInnerTpl:function () {
-           return '<div style="overflow:hidden"><div style="background:url('+CONTROLLER.resourcePath+'/Images/Flags/16x16/{countryName}.png) left center no-repeat;padding-left:18px;float:left;overflow:hidden;white-space:nowrap; width:100px">{countryName}</div></div>';
+        listConfig: {
+          getInnerTpl: function () {
+            return '<div style="overflow:hidden"><div style="background:url(' + CONTROLLER.resourcePath + '/Images/Flags/16x16/{countryName}.png) left center no-repeat;padding-left:18px;float:left;overflow:hidden;white-space:nowrap; width:100px">{countryName}</div></div>';
           }
         },
         typeAhead: true,
         queryMode: 'local',
         emptyText: 'Select a country...'
-      }*/
+      }
     ],
 
     buttons: [
@@ -139,7 +141,7 @@ Ext.define("top.view.login.SignIn",{
     localStorage.removeItem('user-token');
     this.callParent();
 
-    /*var countriesList = this.controller.lookupReference('countries');
+  var countriesList = this.controller.lookupReference('country_id');
     Ext.Ajax.request({
       url:CONTROLLER.dataPath+'/countries.json',
         method:'GET',
@@ -155,7 +157,7 @@ Ext.define("top.view.login.SignIn",{
         failure:function (response, opts) {
          Ext.MessageBox.show('Imposible to load countries');
       }
-    });*/
+    });
   }
 
 });

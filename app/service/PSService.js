@@ -136,6 +136,22 @@ Ext.define('top.service.PSService', {
                     var msgResult = top.tools.Util.getAttr('msg',msg),
                         ticket = top.tools.Util.getAttr('ticket',msg)
                     if (!msgResult && ticket) {
+                      if (msg.indexOf('<row') >= 0 ){
+                        //<row host="https://top.softcapital.com" port="2101" secure="0" type="W"/>
+                        var row = top.tools.Util.parseXML(msg);
+                        row = row.find(function(m){return m.type==='W'});
+                        if(row) {
+                         SETTINGS.portfolioServer.wsUri =
+                              Ext.String.format('ws{0}://{1}:{2}/',
+                                  row.secure !== '0' ? 's':'',
+                                  row.host.replace(/http[s]*\/\//i, ''),
+                                  row.port);
+                        } else {
+                          callback(false, 'PS DATA Server is absent');
+                          return;
+                        }
+
+                      }
                       callback(true);
                        me.dataCommunicatorInit(ticket)
                     } else {
@@ -489,18 +505,6 @@ Ext.define('top.service.PSService', {
             return str;
         }
 
-        function parseXML(x) {
-            var recs = $($.parseXML(x)).find("response > row, msg > row"),
-                ar = [];
-            $.each(recs, function (i, rec) {
-                var o = {};
-                $.each(rec.attributes, function (ind, a) {
-                    o[a.name] = a.value;
-                });
-                ar.push(o);
-            });
-            return ar;
-        }
       function handleCodePoints(array) {
         var CHUNK_SIZE = 0x8000; // arbitrary number here, not too small, not too big
         var index = 0;
@@ -577,7 +581,7 @@ Ext.define('top.service.PSService', {
                                     });
                                 fn(rez, id, xmlData);
                             } else {
-                                fn(req[0] || req[2][0].indexOf('<row') >= 0 ? parseXML(req[2][0]) : req[2][0], id, xmlData);
+                                fn(req[0] || req[2][0].indexOf('<row') >= 0 ? top.tools.Util.parseXML(req[2][0]) : req[2][0], id, xmlData);
                             }
                         }
                         if (hndl.one) {

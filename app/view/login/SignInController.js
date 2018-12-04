@@ -33,21 +33,24 @@ Ext.define('top.view.login.SignInController', {
 
   onSignInClick: function() {
     var me = this, w = this.view.down('form'),
-      values = w.getForm().getValues();
+    values = w.getForm().getValues();
+    if (w.isValid()) {
+
       delete values.pwd2;
-    var psService = Ext.create('top.service.PSService');
-    psService.signin(values, function(isOk, msg){
-      if (isOk) {
-        me.hideForm();
-        Ext.Msg.alert('Registration', msg);
-        Ext.defer(function(){
-          window.location.reload(true);
-        }, 3000)
-      } else {
-        w.unmask();
-        me.shakeForm('Problem with request '+err);
-      }
-    })
+      var psService = Ext.create('top.service.PSService');
+      psService.signin(values, function (isOk, msg) {
+        if (isOk) {
+          me.hideForm();
+          Ext.Msg.alert('Registration', msg);
+          Ext.defer(function () {
+            window.location.reload(true);
+          }, 3000)
+        } else {
+          w.unmask();
+          me.shakeForm('Problem with request ' + err);
+        }
+      })
+    }
   },
 
   onSignTest: function() {
