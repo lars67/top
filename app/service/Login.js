@@ -48,7 +48,6 @@ Ext.define('top.service.Login', {
                     deferred.resolve({user:user, result:'ok', token:user});
                 },
                 failure:function (response, opts) {
-                    console.log('-');
                     deferred.reject("Error loading Defaults.");
                 }
             });
@@ -63,12 +62,10 @@ Ext.define('top.service.Login', {
                 scope:this, //the scope in which to execute the callbacks
                 disableCaching:false,
                 success:function (response) {
-                    console.log('+');
                     deferred.resolve(Ext.decode(response.responseText));
 
                 },
                 failure:function (response, opts) {
-                    console.log('-');
                     deferred.reject("Error loading Defaults.");
                 }
             });
@@ -85,7 +82,6 @@ Ext.define('top.service.Login', {
                 scope:this, //the scope in which to execute the callbacks
                 disableCaching:true,
                 success:function (response) {
-                    console.log('+');
                     var resp = Ext.decode(response.responseText);
                     if (resp.error) {
                         deferred.reject(resp.error);
@@ -95,7 +91,6 @@ Ext.define('top.service.Login', {
 
                 },
                 failure:function (response, opts) {
-                    console.log('-');
                     deferred.reject("Error "+response.statusText);
                 }
             });

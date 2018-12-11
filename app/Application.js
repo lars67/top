@@ -24,7 +24,6 @@ Ext.define('top.Application', {
 
     initViewport: function() {
         //this.setMainView(this.getViewportName());
-        console.log('$$$$$$$$$$$$$$$$$$InitMainView');
     },
 
 

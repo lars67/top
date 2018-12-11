@@ -21,7 +21,7 @@ Ext.define('top.service.Settings', {
           me.build = serverSettings.build;
           if (location.protocol === 'https:') {
             serverSettings.portfolioServer.wsUriLogin = serverSettings.portfolioServer.wsUriLogin.replace('ws://', 'wss://')
-            console.log('switch login to ',serverSettings.portfolioServer.wsUriLogin);
+            //console.log('switch login to ',serverSettings.portfolioServer.wsUriLogin);
           }
           Ext.apply(me, serverSettings);
           callback()

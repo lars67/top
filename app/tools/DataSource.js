@@ -687,9 +687,7 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
   },
 
   onf: function (msg, fix) {
-    console.log('$$$$$$$$$$$$$$  f $$$$$$$$$$$$$$$$$$$$$');
     console.log(msg);
-    console.log('$$$$$$$$$$$$$$$ /f $$$$$$$$$$$$$$$$$$$$');
   },
 
   stop: function () {

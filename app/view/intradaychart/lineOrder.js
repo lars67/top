@@ -287,7 +287,7 @@ Ext.define('top.view.intradaychart.lineOrder', {
 
     }
     this.redrawValue = function(v){
-      console.log("$redrawValue "+v);
+      //console.log("$redrawValue "+v);
       if (!v) {
         v = o.Value;
       }
@@ -307,7 +307,7 @@ Ext.define('top.view.intradaychart.lineOrder', {
           ol.moveCenter(0,5000);
         } else if(plotline.svgElem.d ){
           var ar = plotline.svgElem.d.split(" ");
-          console.log("$$$="+ar[2]+ " "+extr.max+" "+o.Price);
+          //console.log("$$$="+ar[2]+ " "+extr.max+" "+o.Price);
           if (lastAr2 !== ar[2]) {
             ol.moveCenter(0, parseInt(ar[2]));
             lastAr2 = ar[2]
@@ -359,7 +359,7 @@ Ext.define('top.view.intradaychart.lineOrder', {
         plotline = pl = 	yAxis.addPlotLine(plObj);
         if (pl && pl.svgElem) {
           pl.svgElem.element.onmouseout =  function(e) {
-            console.log('out '+order['11']);
+            //console.log('out '+order['11']);
             base.lineHover=false;
             base.overLineOrder = false;
             if(!base.lineHoverDragged)
@@ -368,7 +368,7 @@ Ext.define('top.view.intradaychart.lineOrder', {
           }
 
           pl.svgElem.element.onmouseover = function(e) {
-            console.log('over '+order['11']);
+            //console.log('over '+order['11']);
             if (!base.lineHoverDragged) {
               base.lineHover = true;
               base.overLineOrder = true;
@@ -470,7 +470,7 @@ Ext.define('top.view.intradaychart.lineOrder', {
 
     function setScale(oPremiumMin, oPremiumMax){
       var extr = yAxis.getExtremes ();
-      console.log('before setScale '+extr.min+' '+extr.max);
+      //console.log('before setScale '+extr.min+' '+extr.max);
       var newMin = null;
       var newMax = null;
       if (oPremiumMin<=extr.min){
@@ -482,7 +482,7 @@ Ext.define('top.view.intradaychart.lineOrder', {
       if (newMin || newMax) {
         yAxis.setExtremes(newMin, newMax);
         var extr = yAxis.getExtremes ();
-        console.log('after setScale '+extr.min+' '+extr.max);
+        //console.log('after setScale '+extr.min+' '+extr.max);
 
       }
 

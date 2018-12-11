@@ -43,7 +43,6 @@ Ext.define('top.service.Strings', {
             scope:this, //the scope in which to execute the callbacks
             disableCaching:false,
             success:function (response) {
-                console.log("lang-" + lang + " loaded"+" "+response.responseText);
                 this.strings = Ext.decode(response.responseText);
                 deferred.resolve(this.strings);
             },
