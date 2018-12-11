@@ -70,7 +70,7 @@ Ext.define('top.service.PSService', {
         6: {property: "max_market_page_size", value: "100"}
         7: {property: "Icecream", value: "5"}*/
 
-        if (!Array.isArray(response) < 0) {
+        if (!Array.isArray(response)) {
           callback && callback(false, top.tools.Util.getAttr('msg',response));
           return;
         }

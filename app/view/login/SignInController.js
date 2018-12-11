@@ -47,7 +47,7 @@ Ext.define('top.view.login.SignInController', {
           }, 3000)
         } else {
           w.unmask();
-          me.shakeForm('Problem with request ' + err);
+          me.shakeForm('Error: ' +  msg);
         }
       })
     }

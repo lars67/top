@@ -33,6 +33,7 @@ Ext.define("top.view.login.SignIn",{
         name: 'login',
         //bind: '{login}',
         fieldLabel: 'Login',
+        msgTarget: 'under',
         reference: 'login',
         allowBlank: false,
         enableKeyEvents: true,
@@ -47,6 +48,7 @@ Ext.define("top.view.login.SignIn",{
       fieldLabel: 'First Name',
       allowBlank: false,
       enableKeyEvents: true,
+      msgTarget: 'under',
       listeners: {
         keypress : 'clearErrorText'
       }
@@ -69,7 +71,8 @@ Ext.define("top.view.login.SignIn",{
         name: 'pwd',
         itemId: 'pwd',
         emptyText: '',
-        minLength: 7,
+        msgTarget: 'under',
+        minLength: 8,
         inputType: 'password',
         listeners: {
           keypress : 'clearErrorText',
@@ -82,10 +85,11 @@ Ext.define("top.view.login.SignIn",{
         reference: 'pwd2',
         fieldLabel: 'Repeat Password',
         name: 'pwd2',
-        minLength: 7,
+        minLength: 8,
         emptyText: '',
         inputType: 'password',
         initialPassField: 'pwd',
+        msgTarget: 'under',
         vtype: 'password',
         listeners: {
           keypress : 'clearErrorText',
@@ -99,6 +103,7 @@ Ext.define("top.view.login.SignIn",{
         fieldLabel: 'EMail',
         name: 'mail',
         vtype: 'email',
+        msgTarget: 'under',
         emptyText: '',
         inputType: 'email',
         listeners: {
@@ -111,6 +116,7 @@ Ext.define("top.view.login.SignIn",{
         name: 'country_id',
         valueField: 'countryCode',
         displayField: 'countryName',
+        msgTarget: 'under',
         allowBlank: false,
         listConfig: {
           getInnerTpl: function () {

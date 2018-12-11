@@ -5,7 +5,8 @@
     "clearDB": true,
     "build" : 45,
     "portfolioServer" : {
-        "wsUriLogin" : "wss://top.softcapital.com:2102/",
+    "wsUri" : "wss://top.softcapital.com:2101/", 
+    "wsUriLogin" : "wss://top.softcapital.com:2102/",
        // "login" : "Lars",
        // "password" : "test45"
     },
