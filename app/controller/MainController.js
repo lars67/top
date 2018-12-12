@@ -238,7 +238,7 @@ Ext.define('top.controller.MainController', {
                                         //console.log("logined as -> " + result.user);
                                         window.user_name = window.user_login = result.user;
                                         window.user_pwd =  result.pwd  ;
-                                        window.user_country = result.country;
+                                       // window.user_country = result.country;
                                         me.wsname = 'top_' + result.user;                                        
 					                    me.openDB();
                                     },

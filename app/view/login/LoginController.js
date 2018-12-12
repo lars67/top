@@ -88,7 +88,7 @@ Ext.define('top.view.login.LoginController', {
           window.user_login = login;
           window.user_name = window.user_login;//$(ui[0]).attr("UserDescription")
           window.user_pwd = pwd;
-          window.user_country = 'United States';
+          window.user_country = window.user_country || 'United States';
           Ext.util.Cookies.set("user_login", login);
           me.hideForm();
           CONTROLLER.openDB();

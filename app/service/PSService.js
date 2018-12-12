@@ -29,12 +29,13 @@ Ext.define('top.service.PSService', {
       var me = this;
       var communicator = new me.PScommunicator(SETTINGS.portfolioServer.wsUriLogin,
         function () {
+        console.log('REGISTER_USER Parameters', values);
           communicator.sendCommand('REGISTER_USER', values)
         },
         function (msg) {
           communicator.close();
           if (top.tools.Util.getAttr('result',msg))
-          console.log(msg);
+         // console.log(msg);
           callback(top.tools.Util.getAttr('result',msg)==="OK",
               top.tools.Util.getAttr('msg',msg));
       });
@@ -50,7 +51,7 @@ Ext.define('top.service.PSService', {
           communicator.sendCommand('GET_AVAILABLE_SERVERS', {SERVER_TYPE:'W'})},
         function (msg) {
           communicator.close();
-          console.log(msg);
+         // console.log(msg);
           me.dataCommunicatorInit(ticket, callback, true)
         });
   },
@@ -61,6 +62,7 @@ Ext.define('top.service.PSService', {
         ticket: ticket,
         messageId: 0
       }, function (response) {
+        //<row name="denmark" second_name="denmark" country_id="208" country="Denmark" valid_till="2019-01-12" valid_days="31" group="Default"/><row property="portfolio_acess" value="Yes"/><row property="FIX_access" value="Yes"/><row property="option_access" value="Yes"/><row property="chart_access" value="Yes"/><row property="max_subscriptions" value="100"/><row property="max_market_page_size" value="100"/><row property="Icecream" value="5"/>
         /*0: {name: "test11", second_name: "test11", valid_till: "2018-12-28", valid_days: "29", group: "Default"}
         1: {property: "portfolio_acess", value: "Yes"}
         2: {property: "FIX_access", value: "Yes"}
@@ -75,6 +77,12 @@ Ext.define('top.service.PSService', {
           return;
         }
         if(callback){
+          var nameRow = response.find(function(row){
+            return row.country
+          })
+          if (nameRow) {
+            window.user_country = nameRow.country
+          }
           callback(true);
           return;
         }
@@ -480,7 +488,7 @@ Ext.define('top.service.PSService', {
         }
 
         function toLog(t) {
-            console.log('$PS:' + t);
+           // console.log('$PS:' + t);
         }
 
 
@@ -703,7 +711,7 @@ Ext.define('top.service.PSService', {
                     params += p + "=\"" + pars[p] + "\" ";
             }
             var command = "<cmd _name=\"" + _name + "\"" + params + "/>"
-            console.log("$PS> " + command);
+            //console.log("$PS> " + command);
             return command;
         }
 
