@@ -37,15 +37,20 @@ constructor : function(config){
 
   load: function(checkConnection){
     var me = this;
+    me.tryLoadSession = false;
     CONTROLLER.fix.sessions.forEach(function(fixWS){
       if((checkConnection && fixWS.connected) || !checkConnection){
         if (fixWS.fixServer.active) {
+          me.tryLoadSession = true;
           me.loadSession(fixWS);
         }
       }
     });
     Ext.defer( function(){
       me.checkAllMarketsLoaded();
+      if(!me.tryLoadSession) {
+        console.log('fix sessions not active... stop search orders');
+      }
     }, 300);
  },
 
@@ -187,6 +192,11 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
 
   checkAllMarketsLoaded: function(){
     var me = this, isAll = true;
+    if( !me.tryLoadSession && me.getOrdersDeferer){
+      me.getOrdersDeferer.resolve([]);
+      return true;
+    }
+
     if (me.sessions.length <=0){
       isAll = false;
       return false;

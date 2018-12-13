@@ -36,10 +36,8 @@ Ext.define("top.view.order.orderWin",{
 					width:140,
 					height:40,
 					border:0,
-					style:{
-						display:'none',
-					},
-					src:''
+					src:'',
+					hidden:true
 				}
 			]
 		},
