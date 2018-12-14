@@ -114,7 +114,7 @@ Ext.define('top.view.settings.PortfolioTab', {
             start();
         }
 
-        var cbPortfolios =  Ext.create({
+        me.cbPortfolios =  Ext.create({
                 xtype: 'combobox',
                 displayField:'name',
                 valueField:'portfolio_id',
@@ -122,7 +122,6 @@ Ext.define('top.view.settings.PortfolioTab', {
 
                 fieldLabel:STRINGS.get('defaultPortfolio'),
                 queryMode:'local',
-                value : me.params.defaultPortfolio,
                 store:Ext.create('Ext.data.Store', {
                     model:'top.model.portfoliosModel',
                     data: [] }),
@@ -136,7 +135,8 @@ Ext.define('top.view.settings.PortfolioTab', {
             });
         me.psService = CONTROLLER.getPSService();
         me.psService.init(function() {
-                cbPortfolios.store.loadData(CONTROLLER.getPSService().portfolios);
+          me.cbPortfolios.store.loadData(CONTROLLER.getPSService().portfolios);
+
         });
         me.items = [
             {
@@ -222,7 +222,7 @@ Ext.define('top.view.settings.PortfolioTab', {
                         }
                     },
 
-                     cbPortfolios,
+                     me.cbPortfolios,
                     {
                         xtype: 'combobox',
                         displayField:'label',
@@ -413,7 +413,8 @@ Ext.define('top.view.settings.PortfolioTab', {
                 activateColors();
             }
 
-            me.started =true;
+          me.cbPortfolios.setValue(me.params.defaultPortfolio);
+          me.started =true;
 
 
         };
@@ -458,6 +459,7 @@ Ext.define('top.view.settings.PortfolioTab', {
     saveParams:function (me) {
         if (me.started) {
             DB.setParam("portfolio", me.params);
+            SETTINGS.portfolio = me.params;
             WINDOWSMNG.fireEvent('portfolioGridChanged');
         }
     },

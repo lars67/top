@@ -25,7 +25,8 @@ Ext.define('top.view.main.Main', {
         'top.view.forex.ForexOneWin',
         'top.view.portfolio.portfolioManager',
         'top.view.tools.FixLog',
-        'top.view.tools.ImportTrades'
+        'top.view.tools.ImportTrades',
+        'top.view.main.BuyingPower'
     ],
 
     controller: 'main',
@@ -233,9 +234,9 @@ Ext.define('top.view.main.Main', {
 
                         }
                     },
-                    {
-                        xtype:'tbfill' },
-                    {text:'<b>' + user_name  + '</b> | ',
+                    { xtype:'tbfill' },
+                    Ext.create('top.view.main.BuyingPower'),
+                    {text:' | <b>' + user_name  + '</b> | ',
                         xtype:'tbtext'},
                     {
                         text:getStr('logout'),

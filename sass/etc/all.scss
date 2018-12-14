@@ -777,3 +777,68 @@ $tt-background-color2 : #888;
     background-color: #ddd;
   }
 }
+
+/*  Switcher IOS like */
+.switcher {
+  height: 0;
+  width: 0;
+  visibility: hidden;
+  position:absolute;
+}
+
+.switcherLabel {
+  cursor: pointer;
+  text-indent: -9999px;
+  width: 40px;
+  height: 18px;
+  background: grey;
+  display: block;
+  border-radius: 18px;
+  position: relative;
+}
+
+.switcherLabel:after {
+  content: '';
+  position: absolute;
+  top: 0px;
+  left: 5px;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border-radius: 16px;
+  transition: 0.3s;
+}
+
+input.switcher:checked + label {
+  background: #bada55;
+}
+
+input.switcher:checked + label:after {
+  left: calc(100% - 5px);
+  transform: translateX(-100%);
+}
+
+.switcherLabel:active:after {
+  width: 40px;
+}
+
+
+.buyingPowerTooltip {
+  border: solid 2px #AFA;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  height: 70px;
+  background-color: #CFC;
+}
+
+.buyingPower {
+  padding:5px;
+}
+
+.downColor{
+  color: rgb(255, 0, 0);
+}
+.upColor{
+  color: rgb(0, 200, 0);
+}

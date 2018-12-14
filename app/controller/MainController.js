@@ -135,7 +135,9 @@ Ext.define('top.controller.MainController', {
                                 me.fix = Ext.create('top.service.fix.Controller');
                                 me.fix.init();
                                 WINDOWSMNG = me.windowsMng = Ext.create('top.tools.WindowsMng', {wsname: me.wsname});
-                                callback && callback();
+
+
+                              callback && callback();
 
                             });
                         } else {
@@ -249,7 +251,8 @@ Ext.define('top.controller.MainController', {
                             }
                         }
 
-                    }
+
+                  }
                 })
             })
 
@@ -288,6 +291,11 @@ Ext.define('top.controller.MainController', {
             me.fix.init();
             WINDOWSMNG = me.windowsMng = Ext.create('top.tools.WindowsMng', {wsname: me.wsname});
             me.showView('top.view.main.Main');
+          DB.getParam("portfolio").then(function (doc) {
+            if (doc) Ext.merge(SETTINGS.portfolio, doc.value);
+          });
+          me.defaultPortfolioObserver  = Ext.create('top.service.DefaultPortfolioObserver');
+
 
         });
     },
