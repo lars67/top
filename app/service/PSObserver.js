@@ -5,23 +5,32 @@ Ext.define('top.service.PSObserver', {
     me.initConfig(config);
     me.observers = {};
     me.trades = [];
-    me.TRADES = Math.random().toString(36).substr(2);
+    if (CONTROLLER.getPSService().dataServerReady){
+      me.start(config);
+    } else {
+      Ext.defer(function(){me.start(config)}, 500)
+    }
+  },
+
+  start:function (config) {
+    var me = this;
+     me.TRADES = Math.random().toString(36).substr(2);
     //$!CONTROLLER.getPSService().init(function (service) {
-         CONTROLLER.getPSService().sendCommand('TRADES', {}, {
-           one: true, decode: true, handler: function (data) {
-             if (typeof data === 'string') {
-               me.trades = [];
-             } else {
-               me.trades = data
-               Object.keys(me.observers).forEach(function (key) {
-                 var observer = me.observers[key];
-                 if (observer && observer.callback) {
-                   me.loadData(observer);
-                 }
-               });
-             }
-           }
-         });
+    CONTROLLER.getPSService().sendCommand('TRADES', {}, {
+      one: true, decode: true, handler: function (data) {
+        if (typeof data === 'string') {
+          me.trades = [];
+        } else {
+          me.trades = data
+          Object.keys(me.observers).forEach(function (key) {
+            var observer = me.observers[key];
+            if (observer && observer.callback) {
+              me.loadData(observer);
+            }
+          });
+        }
+      }
+    });
     //$! });
     WINDOWSMNG.on('ps_command_add_trade', function () {
       setTimeout(function () {
@@ -29,7 +38,6 @@ Ext.define('top.service.PSObserver', {
       }, 1000);
     })
   },
-
   isParamsChanged: function (obj1, obj2) {
     return JSON.stringify(obj1) !== JSON.stringify(obj2);
   },
@@ -37,6 +45,7 @@ Ext.define('top.service.PSObserver', {
     return date ? date.split('T').shift() : '0';
   },
   filterData: function (filters) {
+    console.log('filters ', filters);
     var me = this;
     if (filters) {
       var data = me.trades.filter(function (item) {
@@ -53,7 +62,7 @@ Ext.define('top.service.PSObserver', {
       });
       return data
     } else {
-      return trades;
+      return me.trades;
     }
 
   },

@@ -833,7 +833,16 @@ input.switcher:checked + label:after {
 }
 
 .buyingPower {
-  padding:5px;
+  padding:9px 6px 6px;
+}
+.buyingPowerCell {
+  display: table-cell;
+  vertical-align: middle;
+}
+img.buyingPowerCell {
+  margin-top: -1px;
+  width: 32px;
+  height:32px;
 }
 
 .downColor{
@@ -841,4 +850,12 @@ input.switcher:checked + label:after {
 }
 .upColor{
   color: rgb(0, 200, 0);
+}
+
+.appToolbar.x-toolbar-default {
+  padding: 1px 0 3px 8px;
+}
+.appToolbar .x-box-layout-ct {
+  overflow: visible
+
 }

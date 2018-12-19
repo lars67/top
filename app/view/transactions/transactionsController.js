@@ -192,6 +192,7 @@ Ext.define('top.view.transactions.transactionsController', {
       //  params.till =  d;
       //}
       me.titleText = isToday ? 'Today' : 'From '+from;//+ (till ? '  Till '+till : '');
+    console.log('getSettings', params);
       return params;
   },
 
@@ -529,6 +530,7 @@ Ext.define('top.view.transactions.transactionsController', {
    }
    me.filter[key] = value;
   },
+
   clearFilter: function(keys) {
     var me = this;
     if(keys) {

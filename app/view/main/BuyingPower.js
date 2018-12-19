@@ -9,7 +9,7 @@ Ext.define('top.view.main.BuyingPower', {
     function setHtml(value){
       var delta = me.value !== me.NA ? me.value < value ? 'up' : 'down' : '';
       me.value = value
-      me.setHtml(Ext.String.format('<span style="display:inline-block; vertical-align:middle"><span class="buyingPower {2}Color market-grid-cell-{1}-color">Balance: <b>{0}</b></span>{3}</span>'
+      me.setHtml(Ext.String.format('<span style="display:table;"><span class="buyingPowerCell buyingPower {2}Color market-grid-cell-{1}">Balance: <b>{0}</b></span>{3}</span>'
          , value, delta, delta, me.img));
       var tip = Ext.create('Ext.tip.ToolTip', {
         target: me.getEl(),
@@ -30,7 +30,7 @@ Ext.define('top.view.main.BuyingPower', {
               return p.portfolio_id === pid
             });
             var currency = portfolio.currency;
-            me.img= currency ? Ext.String.format('<img src="Images/Flags/16x16/{0}.png"></img>',
+            me.img= currency ? Ext.String.format('<img class="buyingPowerCell" src="Images/Flags/50x50/{0}.png"></img>',
                 CONTROLLER.psService.getCountryByCurrency(currency).replace(" ", "-")) : '';
 
           }

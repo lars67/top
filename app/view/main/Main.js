@@ -87,6 +87,7 @@ Ext.define('top.view.main.Main', {
                 xtype: 'toolbar',
                 split: false,
                 height:32,
+                cls:'appToolbar',
                 items: [
                     {
                         text: getStr('windows'),

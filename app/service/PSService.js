@@ -76,6 +76,8 @@ Ext.define('top.service.PSService', {
           callback && callback(false, top.tools.Util.getAttr('msg',response));
           return;
         }
+        me.dataServerReady = true;
+
         if(callback){
           var nameRow = response.find(function(row){
             return row.country
@@ -160,8 +162,8 @@ Ext.define('top.service.PSService', {
                         }
 
                       }
-                      callback(true);
                        me.dataCommunicatorInit(ticket)
+                      callback(true);
                     } else {
                         //Ext.Msg.alert('Problem', 'Login or Password is incorrect for PS Server ');
                       callback(false, msgResult);

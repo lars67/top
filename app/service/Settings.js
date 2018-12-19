@@ -75,7 +75,6 @@ Ext.define('top.service.Settings', {
                 // Do something on failure.
             }).
             always(function () {
-               SETTINGS.transaction.from = new Date();
                 if (!keysForReplace) { //replace only loaded keys
                     var lsettings = localStorage['top_settings_' + user_login];
                   var user_settings = null;
@@ -99,7 +98,9 @@ Ext.define('top.service.Settings', {
 
                         });
                         //special chec
-                        if (!me.portfolio.display.currencyExposure && me.userSettings.portfolio.display.currencyExposure) {
+                      SETTINGS.transaction.from = new Date();
+
+                      if (!me.portfolio.display.currencyExposure && me.userSettings.portfolio.display.currencyExposure) {
                             me.portfolio.display.currencyExposure = me.userSettings.portfolio.display.currencyExposure;
                         }
                         if (!me.portfolio.display.currencyExposureHeader && me.userSettings.portfolio.display.currencyExposureHeader) {
