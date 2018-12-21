@@ -1,5 +1,6 @@
 
 
+
 Ext.define('top.view.transactions.transactionsController', {
   extend: 'Ext.app.ViewController',
   alias: 'controller.transactions',
@@ -103,6 +104,7 @@ Ext.define('top.view.transactions.transactionsController', {
     me.psTrades.add(me.TRADES, me.getSettings(), me.onPSTrades.bind(me), 10000);
     WINDOWSMNG.on('transactionSettingsChanged', me.transactionSettingsChangedHolder, me);
     WINDOWSMNG.on('portfolios_row_change', me.portfoliosRow_Change, me);
+    WINDOWSMNG.on('marketgrid_row_change', me.marketgridRowChange, me);
 
     me.contextMenu = Ext.create('Ext.menu.Menu', {
       items: [
@@ -191,8 +193,9 @@ Ext.define('top.view.transactions.transactionsController', {
       //if (!isToday) {
       //  params.till =  d;
       //}
-      me.titleText = isToday ? 'Today' : 'From '+from;//+ (till ? '  Till '+till : '');
-    console.log('getSettings', params);
+      me.titleText = isToday ? 'Today' : 'From ' + from;//+ (till ? '  Till '+till : '');
+      console.log('getSettings', params);
+      me.setTitle();
       return params;
   },
 
@@ -482,7 +485,7 @@ Ext.define('top.view.transactions.transactionsController', {
     if (me.currentTab) {
       if (me.record){
         me.currentTab.record =  me.record;
-        me.currentTab.symbol =  me.record.Symbol;
+        me.currentTab.underlying =  me.record.Symbol;
       }
       if (me.lookupReference('btnDynamic')) {
         me.currentTab.dynamic =  me.lookupReference('btnDynamic').pressed;
@@ -510,6 +513,7 @@ Ext.define('top.view.transactions.transactionsController', {
     me.psTrades = null;
     WINDOWSMNG.un('transactionSettingsChanged', me.transactionSettingsChangedHolder, me);
     WINDOWSMNG.un('portfolios_row_change', me.portfoliosRow_Change, me);
+    WINDOWSMNG.un('marketgrid_row_change', me.marketgridRowChange, me);
 
     if (me.subscribedOnOrderData){
       me.ordersData.un('order',  me.onFixOrderTradeData, me);
@@ -533,12 +537,16 @@ Ext.define('top.view.transactions.transactionsController', {
 
   clearFilter: function(keys) {
     var me = this;
+    if (!me.filter) {
+      me.filter = {};
+      return;
+    }
     if(keys) {
       if(!Array.isArray(keys)){
-        keys =[keys]
+        keys = [keys]
       }
       keys.forEach(function(key){
-        delete me.filter[key]
+        me.filter[key] && delete me.filter[key]
       })
     } else {
       me.filter = {};
@@ -552,23 +560,43 @@ Ext.define('top.view.transactions.transactionsController', {
     }
     me.masterRecord = rowObj.record;
     if (me.view.isDynamic) {
+      me.clearFilter('underlying');
       me.createFilter('portfolio',me.masterRecord.name);
       me.fillTab();
     }
+  },
+
+  marketgridRowChange : function(rowObj, id){
+    var me = this;
+    if (!me.view.up('window') || !me.view.up('window').isVisible()){
+      return;
+    }
+    me.masterRecordMarketGrid = rowObj.record;
+    if (me.view.isDynamic) {
+      me.clearFilter('portfolio');
+      me.createFilter('underlying',rowObj.record.Symbol);
+      me.fillTab();
+    }
+
   },
 
 
   setTitle:function(){
     var me = this,
         w = me.view.up('window'),
-       title ='Transactions ';
+       title ='Transactions: ';
     if (w) {
-      if (!me.filter) {
+      if (!me.filter || !Object.keys(me.filter).length) {
+        title += me.titleText;
 
       } else if(Object.keys(me.filter).length) {
-        title+='for portfolio: ' +  me.masterRecord.name;
-      } else {
-        title+=me.titleText;
+        if (me.masterRecordMarketGrid && me.filter.underlying ) {
+           title += 'all for symbol: '+ me.masterRecordMarketGrid.Symbol;
+        } else if (me.masterRecord  && me.filter.portfolio) {
+          title +='all for portfolio: ' +   me.masterRecord.name;
+        } else {
+          title += me.titleText;
+        }
       }
       w.setTitle(title);
     }
@@ -578,11 +606,15 @@ Ext.define('top.view.transactions.transactionsController', {
     var me = this;
     me.view.isDynamic = value;
     if (value){
-      if (me.masterRecord) {
+      if (me.masterRecordMarketGrid) {
+        me.createFilter('underlying', me.masterRecordMarketGrid.Symbol);
+      } else if (me.masterRecord) {
         me.createFilter('portfolio', me.masterRecord.name);
       }
     } else {
       me.clearFilter('portfolio');
+      me.clearFilter('underlying');
+      me.getSettings();
     }
     me.fillTab();
 

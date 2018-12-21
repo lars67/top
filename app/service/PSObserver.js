@@ -53,26 +53,29 @@ Ext.define('top.service.PSObserver', {
     console.log('filters ', filters);
     var me = this;
     if (filters) {
+
       var filtertsTS =  Object.keys(filters).filter(function(k){ return k.startsWith('ts') && filters[k]})
           .map(function(k){ return k.slice(2)})
       var filtertsTT =  Object.keys(filters).filter(function(k){ return k.startsWith('tt') && filters[k]})
           .map(function(k){ return k.slice(2)})
       var baseKeys = Object.keys(filters).filter(function(k){return !k.startsWith('ts') && !k.startsWith('tt') })
+      var isLookup = baseKeys.includes('portfolio') || baseKeys.includes('underlying');
       var data = me.trades.filter(function (item) {
         var o = baseKeys.every(function (key) {
-          if (key === 'from') {
-            return me.getDate(item.trade_time) >= filters[key]
+          if (key === 'from' ) {
+            return isLookup ? true : me.getDate(item.trade_time) >= filters[key]
           } else {
             return item[key] === filters[key]
           }
          })
         return o;
       });
-
-      data = data.filter(function(item){
-        return filtertsTS.includes(item.state) &&
-               filtertsTT.includes(item.type)
-      });
+      if (!isLookup) {
+        data = data.filter(function(item){
+          return filtertsTS.includes(item.state) &&
+              filtertsTT.includes(item.type)
+        });
+      }
 
       return data
     } else {

@@ -19,16 +19,18 @@ Ext.define("top.components.Switcher", {
   listeners: {
     blur: function (chk, event) {
       var grid = chk.up('grid');
-      eid = grid.selModel.selection.record.data.name.replace(/\s/g, '_') ;
-      var tbool = Ext.get(eid);
-      if (tbool) {
-        if (tbool.dom.hasAttribute('checked')){
-          if (chk.getValue()){
-            tbool.dom.setAttribute('checked', true);
-          } else {
-            tbool.dom.removeAttribute('checked');
+      if (grid) {
+        eid = grid.selModel.selection.record.data.name.replace(/\s/g, '_');
+        var tbool = Ext.get(eid);
+        if (tbool) {
+          if (tbool.dom.hasAttribute('checked')) {
+            if (chk.getValue()) {
+              tbool.dom.setAttribute('checked', true);
+            } else {
+              tbool.dom.removeAttribute('checked');
+            }
           }
-       }
+        }
       }
     },
     focus: function (chk, event) {

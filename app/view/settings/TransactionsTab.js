@@ -139,7 +139,7 @@ Ext.define('top.view.settings.TransactionsTab', {
       fields: ['category'],
       groupField: 'category'
     });
-    me.store.loadData(me.getSource(SETTINGS.fix.orders));
+    me.store.loadData(me.getTransactionSource());
 
     me.items = [
       {
@@ -165,14 +165,14 @@ Ext.define('top.view.settings.TransactionsTab', {
               itemId: 'tabs',
               items:  [
                 {
-                  text:'Orders',
+                  text:'Filter',
                   pressed:true
                 },
                 {
                   text:'Trades'
                 },
                 {
-                  text:'Filter'
+                  text:'Orders'
                 }],
               listeners: {
                 toggle: me.toggleTab
