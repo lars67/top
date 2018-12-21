@@ -562,7 +562,7 @@ Ext.define('top.service.PSService', {
                         me.checkPortfolioChanges();
                     }
                     var id = findMessageId(req[2][0]);
-                    console.log('$PS< id=' + id + ' ' + req[2][0]);
+                   // console.log('$PS< id=' + id + ' ' + req[2][0]);
                     if (id && handlers[id]) {
                         var fn, hndl = handlers[id];
                         if (typeof hndl !== 'function') {

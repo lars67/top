@@ -5,6 +5,8 @@ Ext.define('top.view.settings.TransactionsTab', {
   requires: [
     'top.view.settings.SettingsHeader',
     'top.model.FixServerModel',
+    'top.components.Switcher',
+    'top.components.switcherRender',
     'Ext.window.Toast',
     'top.model.lvCombo',
     'Ext.ux.colorpick.Field'
@@ -79,6 +81,13 @@ Ext.define('top.view.settings.TransactionsTab', {
        .map(function(key){ return {name: names[key.slice(2)], value: SETTINGS.transaction[key], field: key, category:categoryName}});
 
   },
+  getTransactionSourceConfig: function(keySettings, names, sourceConfig) {
+    return Object.keys(names)
+        .forEach(function(key){
+          var nm = names[key];
+          sourceConfig[nm] = {editor: {xtype: 'switcher', selectOnFocus: true}, renderer: top.components.switcherRender.renderer};
+        })
+  },
 
   getTransactionSource: function() {
     var me = this,
@@ -114,25 +123,10 @@ Ext.define('top.view.settings.TransactionsTab', {
       sourceConfig[nm+'_bold'] =  {displayName: appendLen(p.label.length, ' Bold'), type:'boolean'}
     });
 
-    /*sourceConfig.isToday = {
-      displayName:STRINGS.get('isToday'),
-      editor:  new Ext.grid.CellEditor({
-        field: new Ext.form.field.ComboBox({
-          editable: false,
-          listeners: {
-            select: function ( chk, newValue, oldValue, eOpts ){
-              var grid = chk.up('grid');
-              var rec = grid.store.findRecord('name', 'isToday');
-              rec.data.value = newValue.data.field1;
-              grid.store.filterBy(me.filterCommon, grid);
-            }
-          },
-          store: [[ true, 'Yes'], [false,'No']]
-        })
-      }),
-      type:'boolean'
-    },*/
+
     sourceConfig.from = {displayName: STRINGS.get('dateFrom'), type:'date', renderer:me.dateRenderer}
+    me.getTransactionSourceConfig('ts', me.tradeStates, sourceConfig)
+    me.getTransactionSourceConfig('tt', me.tradeTypes, sourceConfig);
     //sourceConfig.till = {displayName: STRINGS.get('dateTill'), type:'date', renderer:me.dateRenderer}
     return sourceConfig;
   },

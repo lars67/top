@@ -182,7 +182,7 @@ Ext.define('top.view.transactions.transactionsController', {
          from = SETTINGS.transaction.from || new Date(),
          till = new Date(),
          d = new Date(),
-         params = {};
+         params = Object.assign({}, SETTINGS.transaction);
          from = me.getDateText(from);
          d = Ext.Date.format(d, 'Y-m-d');
          isToday =  from === d;

@@ -859,3 +859,98 @@ img.buyingPowerCell {
   overflow: visible
 
 }
+
+.toogler {
+  margin: auto 0;
+}
+.toogler.view {
+  pointer-events: none;
+}
+.view .switcher_r {
+  margin-top: 0;
+}
+
+.knobs, .layer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.switcher_r {
+  position: relative;
+  top: 50%;
+  width: 42px;
+  height: 20px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.switcher_r, .switcher_r .layer {
+  border-radius: 100px;
+}
+
+.checkbox {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 3;
+}
+
+.knobs {
+  z-index: 2;
+}
+
+.layer {
+  width: 100%;
+  background-color: #fcdada;
+  transition: 0.3s ease all;
+  z-index: 1;
+}
+
+.switcher_r .knobs:before {
+  content: 'No';
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  width: 20px;
+  height: 10px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: bold;
+  text-align: center;
+  line-height: 1;
+  padding: 5px 0;
+  background-color: #f44336;
+  border-radius: 50%;
+  transition: 0.3s cubic-bezier(0.18, 0.89, 0.35, 1.15) all;
+}
+
+.switcher_r.switcher_f .knobs:before {
+  transition:none;
+}
+.switcher_r .checkbox:checked + .knobs:before {
+  content: 'Yes';
+  left: 22px;
+  background-color: #03A9F4;
+}
+
+.switcher_r .checkbox:checked ~ .layer {
+  background-color: #c9f7fc;
+}
+
+.switcher_r .knobs, switcher_r .knobs:before, switcher_r .layer {
+  transition: 0.3s ease all;
+}
+
+.switcher_r.switcher_f .knobs, .switcher_r.switcher_f .knobs:before, .switcher_r.switcher_f .layer {
+  transition: none;
+}
+
+
+

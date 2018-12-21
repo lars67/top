@@ -5,14 +5,18 @@ Ext.define('top.service.PSObserver', {
     me.initConfig(config);
     me.observers = {};
     me.trades = [];
-    if (CONTROLLER.getPSService().dataServerReady){
-      me.start(config);
-    } else {
-      Ext.defer(function(){me.start(config)}, 500)
-    }
+    me.init()
   },
+  init: function() {
+    var me = this;
+    if (CONTROLLER.getPSService().dataServerReady){
+      me.start();
+    } else {
+      Ext.defer(function(){me.init()}, 200)
+    }
 
-  start:function (config) {
+  },
+  start:function () {
     var me = this;
      me.TRADES = Math.random().toString(36).substr(2);
     //$!CONTROLLER.getPSService().init(function (service) {
@@ -21,6 +25,7 @@ Ext.define('top.service.PSObserver', {
         if (typeof data === 'string') {
           me.trades = [];
         } else {
+          console.log('TRASES LOADED', data.length);
           me.trades = data
           Object.keys(me.observers).forEach(function (key) {
             var observer = me.observers[key];
@@ -48,18 +53,27 @@ Ext.define('top.service.PSObserver', {
     console.log('filters ', filters);
     var me = this;
     if (filters) {
+      var filtertsTS =  Object.keys(filters).filter(function(k){ return k.startsWith('ts') && filters[k]})
+          .map(function(k){ return k.slice(2)})
+      var filtertsTT =  Object.keys(filters).filter(function(k){ return k.startsWith('tt') && filters[k]})
+          .map(function(k){ return k.slice(2)})
+      var baseKeys = Object.keys(filters).filter(function(k){return !k.startsWith('ts') && !k.startsWith('tt') })
       var data = me.trades.filter(function (item) {
-        var o = Object.keys(filters).every(function (key) {
+        var o = baseKeys.every(function (key) {
           if (key === 'from') {
             return me.getDate(item.trade_time) >= filters[key]
-          } else if (key === 'to') {
-            return me.getDate(item.trade_time) <= filters[key]
           } else {
             return item[key] === filters[key]
           }
-        })
+         })
         return o;
       });
+
+      data = data.filter(function(item){
+        return filtertsTS.includes(item.state) &&
+               filtertsTT.includes(item.type)
+      });
+
       return data
     } else {
       return me.trades;
