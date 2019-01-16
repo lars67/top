@@ -180,8 +180,15 @@ Ext.define('top.controller.MainController', {
 
     initAll: function(application) {
       var isNotApp = !!this.controlInitialized;
-      //     var isNotAppSettings = {user:'Lars', pwd:'test45', resourcePath: '/top', dataPath:'/top/data'}
-      var isNotAppSettings = {user:'Lars', pwd:'test45', resourcePath: '/portfolios/top', dataPath:'/portfolios/top/data'}
+      if (isNotApp) {
+        this.loginObj = this.loginObj || {login: 'test9', pwd: 'test9'};
+        var isNotAppSettings = {user:this.loginObj.login, pwd:this.loginObj.pwd, resourcePath: '/portfolios/top', dataPath:'/portfolios/top/data'}
+        if ( location.hostname === 'localhost') {
+          isNotAppSettings.resourcePath = '/top';
+          isNotAppSettings.dataPath = '/top/data';
+        }
+        //var isNotAppSettings = {user:'Lars', pwd:'test45', resourcePath: '/portfolios/top', dataPath:'/portfolios/top/data'}
+      }
 
       var me = this, session = this.session = new Ext.data.Session();
            // var user_name = decodeURI(Ext.util.Cookies.get("user_name"));
@@ -224,12 +231,23 @@ Ext.define('top.controller.MainController', {
                 STRINGS = me.strings = Ext.create('top.service.Strings', {
                     wsname: me.wsname, callback: function () {
                         if (isNotApp) {
-                            me.openDB(function() {
-                              //$!me.getPSService(function() {
+                          var psService = Ext.create('top.service.PSService');
+                          var loginObj = {
+                            login: window.user_login,
+                            pwd: window.user_pwd,
+                            SERVER_TYPE: 'W'
+                          }
+                          psService.init(function (isOk, msg) {
+                                if (isOk) {
+                                  CONTROLLER.setPSService(psService);
+                                  window.user_country = window.user_country || 'United States';
+                                  me.openDB(function(){
                                     me.controlInitialized(); //not app
-                              //$! })
-
-                            });
+                                  })
+                                } else {
+                                  me.controlInitialized(msg);
+                                }
+                              }, loginObj);
                         } else {
                             me.loginService = Ext.create('top.service.Login', {url: SETTINGS.loginUrl});
                             if (!token ){
@@ -397,11 +415,13 @@ Ext.define('top.controller.MainController', {
 
     },
 
+
     setPSService: function(psService){
       this.psService = psService;
     },
      getPSService: function(callback) {
       var me = this;
+
      /* if (!me.psService && SETTINGS.portfolioServer) {
           me.psService = Ext.create('top.service.PSService');
           me.psService.init(callback || function(){});
@@ -458,3 +478,6 @@ Ext.define('top.controller.MainController', {
 
 
 });
+
+
+//https://fiddle.sencha.com/#view/editor&fiddle/2oi8
