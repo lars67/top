@@ -118,6 +118,65 @@ Ext.define('top.service.News', {
         }, '?format=json', 10000);
     },
 
+
+    loadProxyNews:function(url, callback){
+        var xhr = new XMLHttpRequest();
+        if (!('withCredentials' in xhr)) xhr = new XDomainRequest(); // fix IE8/9
+        //k.withCredentials = true;
+        xhr.timeout = 5000;
+        xhr.ontimeout = function () {
+            callback([]);
+        }
+        xhr.onload = function (req) {
+            var ar = JSON.parse(req.currentTarget.response);
+            callback(Array.isArray(ar) ? ar : []);
+            callback(ar);
+
+        }
+        xhr.onerror = function () {
+            callback([]);
+        }
+
+        xhr.send();
+
+    },
+
+
+
+    loadIEXNews:function(symbol, callback){
+        var xhr = new XMLHttpRequest();
+        if (!('withCredentials' in xhr)) xhr = new XDomainRequest(); // fix IE8/9
+        //k.withCredentials = true;
+        xhr.timeout = 5000;
+        xhr.ontimeout = function () {
+            callback([]);
+        }
+        xhr.open('GET', 'https://api.iextrading.com/1.0/stock/'+encodeURI(symbol)+'/news'
+ , true);
+        xhr.onload = function (req) {
+            var ar = JSON.parse(req.currentTarget.response);
+            console.log('/NEEEEEEEEEEEEEEEEEEEEWS', ar);
+            ar = ar.map(function(n){
+                return {
+                    title:n.headline,
+                    link:n.url,
+                    description: n.summary,
+                    pubDate: n.datetime
+                }
+            })
+            callback(Array.isArray(ar) ? ar : []);
+            //callback(ar);
+
+        }
+        xhr.onerror = function () {
+            callback([]);
+        }
+
+        xhr.send();
+
+    },
+
+
     /*
     load provider (p.url) news
      callback(news) - return data
@@ -131,15 +190,16 @@ Ext.define('top.service.News', {
         function newsLoader(url, callback) {
 
   //      select title, link,description, pubDate, guid from rss where url='http://www.telegraph.co.uk/news/uknews/rss'
-        me.loadYQLNews(url, function(data, reqUrl) {
+        me.loadProxyNews(url, function(data, reqUrl) {
                     callback(data, reqUrl);
         });
     }
 
     function addNewsRec(dataj, newNews, append){
-        var dnews = new Date(dataj.pubDate), today = new Date();
+        var dateField = dataj.hasOwnProperty('pubDate') ? 'pubDate' : 'created'
+        var dnews = new Date(dataj[dateField]), today = new Date();
         if (dnews && dnews.getDate() == today.getDate() && me.guids.indexOf(dataj.link) < 0){
-                dataj.date = new Date(dataj.pubDate);//new Date(dataj.pubDate);
+                dataj.date = new Date(dataj[dateField]);//new Date(dataj.pubDate);
                 dataj.provider = p.Symbol;
                 dataj.country = p.CountryName;
                 dataj.readed = false;
@@ -418,7 +478,7 @@ Ext.define('top.service.News', {
             });
 
             function loadNews(callback) {
-                mailScope.loadYQLNews('http://finance.yahoo.com/rss/headline?s=' + me.currentSymbol, function (data, reqUrl) {
+                mailScope.loadIEXNews( me.currentSymbol, function (data, reqUrl) {
                     var newArticles = [];
                     Ext.each(data, function (article, i) {
                         var n = _.find(me.symbolNews, function (a) {
@@ -426,7 +486,7 @@ Ext.define('top.service.News', {
                         });
                         if (!n) {
                             article.date = new Date(article.pubDate);//new Date(dataj.pubDate);
-                            article.provider = 'YAHOO';
+                            article.provider = 'IEX';
                             //dataj.country = p.CountryName;
                             article.readed = false;
 
