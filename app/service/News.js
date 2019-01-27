@@ -124,6 +124,7 @@ Ext.define('top.service.News', {
         if (!('withCredentials' in xhr)) xhr = new XDomainRequest(); // fix IE8/9
         //k.withCredentials = true;
         xhr.timeout = 5000;
+        xhr.open('GET', SETTINGS.newsUrl+'?q='+encodeURI(url),  true);
         xhr.ontimeout = function () {
             callback([]);
         }
