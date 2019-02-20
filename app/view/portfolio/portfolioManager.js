@@ -1,6 +1,6 @@
 Ext.define('top.view.portfolio.plugin.DragDrop', {
     extend: 'Ext.grid.plugin.DragDrop',
-    required:['top.view.portfolio.ComboSearchMultiFields'],
+    requires:['top.view.portfolio.ComboSearchMultiFields'],
     alias: 'plugin.portfoliodragdrop',
     dragText : '{0} selected portfolio{1}',
     dragZone: {
