@@ -1009,16 +1009,23 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
         });
     },
 
-     onMessage1: function(data) {
-        if(Array.isArray(data) && data.length > 0 && data[0].hasOwnProperty('content_acess')) {
-            this.updateGridSubscribtion();
-            if (this.view.activeTab.config.title == this.portfolioTab.config.title && this.lookupReference('useShared').getValue()) {
-                this.sharedPortfoliosProcess();
-            }
-        } else {
-            this.prepareRequestsGrid();
-        }
-    },
+  onMessage1: function (data) {
+    console.log('onMessage1', data);
+    if (Array.isArray(data) && data.length > 0 && data[0].hasOwnProperty('content_access')) {
+      this.sharedPortfoliosProcess();
+    } else {
+      this.prepareRequestsGrid();
+    }
+    if (this.reqSubTab == this.view.getActiveTab())//2
+      this.prepareRequestsGrid();
+    else if (this.subscribersTab == this.view.getActiveTab()) {///3
+      this.updateGridSubscribers();
+    }
+    else if (this.subscriptionsTab == this.view.getActiveTab()) {
+      this.updateGridSubscribtion();
+    }
+
+  },
 
     requestShareHandler : function(combo, record, eOpts) {
         var me = this;
@@ -1071,6 +1078,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
                         if(!fr) {
                             me.psService.sendCommand('ADD_FRIEND', {NAME: record.data.from} , function() {});
                         }
+
                     });
                 } else {
                     me.errorMsg(rez);

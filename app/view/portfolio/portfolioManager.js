@@ -360,13 +360,13 @@ Ext.define("top.view.portfolio.portfolioManager", {
                                 minChars:0,
                                 anyMatch:true,
                                 triggerAction: 'query',
-                                width: 250,
+                                width: 200,
                                 matchFieldWidth: false,
                                 hideTrigger: true,
                                 listConfig:{
-                                  width: 250,
+                                  width: 200,
                                     getInnerTpl: function() {
-                                        return '<div style="width:100%; text-align:right;"><b style="float:left;max-width:120px;text-overflow: :ellipsis">{user_name}</b> {name} {currency}</div>';
+                                        return '<div style="width:100%; text-align:right;text-overflow: :ellipsis"><b style="float:left;max-width:120px;text-overflow: :ellipsis">{user_name}</b> {name} {currency}</div>';
                                     }
                                 },
                                 store: {
