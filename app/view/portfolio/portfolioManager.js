@@ -378,7 +378,7 @@ Ext.define("top.view.portfolio.portfolioManager", {
                                 },
                                 typeAhead: true,
                                 queryMode: 'local',
-                                emptyText: 'Select shared portfolio...'
+                                emptyText: 'Type name'
                             }
 
 
