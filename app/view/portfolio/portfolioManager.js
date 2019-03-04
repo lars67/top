@@ -1,5 +1,6 @@
 Ext.define('top.view.portfolio.plugin.DragDrop', {
     extend: 'Ext.grid.plugin.DragDrop',
+    requires:['top.view.portfolio.ComboSearchMultiFields'],
     alias: 'plugin.portfoliodragdrop',
     dragText : '{0} selected portfolio{1}',
     dragZone: {
@@ -349,15 +350,23 @@ Ext.define("top.view.portfolio.portfolioManager", {
                             },
 
                             {
-                                xtype:'combobox',
+                                xtype:'combosearchmultifields',
                                 fieldLabel: 'Portfolios:',
+                                searchFields:['user_name', 'name'],
                                 labelWidth:70,
                                 reference: 'sharedPortfoliosList',
                                 valueField: 'portfolio_id',
                                 displayField: 'user',
+                                minChars:0,
+                                anyMatch:true,
+                                triggerAction: 'query',
+                                width: 200,
+                                matchFieldWidth: false,
+                                hideTrigger: true,
                                 listConfig:{
+                                  width: 200,
                                     getInnerTpl: function() {
-                                        return '<b>{user}</b><div style="float:right">{name} {currency}</div>';
+                                        return '<div style="width:100%; text-align:right;text-overflow: :ellipsis"><b style="float:left;max-width:120px;text-overflow: :ellipsis">{user_name}</b> {name} {currency}</div>';
                                     }
                                 },
                                 store: {
@@ -365,11 +374,11 @@ Ext.define("top.view.portfolio.portfolioManager", {
                                     data:[]
                                 },
                                 listeners: {
-                                    select: 'requestShareHandler'
+                                    select: 'requestShareHandler',
                                 },
                                 typeAhead: true,
                                 queryMode: 'local',
-                                emptyText: 'Select shared portfolio...'
+                                emptyText: 'Type name'
                             }
 
 

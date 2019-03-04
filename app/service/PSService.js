@@ -307,6 +307,7 @@ Ext.define('top.service.PSService', {
                     dataNot1.forEach(function (d) {
                         CONTROLLER.showNotification('', 'from: ' + d.from + '. portfolio: ' + d.portfolio, d.text, 10000);
                     });
+                  me.fireEvent('message_type_1', []);
                 }
             } else {
                 me.messagesTypes1 = [];
