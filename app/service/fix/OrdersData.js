@@ -79,11 +79,11 @@ constructor : function(config){
 
   prepareMarkets: function(session){
     var me = this;
-    SETTINGS.fix.markets.forEach(function (m) {
-      session.markets[m] = {data: [], loaded: false, trades: []};
-      me.requestOrder({100: m}, session);
-      me.requestTrade({100: m}, session);
-    })
+   // SETTINGS.fix.markets.forEach(function (m) {
+      session.markets = {data: [], loaded: false, trades: []};
+      me.requestOrder({}, session);
+ //$TV temp     me.requestTrade({}, session);
+    //})
   },
 
   toLog:function(s){
@@ -104,15 +104,15 @@ constructor : function(config){
           orders = [];
       me.sessions.forEach(function(session){
         if (me.addOrders) {
-          Object.keys(session.markets).forEach(function (m) {
-            orders.push.apply(orders, session.markets[m].data);
-            console.log('put order len= %d added =%d', orders.length, session.markets[m].data.length);
-          })
+        //  Object.keys(session.markets).forEach(function (m) {
+            orders.push.apply(orders, session.markets.data);
+            console.log('put order len= %d added =%d', orders.length, session.markets.data.length);
+          //})
         }
         if (me.addTrades) {
-          Object.keys(session.markets).forEach(function (m) {
-            orders.push.apply(orders, session.markets[m].trades);
-          })
+          //Object.keys(session.markets).forEach(function (m) {
+            orders.push.apply(orders, session.markets.trades);
+         // })
         }
       });
       me.getOrdersDeferer.resolve(orders);
@@ -123,7 +123,7 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
     this.outgoingSeqNum++;
     var msg = {
       35:  'AF',
-      584: 'af_'+ par[100]+ '_' + this.outgoingSeqNum,
+      584: 'af_'+ session.fix.sessionName+ '_' + this.outgoingSeqNum,
       585: 7
     }
     Ext.apply(msg,par);
@@ -134,7 +134,7 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
     this.outgoingSeqNum++;
     var msg = {
       35:  'AD',
-      568: 'ad_'+ par[100]+ '_' + this.outgoingSeqNum,
+      568: 'ad_'+ session.fix.sessionName+ '_' + this.outgoingSeqNum,
       263: 1,//SNAPSHOT PLUS UPDATES
       569: 1
     }
@@ -142,10 +142,10 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
     session.fix.send(msg);
     this.outgoingSeqNum++;
     msgAsk = {
-      30: par[100], //market
+     // 30: par[100], //market
       35: 'AQ',
       263: 1, //snapshot & updates
-      568: 'ad_'+ par[100]+ '_' + this.outgoingSeqNum,
+      568: 'ad_'+ session.fix.sessionName+ '_' + this.outgoingSeqNum,
       569: 1, //MATCHED TRADES MATCHING CRITERIA PROVIDED ON REQUEST
       749: 0,
       750: 1 //Completed
@@ -180,7 +180,7 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
     var exDestination = msg[30];//LastMkt;
     var orderID = msg[37];//OrderID
     var session = me.findSession(fix);
-    var order = _.find(session.markets[exDestination].data, function(o) {
+    var order = _.find(session.markets.data, function(o) {
       return o[37]==orderID;
     })
     if(order){
@@ -231,7 +231,7 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
       lastRptRequested = msg[912];
       if (lastRptRequested == "Y") {
         // market_entry.loaded_records = market_entry.total_count;
-        session.markets[exDestination].loaded = true;
+        session.markets.loaded = true;
         me.checkAllMarketsLoaded();
         me.toLog(exDestination+' loaded ');
       }
@@ -290,7 +290,7 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
       orderState = msg[39];
     }
     var session = me.findSession(fix);
-      var order = _.find(session.markets[exDestination].data, function(o) {
+      var order = _.find(session.markets.data, function(o) {
         return orderID == o[37];
       })
      if (order) {
@@ -304,7 +304,7 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
       //order[60] =  msg[60];//transactTime
       Ext.apply(order, msg);
     } else {
-      var msgByClOrdID = _.find(session.markets[exDestination].data, function (d) {
+      var msgByClOrdID = _.find(session.markets.data, function (d) {
         return d[11] == msg[11]
       });
       if (msgByClOrdID) {
@@ -312,7 +312,7 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
         msg = msgByClOrdID;
       } else {
         msg = me.mapsOrderFields(msg)
-        session.markets[exDestination].data.push(msg);
+        session.market.data.push(msg);
         added = true;
       }
 
@@ -341,7 +341,7 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
    // console.log("trade %j", mes);
     me.fireEvent('trade', {msg:mes});
     var session = me.findSession(fix);//LastMkt
-    session.markets[exDestination].trades.push(mes);
+    session.markets.trades.push(mes);
   },
 
   onReject:function(mes, fix){

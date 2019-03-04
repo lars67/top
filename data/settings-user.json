@@ -47,9 +47,9 @@
    {
     name:"VICTOR",
     senderCompID:"VICTOR",
-    targetCompID:"FastMarket",
+    targetCompID:"IEXSIM",
     fixVersion:"FIX.4.4",
-    url:"ws://144.76.109.66:2005",
+    url:"wss://top.softcapital.com:20001",
     active : false
    }
   ],

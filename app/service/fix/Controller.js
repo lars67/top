@@ -166,10 +166,10 @@ Ext.define('top.service.fix.Controller', {
     var me = this;
     if(notify) {
       CONTROLLER.showNotification('', Ext.String.format('FIX Server {0} {1}',fix.fixServer.url, fix.name),
-          'Start loading security information for ' + m , 3000)
+          'Start loading security information for ' + fix.name , 3000)
     }
-    fix.securityList({'35':'x', '100':m, '263':0,  '559':'4' }).then(function (l) {
-      var key = fix.getMarketKey(m);
+    fix.securityList({'35':'x', '263':0,  '559':'4' }).then(function (l) {
+      var key = fix.getMarketKey();
       console.log('securityList set '+key);
       me.securities[key] = l;
       localStorage[CONTROLLER.wsname + '_fix_' + key] = (new Date()).toDateString();
@@ -181,30 +181,31 @@ Ext.define('top.service.fix.Controller', {
     var me = this,
         deferreds = [];
 
-    SETTINGS.fix.markets.forEach(function (m) {
-      var key = fix.getMarketKey(m);
+   // SETTINGS.fix.markets.forEach(function (m) {
+      var key = fix.getMarketKey();
       var def = new Ext.Deferred();
+      console.log('loadSecurity', key);
       deferreds.push(def);
       if (reload) {
-        me.requestSecurity(fix, m, def, true);
+        me.requestSecurity(fix, def, true);
       } else {
         DB.db.listsecurity.get(key).then( function (l) {
           if(l && l.list && l.list.length > 0) {
             me.securities[key] = l.list;
             var fixSecDate = localStorage[CONTROLLER.wsname + '_fix_'+key];
             if (!fixSecDate || ((new Date()).getTime() - (new Date(fixSecDate)).getTime() > 24000*3600)) {
-              me.requestSecurity(fix, m, def, !fixSecDate);
+              me.requestSecurity(fix, def, !fixSecDate);
             } else {
               def.resolve(l.list);
             }
           } else {
-            me.requestSecurity(fix, m, def, true);
+            me.requestSecurity(fix, def, true);
           }
         }, function () {
-          me.requestSecurity(fix, m, def, true);
+          me.requestSecurity(fix, def, true);
         });
       }
-    });
+
     return Ext.Deferred.all(deferreds);
   },
 

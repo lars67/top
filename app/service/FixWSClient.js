@@ -5,7 +5,6 @@ Ext.define('top.service.FixWSClient', {
           outinMessages:[],
           getUTCTimeStamp: function (datetime) {
             var timestamp = datetime || new Date();
-
             var year = timestamp.getUTCFullYear();
             var month = timestamp.getUTCMonth() + 1;
             var day = timestamp.getUTCDate();
@@ -94,7 +93,7 @@ Ext.define('top.service.FixWSClient', {
     },
 
     getMarketKey: function(m){
-      return  (this.sessionName+'_'+m).replace(/\s/g, '');
+      return this.sessionName;// (this.sessionName+'_'+m).replace(/\s/g, '');
     },
 
     openSession:function(config) {
@@ -126,6 +125,7 @@ Ext.define('top.service.FixWSClient', {
                   function(){
                     me.wasOpened = true;
                     me.connected = true;
+                      me.toLog("$ CONNECTED");
                     me.fireEvent('socketconnect', me, this, arguments);
                     me.logChanged({icon:'connected', msg:'Connected '+me.sessionName, 'dir':'net', sender:me.targetCompID});
                   }
@@ -145,7 +145,6 @@ Ext.define('top.service.FixWSClient', {
             };
             websocket.onmessage = function (evt) {
                 var s = evt.data;
-                me.toLog('WS:', s);
                 onMessage(s)
             };
             websocket.onerror = function (evt) {
@@ -334,7 +333,7 @@ Ext.define('top.service.FixWSClient', {
 
                     });
 
-              console.log('fire msg_' + trgMsg[35]);
+              me.toLog('fire msg_' + trgMsg[35]);
 
                 me.fireEvent('msg_' + trgMsg[35], trgMsg, me);
                 me.fireEvent('msg', msg, me);
@@ -371,7 +370,7 @@ Ext.define('top.service.FixWSClient', {
           return parse(msg);
         },
         this.toLog = function(t) {
-            console.log("WS:", t);
+            console.log("FIX:", t);
         }
 
         this.clearLog = function(){
@@ -400,7 +399,7 @@ Ext.define('top.service.FixWSClient', {
             me.toLog('send delayed');
           } else {
             var  fixMessage = prepareFixMsg(message);
-            me.toLog('send ' ,fixMessage);
+            me.toLog(' > ' +fixMessage);
             var msgType = CONTROLLER.fix.getMessageType(message[35]);
             me.logChanged({msg:fixMessage, type: msgType, 'dir':'out', sender:me.senderCompID, target:me.targetCompID});
             var buf = new Uint8Array(fixMessage.length);
@@ -432,17 +431,15 @@ Ext.define('top.service.FixWSClient', {
                 deferred = new Ext.Deferred(),
                 id = me.outgoingSeqNum+1;
                 req['35'] = 'x';
-                req['320'] =  req['100']+'_'+id;
+                req['320'] =  `x_${me.sessionName}_${id}`;
                 req['263'] = 0;
                 req['559'] = 4;
                // listRequests[req['320']] = {data:[]}
                 me.on('msg_y', onSecurityList)
-          console.log('=> %j',req);
                 me.send(req);
 
             function onSecurityList(msg) {
-              console.log('=> %j',msg);
-              if (msg[320] == req[320] && msg[560] == 0) { //320	SecurityReqID , SecurityRequestResult <560>=0 Valid result
+                if (msg[320] == req[320] && msg[560] == 0) { //320	SecurityReqID , SecurityRequestResult <560>=0 Valid result
                     if (msg[146] && msg[146].length > 0) {
                         list = list.concat(msg[146]);
                     }
@@ -572,7 +569,6 @@ Ext.define('top.service.FixWSClient', {
 
     login : function(callback){
         var me = this, timerId;
-
         function onLogin(msg){
             if (timerId) {
                 clearTimeout(timerId);
@@ -593,14 +589,14 @@ Ext.define('top.service.FixWSClient', {
             }
         }
         timerId =Ext.defer(function(){
+            console.log('FIX logiin break ontime' );
             onLogin();
         }, 5000);
 
         me.toLog('$$$send Login '+me.logined);
         me.on('msg_A',onLogin);
         me.send({  '35': 'A', '90': '0', '108': me.defaultHeartbeatSeconds, 98: '0', 141:'Y'});//login
-
-    },
+     },
 
     logout: function(){
       var me = this;
