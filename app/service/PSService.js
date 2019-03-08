@@ -398,6 +398,7 @@ Ext.define('top.service.PSService', {
     var me = this;
     if (isLoad) {
       me.communicator.sendCommand('MASS_INSTRUMENTS',{}, function (data) {
+        console.log(data)
         me.instruments = Array.isArray(data) ? data : [];
         me.instruments = me.instruments.map(function (i) {
           return {symbol: i.symbol, name: i.name, country: 'United-States', exch: 'IEX', src: 'iex'};
@@ -418,6 +419,9 @@ Ext.define('top.service.PSService', {
     }
   },
 
+  isIEX : function(symbol) {
+    return Boolean(this.instruments.find(function(i) { return i.symbol === symbol }));
+  },
 
   searchInstruments: function (txt, maxRecords) {
         txt = txt.toLowerCase();

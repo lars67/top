@@ -194,6 +194,43 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
     }
   },
 
+  unsubscribeFix: function (fixSymbolObj){
+    var me = this;
+    var fix = CONTROLLER.fix.getSession(fixSymbolObj.server);
+    CONTROLLER.fix.getSecurityByKey(fix.getMarketKey(fixSymbolObj.exchange), fixSymbolObj.Symbol).then(
+        function (security) {
+
+          me.outgoingSeqNum++;
+          var msg = {
+            35: 'V',
+            //100: fixSymbolObj.exchange,
+            groupInstruments: [{146: 1},// instrument number
+              {55: fixSymbolObj.Symbol},
+              {48: security[48]},
+              {22: security[22]}],
+
+
+            262: 'dsv_' + fix.sessionName + '_' + me.outgoingSeqNum,
+            263: 2,//FIX::SubscriptionRequestType_SNAPSHOTUPDATE
+            264: 1, //Depth
+            265: 0, //Fullrefresh
+            266: 'Y',
+            group2: [
+              {267: 9},
+              {269: 0},//Bid
+              {269: 1},//Offer
+              {269: 2},//Trade
+              {269: 3},//Index
+              {269: 4},//Opening
+              {269: 5},//Closing
+              {269: 'A'},//Imbalance
+              {269: 'B'},//Trade Volume
+              {269: 'C'}]//Opnen Interest
+          }
+          fix.send(msg);
+        })
+  },
+
   getIEXStaticPart: function (s) {
     var me = this;
     return new Ext.Promise(function (resolve, reject) {
@@ -208,6 +245,7 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
                me.symbolsCommon[s][value]= json[key]
              })
              me.symbolsCommon[s].iexGet =true;
+             me.symbolsCommon[s].src = 'iex';
              resolve(me.symbolsCommon[s])
            })
       }
@@ -540,11 +578,10 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
     //me.resume(me.getpars.symbols, pars.fixSymbols, true);
   },
   getFixKey: function (rec) {
-    return rec.security.server + '_' + rec.security.exchange + '_' + rec.Symbol;
+    return rec.security.server + '_' + rec.Symbol;
   },
   subscribeFixSymbol: function (fixSymbolObj, fix) {
     var me = this;
-    //var key = fixSymbolObj.Symbol +'_' + fixSymbolObj.server+ ' _'+fixSymbolObj.exchange:
     var def = new Ext.Deferred();
     if (!fix) {
       def.resolve(false);
@@ -560,11 +597,14 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
            me.outgoingSeqNum++;
            var msg = {
              35: 'V',
-             100: fixSymbolObj.exchange,
+             //100: fixSymbolObj.exchange,
              groupInstruments: [{146: 1},// instrument number
+               {55: fixSymbolObj.Symbol},
                {48: security[48]},
                {22: security[22]}],
-             262: 'dsv_' + fixSymbolObj.exchange + '_' + me.outgoingSeqNum,
+
+
+             262: 'dsv_' + fix.sessionName + '_' + me.outgoingSeqNum,
              263: 1,//FIX::SubscriptionRequestType_SNAPSHOTUPDATE
              264: 1, //Depth
              265: 0, //Fullrefresh
@@ -587,7 +627,9 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
            }
            rec.StockExchange = fixSymbolObj.exchange;
            rec.security = security;
-
+           if (fixSymbolObj.isIEX) {
+             rec.src =  'iex';
+           }
            me.keyMapFix[me.getFixKey(rec)] = rec;
            fix.send(msg);
            if (me.onWSubscribers.indexOf(fix.sessionName) < 0) {
@@ -613,7 +655,7 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
       48: security[48],
       22: security[22],
       55: fixSymbolObj.Symbol,
-      100: fixSymbolObj.exchange,
+    //  100: fixSymbolObj.exchange,
     };
     fix.send(msg);
   },
@@ -627,14 +669,16 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
       5: 'Close',
       'B': [null, 'Volume']
     };
-    //$$$var fixKey = fix.sessionName + '_' + msg[48];
+    //check that fix symbil actual //as far unsubscribe is not work
+    if (!me.fixData.find(function(fx) { return fx.security[48] === msg[48] && fx.security.server == fix.sessionName })) {
+      return;
+    }
     var secObj = CONTROLLER.fix.getSecurityObj(fix.sessionName, msg[30], msg[48]);
     if (secObj) {
       symbol = secObj[55];
-      var fixKey = fix.sessionName + '_' + msg[30] + '_' + symbol;
+      var fixKey = fix.sessionName + '_' + symbol;
       rec = me.keyMapFix[fixKey];
     }
-    console.log('onW' + msg);
     var changes = [];
 
     function setChanges(nm, val) {

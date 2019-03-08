@@ -62,11 +62,12 @@ Ext.define('top.service.fix.MarketDataRequest', {
         me.outgoingSeqNum++;
         var msg = {
           35: 'V',
-          100: recordData.stockExchange,
+          //100: recordData.stockExchange,
+          55: symbol,
           groupInstruments: [{146: 1},// instrument number
             {48: recordData.security[48]},
             {22: recordData.security[22]}],
-          262: 'mdr_' + recordData.stockExchange + '_' + me.outgoingSeqNum,
+          262: 'mdr_' + me.fixWS.sessionName + '_' + me.outgoingSeqNum,
           263: 1,//FIX::SubscriptionRequestType_SNAPSHOTUPDATE
           264: 10, //Depth
           265: 0, //Fullrefresh

@@ -27,16 +27,15 @@ Ext.define('top.store.YahooLookupStore', {
           console.log(operation,eOpts);
           var query = operation.config.params.q;
           var service = CONTROLLER.getPSService();
-          var records = service.searchInstruments.call(service, query)
-                  store.loadData(records);
-                   var    serverFiles = CONTROLLER.serverFiles;
+       //   var records = service.searchInstruments.call(service, query)
+       //   store.loadData(records);
+                  var    serverFiles = CONTROLLER.serverFiles;
                   if (CONTROLLER.fix && !this.isForex) {
-                    var fixSymbols = CONTROLLER.fix.findSymbol.call(CONTROLLER.fix, query, 10);
+                    var fixSymbols = CONTROLLER.fix.findSymbol.call(CONTROLLER.fix, query, 20);
                     var fixInfo = [];
                     fixSymbols.forEach(function (sym) {
                       fixInfo.push({
-                        exch: sym.exchange,
-                        country: serverFiles.getCountry(sym[55]).replace(" ", "-"),
+                        country: serverFiles.getCountry(sym[55]).replace(" ", "-") || 'United-States',
                         symbol: sym[55],
                         name: sym[107],
                         group: '',
@@ -44,11 +43,12 @@ Ext.define('top.store.YahooLookupStore', {
                         server: sym.server,
                         fix: 'none',
                         clr: '#000',
-                        src: 'fix'
+                        src: 'fix',
+                        isIEX: service.isIEX(sym[55])
                       });
                     });
                     if (fixInfo.length > 0) {
-                      store.insert(0, fixInfo);
+                      store.loadData(fixInfo);
                       console.log('$$$fix ' + fixInfo.length);
                     }
                   }

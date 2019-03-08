@@ -92,7 +92,7 @@ Ext.define('top.service.FixWSClient', {
       }, 100);
     },
 
-    getMarketKey: function(m){
+    getMarketKey: function(){
       return this.sessionName;// (this.sessionName+'_'+m).replace(/\s/g, '');
     },
 
@@ -431,7 +431,7 @@ Ext.define('top.service.FixWSClient', {
                 deferred = new Ext.Deferred(),
                 id = me.outgoingSeqNum+1;
                 req['35'] = 'x';
-                req['320'] =  `x_${me.sessionName}_${id}`;
+                req['320'] =  'x_'+me.sessionName+'_'+id;
                 req['263'] = 0;
                 req['559'] = 4;
                // listRequests[req['320']] = {data:[]}
@@ -443,17 +443,20 @@ Ext.define('top.service.FixWSClient', {
                     if (msg[146] && msg[146].length > 0) {
                         list = list.concat(msg[146]);
                     }
-                    if (msg[893] && msg[893] == "Y") {
+                  this.timerX && clearTimeout(this.timerX);
+                    this.timerX = setTimeout(function() {
+                    //if (msg[893] && msg[893] == "Y") {
                         me.un('msg_y', onSecurityList)
                         console.log('Filled '+req['100']+' '+list.length);
                         deferred.resolve(list);
-                        }
+                        }, 500);
                         DB.db.listsecurity.put({t100: me.getMarketKey(req[100]), list: list}).
                             then(function (result) {
                                 console.log(result);
                             })['catch'](function (error) {
                                 console.log(error);
                             })
+
                     }
 
                 }

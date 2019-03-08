@@ -169,6 +169,7 @@ Ext.define('top.tools.WindowsMng', {
             snapshot = me.getWSSnapshot();
             top.service.SymbolSector.save();
             me.saveInLocalStorage(null, snapshot);
+            CONTROLLER.fix.closeAll();
             return null;
         });
 

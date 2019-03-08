@@ -102,7 +102,9 @@
 .icon-fix{
   background-image:url(images/fix.png) !important;
 }
-
+.icon-iex{
+  background-image:url(images/iex.png) !important;
+}
 
 .icon-debug{
   background-image:url(images/debug.png) !important;
@@ -953,4 +955,20 @@ img.buyingPowerCell {
 }
 
 
+.market-src-iex {
+  background-image: url(images/iex.png) !important;
+  float: right;
+  width: 16px;
+  height: 16px;
+  margin-right: -7px;
+  margin-top: -1px;
+}
+.market-src-fix {
+  background-image:url(images/fix.png) !important;
+  float: right;
+  margin-right: -7px;
+  margin-top: -1px;
+  width: 16px;
+  height: 16px;
+}
 

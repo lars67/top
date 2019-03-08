@@ -127,7 +127,12 @@ Ext.define('top.service.fix.Controller', {
       }
     }
   },
-
+  closeAll:function() {
+    var me = this;
+    me.sessions.forEach(function(session){
+      session && session.close();
+    })
+  },
   logoutSession:function (sessionName) {
     var me = this, logoutSession, needClose  = [], allClose = false;
     if (sessionName) {
@@ -218,11 +223,11 @@ Ext.define('top.service.fix.Controller', {
         var trgsec = _.filter(me.securities[key], function (s) {
           return s[55] === symbol;
         })
-        var ar = key.split("_"),
-            ex = key.split("_").pop();
+       // var ar = key.split("_"),
+        //    ex = key.split("_").pop();
         trgsec.forEach(function (t) {
-          t.exchange = ex;
-          t.server = ar[0];
+         // t.exchange = ex;
+          t.server = key;//ar[0];
         })
         if (trgsec.length > 0) {
           trg = trg.concat(trgsec);
@@ -364,7 +369,7 @@ Ext.define('top.service.fix.Controller', {
 
   getSecurityObj:function (serverName, exchange, sec48) {
     var me =this;
-    return _.find(me.securities[serverName +'_' +exchange], function (item) {
+    return _.find(me.securities[serverName], function (item) {
       return  item[48] == sec48
     });
   },

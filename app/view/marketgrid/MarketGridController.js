@@ -74,6 +74,25 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             return canOpen;
         }
 
+        me.sourceTypeFix = Ext.create({
+          xtype: 'menucheckitem',
+          group: 'sourceType',
+          iconCls: 'icon-fix',
+          text: 'FIX',
+          data: 'fix',
+          handler: me.switchSourceType.bind(me)
+        });
+
+        me.sourceTypeIex = Ext.create({
+          xtype: 'menucheckitem',
+          group: 'sourceType',
+          iconCls: 'icon-iex',
+          text: 'IEX',
+          data: 'iex',
+          checked: true,
+          handler: me.switchSourceType.bind(me)
+        });
+
         me.gridContextMenu = Ext.create('Ext.menu.Menu', {
             items:[
                 Ext.create('Ext.Action', {
@@ -168,9 +187,12 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                         me.rebuildSymbols([me.contextViewRecord]);
                     }
 
-                })
+                }),
+                '-',
+              me.sourceTypeFix,
+              me.sourceTypeIex
 
-            ]
+        ]
 
         });
        if ( me.lookupReference('lookupSymbol')) {
@@ -202,6 +224,12 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         me.hidePanel();
         if (!me.view.isWindowed) return;
         me.contextViewRecord = record;
+        if (Boolean(record.data.security)) {
+          me.sourceTypeFix.setChecked(true);
+        } else {
+          me.sourceTypeIex.setChecked(true);
+        }
+        me.sourceTypeIex.setDisabled(record.data.src !== 'iex')
         me.gridContextMenu.showAt(e.getXY());
         return false;
     },
@@ -337,13 +365,6 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         }
         me.clear();
         me.currentTab = me.tabs[tab];
-        if (me.currentTab.yahooSymbols) {
-            me.currentTab.table = me.currentTab.table || [];
-            clearFirstPlus(me.currentTab.yahooSymbols).split('+').forEach( function(s){
-                me.currentTab.table.push({Symbol:s, src:'yahoo'});
-            });
-            delete me.currentTab.yahooSymbols;
-        }
 
         if ( me.view.symbols || me.view.fixSymbols && !me.currentTab.table ) {
             //old format
@@ -352,30 +373,17 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         } else {
             me.currentTab.table = me.currentTab.table || [];
             me.view.symbols = clearFirstPlus(me.currentTab.symbols);
-            me.view.symbolsYahoo = "";
             me.view.fixSymbols = [];
-            Ext.each(me.currentTab.table, function(d){
-                if (Object.keys(d).length <= 2){
-                    if (d.src ==='yahoo') {
-                        me.view.symbolsYahoo += "+" + d.Symbol;
-                    } else {
-                        me.view.symbols += "+" + d.Symbol;
-                    }
-
-                } else {
-                    me.view.fixSymbols.push(d);
-                }
-            });
             var ar = [];
-            Ext.each(me.currentTab.table, function(i, ind){
-                if(typeof i === 'string'){
-                    ar.push({Symbol: i});
+            Ext.each(me.currentTab.table, function(d){
+               if (d.activeSrc ==='iex') {
+                   me.view.symbols += "+" + d.Symbol;
+                   ar.push(d)
                 } else {
-                    var r = me.currentTab.table[ind];
-                    var obj = {};
-                    _.extend(obj, r);
-                    obj.security = {exchange: r.exchange, server: r.server};
-                    ar.push(obj);
+                   var obj =Object.assign({}, d, {security:{server: d.server, Symbol:d.symbol}});
+                   delete obj.server;
+                   me.view.fixSymbols.push(d);
+                  ar.push(obj)
                 }
             });
       //$TV?      me.getView().down('grid').store.loadData(ar);
@@ -395,8 +403,8 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             //$$$me.currentTab.fixSymbols =  me.view.fixSymbols;
             me.currentTab.table = [];
             Ext.each(me.getView().down('grid').store.data.items, function(item){
-                var saveItem = item.data.security ?
-                {Symbol: item.data.Symbol, server:item.data.security.server,  exchange: item.data.security.exchange} : {Symbol:item.data.Symbol, src:item.data.src};
+                var saveItem =
+                {Symbol: item.data.Symbol, server:item.data.rawSecurity.server, src: item.data.src, activeSrc: item.data.security ? 'fix': 'iex' };
                 me.currentTab.table.push(saveItem);
             });
         }
@@ -442,12 +450,15 @@ Ext.define('top.view.marketgrid.MarketGridController', {
     },
 
     symbolRenderer: function (val, meta, rec) {
+        var srcType = rec.data.security ? 'fix' : 'iex';
          if (!!rec.data.country){
            rec.data.__country=true;
            rec.data.Symbol = rec.data.Symbol.trim();
-             return Ext.String.format('<span style="background:url('+CONTROLLER.resourcePath+'/Images/Flags/16x16/{1}.png) left center no-repeat;padding-left: 18px;">{0}</span>', val, rec.data.country.replace(" ", "-"));
+             return Ext.String.format('<span style="background:url('+CONTROLLER.resourcePath+'/Images/Flags/16x16/{1}.png) left center no-repeat;padding-left: 18px;">{0}</span>'+
+                     '<div class="market-src-{2}"></div>',
+                 val, rec.data.country.replace(" ", "-"), srcType);
          } else {
-             return Ext.String.format('<span style="padding-left: 18px;">{0}</span>', val);
+             return Ext.String.format('<span style="padding-left: 18px;">{0}</span><div class="market-src-{1}"></div>', val, srcType );
          }
     },
     stockExchangeRenderer: function (val, meta, rec) {
@@ -524,6 +535,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 symbolsYahoo = this.view.symbolsYahoo,
                 symbol = record.data.symbol,
                 gridStore = this.getView().down('grid').store;
+
             if (record.data.group){
                 var r = CONTROLLER.serverFiles.getData('groupItems', 'groupId', record.data.group);
                 if (r && r.symbols) {
@@ -534,48 +546,54 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             } else {
                 if (record.data.security) {//it is FIX
                     record.data.Symbol = record.data.Symbol || record.data.symbol;
-                    var fixKey = me.getFixKey(record.data.security.server, record.data.security.exchange, record.data.Symbol),
+                    var fixKey = me.getFixKey(record.data.security.server, record.data.Symbol),
                         indRec = gridStore.findBy(function(r){
                         return r.data.security ?  (me.getFixKey(r.data.security.server,
-                        r.data.security.exchange, r.data.Symbol) == fixKey) : false;
+                         r.data.Symbol) == fixKey) : false;
                     })
-                    if (indRec >=0){
-                        var gridView = this.getView().down("grid").getView(),
-                            rec = gridStore.getAt(indRec);
-                        gridView.getSelectionModel().select(rec, false, false);
-                        Ext.fly(gridView.getNode(indRec)).scrollIntoView();
-                    } else {
-
-                        for (var k in me.mapToYahoo){
-                            record.data[me.mapToYahoo[k]] = record.data.security[k];
-                        }
-                        record.data.StockExchange = record.data.exchange;
-                        gridStore.add(record.data);
-                        if (!this.view.fixSymbols) {
-                            this.view.fixSymbols = [];
-                        }
-                        this.view.fixSymbols.push({Symbol: record.data.Symbol, server:record.data.security.server, exchange: record.data.security.exchange});
-                        this.setUrl();
-                    }
-                } else  if (("+" + symbols).indexOf(symbol) < 0 && record.data.src === 'iex') {
-                    symbols += "+" + symbol;
-                    this.view.symbols = symbols;
-                    this.setUrl();
-                } else  if (("+" + symbolsYahoo).indexOf(symbol) <  0 && record.data.typeDisp) {
-                    symbolsYahoo += "+" + symbol;
-                    this.view.symbolsYahoo = symbolsYahoo;
-                    this.setUrl();
-
+                if (indRec >= 0) {
+                  var gridView = this.getView().down("grid").getView(),
+                      rec = gridStore.getAt(indRec);
+                  gridView.getSelectionModel().select(rec, false, false);
+                  Ext.fly(gridView.getNode(indRec)).scrollIntoView();
                 } else {
-                    var rec = gridStore.findRecord("Symbol", symbol, false, false, true);
-                    if (rec) {//&& index < store.pageSize ){//&& index >= index1 && index < index2) {
 
-                        var gridView = this.getView().down("grid").getView(),
-                            rowIndex = gridStore.indexOf(rec);
-                        gridView.getSelectionModel().select(rec, false, false);
-                        Ext.fly(gridView.getNode(rowIndex)).scrollIntoView();
-                    }
+                  for (var k in me.mapToYahoo) {
+                    record.data[me.mapToYahoo[k]] = record.data.security[k];
+                  }
+                  record.data.StockExchange = record.data.exchange;
+                  gridStore.add(record.data);
+                  if (!this.view.fixSymbols) {
+                    this.view.fixSymbols = [];
+                  }
+                  this.view.fixSymbols.push({
+                    Symbol: record.data.Symbol,
+                    server: record.data.security.server,
+                    exchange: record.data.security.exchange,
+                    isIEX: record.data.isIEX
+                  });
+                  this.setUrl();
                 }
+              } else if (("+" + symbols).indexOf(symbol) < 0 && record.data.src === 'iex') {
+                symbols += "+" + symbol;
+                this.view.symbols = symbols;
+                this.setUrl();
+              } else if (("+" + symbolsYahoo).indexOf(symbol) < 0 && record.data.typeDisp) {
+                symbolsYahoo += "+" + symbol;
+                this.view.symbolsYahoo = symbolsYahoo;
+                this.setUrl();
+
+              } else {
+                var rec = gridStore.findRecord("Symbol", symbol, false, false, true);
+                if (rec) {//&& index < store.pageSize ){//&& index >= index1 && index < index2) {
+
+                  var gridView = this.getView().down("grid").getView(),
+                      rowIndex = gridStore.indexOf(rec);
+                  gridView.getSelectionModel().select(rec, false, false);
+                  Ext.fly(gridView.getNode(rowIndex)).scrollIntoView();
+                }
+              }
+
             }
             combo.clearValue();
             this.storeTab();
@@ -602,8 +620,8 @@ Ext.define('top.view.marketgrid.MarketGridController', {
 
     },
 
-    getFixKey:function(server, exchange, symbol){
-        return server +'_' + exchange + '_' +symbol
+    getFixKey:function(server,  symbol){
+        return server +'_' +symbol ;//+ exchange + '_' +symbol
     },
 
     startUpdates:function(){
@@ -717,12 +735,11 @@ Ext.define('top.view.marketgrid.MarketGridController', {
 
                    if (row.security){
                        //FIX
-                       var fixKey = row.security.server +'_'+ row.security.exchange +'_'+ row.Symbol;
+                       var fixKey = row.security.server +'_'+ row.Symbol;
                        var indRec = gridStore.findBy(function(r){
                            if (r.data.security || r.data.server){
-                               var exc = r.data.security.exchange || r.data.exchange;
                                var ser = r.data.security.server || r.data.server;
-                               return me.getFixKey(ser, exc, r.data.Symbol) == fixKey;
+                               return me.getFixKey(ser,  r.data.Symbol) == fixKey;
                            } else {
                                return false;
                            }
@@ -739,6 +756,9 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                        rec = gridStore.getAt(indRec);
                        rec.set(row);
                    } else {
+                       if (!row.country) {
+                           row.country = CONTROLLER.serverFiles.getCountry(row.Symbol);
+                       }
                        gridStore.add(row);
                    }
                })
@@ -756,7 +776,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                             } else {
                                 //FIX
                                 return r.data.security ? (
-                                me.getFixKey(r.data.security.server, r.data.security.exchange,
+                                me.getFixKey(r.data.security.server,
                                     r.data.Symbol) == rowChange.fixKey) : false;
                             }
                         });
@@ -935,6 +955,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
     },
 
     rebuildSymbols: function(records) {
+        var me =this;
         var arIEX = this.view.symbols.split('+');
         var arYahoo = this.view.symbolsYahoo.split('+');
         Ext.iterate(records, function(rec,i){
@@ -943,9 +964,11 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             if (ind >= 0){
                 ar.splice(ind, 1)
             }
+          me.removeFIXSymbol(rec);
         });
         this.view.symbolsYahoo = arYahoo.join('+');
         this.view.symbols = arIEX.join('+');
+
         this.setUrl();
     },
 
@@ -1117,7 +1140,89 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         if (record.data.iex) {
             this.startTimer();
         }
+    },
+
+  removeIEXSymbol: function (record) {
+    var ar = this.view.symbols.split('+'). filter(function(s){return s});
+    var ind = ar.indexOf(record.data.Symbol);
+    if (ind >= 0) {
+      ar.splice(ind, 1)
     }
-
-
+    this.view.symbols = ar.join('+');
+  },
+  addIEXSymbol: function (record) {
+    this.view.symbols += '+' + record.data.Symbol
+  },
+  removeFIXSymbol: function (record) {
+    var me = this;
+    record.data.security = null;
+    if (this.view.fixSymbols) {
+      var ind = this.view.fixSymbols.findIndex(function (fs) {
+        return fs.Symbol === record.data.Symbol
+      })
+    }
+    if (ind >= 0) {
+      var fixObj = this.view.fixSymbols.splice(ind, 1);
+      me.ds.unsubscribeFix(fixObj[0]);
+    }
+  },
+  addFIXSymbol: function (record) {
+    this.view.fixSymbols.push({
+      Symbol: record.data.Symbol,
+      server: record.data.security.server,
+      exchange: record.data.security.exchange
     });
+  },
+  clearRecord:function(record) {
+    const numFields = ['Ask','AskSize','Bid', 'BidSize', 'Change','ChangePercent','Close','Dividend','High', 'LastTradeVolume', 'Low', 'MarketCap', 'PE_Ratio'];
+    const strFields =['Currency','LastTradeDate', 'LastTradePrice', 'LastTradeTime', 'Open',  'Volume'];
+    numFields.forEach(function(fld){ record.data[fld] = ''})
+    strFields.forEach(function(fld){ record.data[fld] = ''})
+    this.getView().down('grid').getView().refreshNode(record);
+  },
+  switchSourceType: function (item, e, eOpts) {
+    var me = this;
+    var source = item.config.data.toLowerCase();
+    var record = me.contextViewRecord;
+    console.log('source switcher', source, record);
+     var gridStore = me.getView().down('grid').store;
+    if (source === 'fix') {//it is FIX
+      if (record.data.rawSecurity) {
+        record.data.security = record.data.rawSecurity;
+        me.removeIEXSymbol(record);
+        me.addFIXSymbol(record);
+        me.setUrl();
+        me.clearRecord(record);
+      } else {
+        CONTROLLER.fix.getSecurity(record.data.Symbol).then(
+            function (securites) {
+              record.data.rawSecurity = securites.length > 0 ? securites[0] : null;
+              if (record.data.rawSecurity) {
+                record.data.security = record.data.rawSecurity;
+                me.removeIEXSymbol(record);
+                me.addFIXSymbol(record);
+                me.setUrl();
+                me.clearRecord(record);
+              }
+            })
+
+      }
+    } else if (("+" + this.view.symbols).indexOf(record.data.Symbol) < 0 ) {
+      me.removeFIXSymbol(record);
+      me.addIEXSymbol(record);
+      me.setUrl();
+      me.clearRecord(record);
+
+    }
+  }
+
+
+});
+/*
+ var ar =  rec.data.src === 'yahoo' ? arYahoo : arIEX;
+ var ind = ar.indexOf(rec.data.Symbol);
+ if (ind >= 0){
+ ar.splice(ind, 1)
+ }
+
+ */
