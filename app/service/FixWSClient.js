@@ -606,6 +606,7 @@ Ext.define('top.service.FixWSClient', {
       if (me.connected) {
         me.send({  '35': '5'});
       }
+      me.outgoingSeqNum = 0;
       Ext.defer(function(){
         if(me.close)me.close();
       }, 100);

@@ -37,6 +37,7 @@ Ext.define('top.service.fix.Controller', {
     return me.createSession(server).then(function (fix) {
       if(fix.connected) {
         me.orders.reload();
+        me.fireEvent('fixSession_added', fix.sessionName)
        // deferred.resolve(fix);
      // } else {
        // deferred.reject('Can\'t connect');
@@ -329,8 +330,33 @@ Ext.define('top.service.fix.Controller', {
       var ar = key.split("_"),
           ex = ar.pop();
       trgsec.forEach(function (t) {
-        t.exchange = ex;
-        t.server = ar[0];
+        t.exchange = key;
+        t.server = key;
+      })
+      if (trgsec.length > 0) {
+        if (max && trgsec.length > max) {
+          trgsec.splice(max);
+        }
+        trg = trg.concat(trgsec);
+      }
+    };
+    return trg;
+
+  },
+
+  filterNotIEXSymbol: function (query, max) {
+    var me = this,
+        trg = [];
+    query = query.toLowerCase();
+    for (var key in me.securities) {
+      var trgsec = _.filter(me.securities[key], function (s) {
+        return s[55] !== '[N/A]' &&  s[207] === 'SOFT' &&  s[55].toLowerCase().indexOf(query) >= 0;
+      })
+      var ar = key.split("_"),
+          ex = ar.pop();
+      trgsec.forEach(function (t) {
+        t.exchange = key;
+        t.server = key;
       })
       if (trgsec.length > 0) {
         if (max && trgsec.length > max) {

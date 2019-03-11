@@ -9,7 +9,6 @@ Ext.define('top.tools.DataSource', {
 
   config: {
     url: '',
-    urlYahoo: '',
     path: '',
     query: '',
     delay: 10000,
@@ -18,21 +17,19 @@ Ext.define('top.tools.DataSource', {
     dataExtractor: null,
     prepareValue: null,
     hasSymbols: false,
-    hasSymbolsYahoo: false,
     keyIndex: 5,
     fixSymbols: []
   },
 
   stopped: false,
   data: [],
-  dataYahoo: [],
   fixData: [],
   keyMap: {},
-  keyMapYahoo: {},
   keyMapFix: {},
   onWSubscribers: [], //array of fix session on which subscribed
   outgoingSeqNum: 0,
-  mapSecFromYahoo: {
+  fixKeysActive: {},
+  mapFIXSecurity: {
     15: 'Currency',
     22: 'SecurityIdSource',
     48: 'SecurityId',
@@ -98,28 +95,24 @@ Ext.define('top.tools.DataSource', {
     this.initConfig(config);
     this.IEXSE = Ext.create('top.tools.IEXServerEvents', {callback: this.updateFromServerEvents.bind(this)} );
     this.symbolsCommon = {};
-
+ //   CONTROLLER.fix.on('fixSession_added', fixSessionAdded, this);
   },
 
   lastSymbols: '',
-  lastSymbolsYahoo: '',
   lastFixSymbolsLength: 0,
   keyMap : {},
   data : {},
 
-resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
+resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     var me = this;
     this.setUrl(symbols);
-    this.setUrlYahoo(symbolsYahoo);
     this.setHasSymbols(symbols.length > 0);
-    this.setHasSymbolsYahoo(symbolsYahoo.length > 0);
     this.setFixSymbols(fixSymbols);
+    console.log('$$$$fixSymbols', fixSymbols);
     var symbolsChanged = this.lastSymbols != symbols || (isNew && this.getHasSymbols());
-    var symbolsYahooChanged = this.lastSymbolsYahoo != symbolsYahoo || (isNew && this.getHasSymbolsYahoo());
     var fixSymbolsChanged = this.lastFixSymbolsLength != fixSymbols.length || (isNew && fixSymbols.length > 0);
 
     this.lastSymbols = symbols;
-    this.lastSymbolsYahoo = symbolsYahoo;
     this.lastFixSymbolsLength = fixSymbols.length;
     if (symbolsChanged) {
 
@@ -151,31 +144,21 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
       }
 
     }
-    if (symbolsYahooChanged) {
 
-      this.keyMapYahoo = {};
-      this.dataYahoo = [];
-      if (this.timerYahoo > 0) {
-        clearTimeout(this.timerYahoo);
-        this.timerYahoo = 0;
-      }
-      if (!this.processingYahoo) {
-        this.processNextYahoo()
-      } else {
-        this.needResumeYahoo = true;
-      }
-    }
     if (fixSymbolsChanged) {
       this.processFix();
     }
   },
 
+  getKey: function (fixObj) {
+    return fixObj.server + '_' + fixObj.Symbol;
+  },
   processFix: function () {
     var me = this, fixRecs = [], fixSymbols = me.getFixSymbols();
     me.stopped = false;
     if (fixSymbols.length > 0) {
-      //   console.log('set fixSymbols'+fixSymbols.length);
-      fixSymbols.forEach(function (fixSymbolObj) {
+      console.log('set fixSymbols'+fixSymbols);
+      fixSymbols.filter(function(fixSymbolObj){return !me.fixKeysActive[me.getKey(fixSymbolObj)]}).forEach(function (fixSymbolObj) {
         var fix = CONTROLLER.fix.getSession(fixSymbolObj.server);
         fixRecs.push(me.subscribeFixSymbol(fixSymbolObj, fix));
 
@@ -197,8 +180,9 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
   unsubscribeFix: function (fixSymbolObj){
     var me = this;
     var fix = CONTROLLER.fix.getSession(fixSymbolObj.server);
-    CONTROLLER.fix.getSecurityByKey(fix.getMarketKey(fixSymbolObj.exchange), fixSymbolObj.Symbol).then(
+    CONTROLLER.fix.getSecurityByKey(fix.getMarketKey(), fixSymbolObj.Symbol).then(
         function (security) {
+          delete me.fixKeysActive[me.getKey(fixSymbolObj)];
 
           me.outgoingSeqNum++;
           var msg = {
@@ -239,7 +223,13 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
       } else {
         top.tools.Util.request('https://api.iextrading.com/1.0/stock/' + s + '/quote').then(
            function (request) {
-             json = JSON.parse(request.currentTarget.response);
+             try {
+               json = JSON.parse(request.currentTarget.response);
+             } catch(err) {
+               console.log('getIEXStaticPart ERROR', err);
+               resolve({});
+               return;
+             }
              me.symbolsCommon[s] = {};
              Ext.iterate(me.mapIEX, function (key, value) {
                me.symbolsCommon[s][value]= json[key]
@@ -485,86 +475,6 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
     return v;
   },
 
-  processNextYahoo: function () {
-    var me = this, lastRequest = Date.now();
-
-    function process() {
-
-      if (me.processingYahoo) {
-        return;
-      }
-      lastRequest = Date.now();
-      var keyIndex = me.getKeyIndex();
-      var s = me.getUrlYahoo();
-      if (!s) {
-        return;
-      }
-      me.processingYahoo = true;
-      top.tools.Util.request(SETTINGS.loginUrl + '/yahoo/quotes2?q=' + s).then(
-         function (request) {
-           var data = JSON.parse(request.currentTarget.response).data;
-           data.forEach(function (json) {
-             var row = {};
-             top.model.YahooSymbolsModel.fields.forEach(function (f) {
-               if (f.c >= 0) {
-                 row[f.name] = me.processField(json[f.c], f);
-               }
-             })
-             row.src = 'yahoo';
-             var ind = me.keyMapYahoo[row[keyIndex]],
-                rowChanges = [];
-             if (ind >= 0) {
-               Ext.iterate(me.dataYahoo[ind], function (key, value) {//search in fields
-                 if (key.indexOf('delta_') != 0) {
-                   var v = row[key];
-                   if (v != value && !(isNaN(v) && isNaN(value))) {
-                     rowChanges.push([key, v, me.dataYahoo[ind][key]]);
-                     me.dataYahoo[ind][key] = v;
-                   }
-                 }
-               });
-             } else {//key absent, add new key
-               me.dataYahoo.push(row);
-               me.keyMapYahoo[row[keyIndex]] = me.dataYahoo.length - 1;
-               me.processCallback([row], false);
-             }
-             if (rowChanges.length > 0 && me.processCallback && !me.stopped) {
-               me.processCallback([{row: row[keyIndex], data: rowChanges}], true);// {row:Symbol, [fld, new, old}
-             }
-           })
-           next();
-
-         }, function () {
-           next();
-         })
-
-    }
-
-    function next() {
-      me.processingYahoo = false;
-       var d = Date.now() - lastRequest, del= 10000;
-      //console.log('$$$DS next me.timer='+me.timer +' delay='+d+' del='+del);
-      if (me.stopped || me.timerYahoo > 0) return;
-      if (d < del) {
-        me.timerYahoo = Ext.Function.defer(function () {
-          me.timerYahoo = 0;
-          if (!me.stopped) {
-            process.call(me);
-          }
-        }, 3);
-      } else {
-        process();
-      }
-
-    }
-
-    me.stopped = false;
-    if (me.getHasSymbolsYahoo()) {
-
-      process();
-    }
-
-  },
 
 
   start: function (pars, callback, appendCallback) {
@@ -586,12 +496,13 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
     if (!fix) {
       def.resolve(false);
     } else {
-      CONTROLLER.fix.getSecurityByKey(fix.getMarketKey(fixSymbolObj.exchange), fixSymbolObj.Symbol).then(
+      CONTROLLER.fix.getSecurityByKey(fix.getMarketKey(), fixSymbolObj.Symbol).then(
          function (security) {
            if (!security) {
              console.log('FIX security is absent ' + fixSymbolObj.Symbol);
              def.resolve(false);
            }
+           me.fixKeysActive[me.getKey(fixSymbolObj)] = 1;
            security.server = fix.sessionName;
            security.exchange = fixSymbolObj.exchange;
            me.outgoingSeqNum++;
@@ -622,14 +533,12 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
                {269: 'C'}]//Opnen Interest
            }
            var rec = {};
-           for (var k in me.mapSecFromYahoo) {
-             rec[me.mapSecFromYahoo[k]] = security[k];
+           for (var k in me.mapFIXSecurity) {
+             rec[me.mapFIXSecurity[k]] = security[k];
            }
            rec.StockExchange = fixSymbolObj.exchange;
            rec.security = security;
-           if (fixSymbolObj.isIEX) {
-             rec.src =  'iex';
-           }
+           rec.src = fixSymbolObj.src;
            me.keyMapFix[me.getFixKey(rec)] = rec;
            fix.send(msg);
            if (me.onWSubscribers.indexOf(fix.sessionName) < 0) {
@@ -637,6 +546,9 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
              fix.on('msg_W', me.onW, me);
              fix.on('msg_Y', me.onY, me);
              fix.on('msg_Y', me.onf, me);
+             fix.on('socketconnect', me.onSocketconnect);
+             fix.on('socketdisconnect', me.onSocketdisconnect);
+
            }
            // me.securityStatusRequest(security, fixSymbolObj, fix)
            def.resolve(rec);
@@ -670,7 +582,7 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
       'B': [null, 'Volume']
     };
     //check that fix symbil actual //as far unsubscribe is not work
-    if (!me.fixData.find(function(fx) { return fx.security[48] === msg[48] && fx.security.server == fix.sessionName })) {
+    if (!me.fixData.find(function(fx) { return fx.security && fx.security[48] === msg[48] && fx.security.server == fix.sessionName })) {
       return;
     }
     var secObj = CONTROLLER.fix.getSecurityObj(fix.sessionName, msg[30], msg[48]);
@@ -714,6 +626,7 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
         }
       })
       if (me.processCallback && !me.stopped) {
+        console.log('onW', changes, fixKey);
         me.processCallback({data: changes, fixKey: fixKey}, true);
       }
     } else {
@@ -734,6 +647,15 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
     console.log(msg);
   },
 
+  onSocketdisconnect: function(fix) {
+    console.log('onSocketdisconnect', fix.sessionName);
+  },
+  onSocketconnect: function(fix) {
+    console.log('onSocketconnect', fix.serverName);
+  },
+  fixSessionAdded: function(sessionName) {
+    console.log('sessionName added', sessionName);
+  },
   stop: function () {
     var me = this;
     me.stopped = true;
@@ -747,12 +669,15 @@ resume: function (symbols, symbolsYahoo, fixSymbols, isNew) { //isNew reopen
     me.keyMapFix = {};
     me.lastSymbols = '';
     me.lastFixSymbolsLength = -1;
+    me.fixKeysActive={};
     me.onWSubscribers.forEach(function (f) {
       var fix = CONTROLLER.fix.getSession(f);
       if (fix) {
         fix.un('msg_W', me.onW, me);
         fix.un('msg_Y', me.onY, me);
         fix.un('msg_f', me.onf, me);
+        fix.on('socketconnect', me.onSocketconnect, me);
+        fix.on('socketdisconnect', me.onSocketdisconnect, me);
       }
     });
 

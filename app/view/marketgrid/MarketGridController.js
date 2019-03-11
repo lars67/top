@@ -230,6 +230,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
           me.sourceTypeIex.setChecked(true);
         }
         me.sourceTypeIex.setDisabled(record.data.src !== 'iex')
+        me.sourceTypeFix.setDisabled(record.data.noFix)
         me.gridContextMenu.showAt(e.getXY());
         return false;
     },
@@ -266,7 +267,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         }
 
         if (symbols) {
-            if ((me.view.symbols || me.view.symbolsYahoo) && SETTINGS.marketgrid.questionOnGroupSwitch) {
+            if (me.view.symbols && SETTINGS.marketgrid.questionOnGroupSwitch) {
                 Ext.MessageBox.show({
                     title: 'Current tab is not empty',
                     msg: 'Would you like:',
@@ -283,8 +284,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                             if (isClear) {
                                 me.clear();
                                 me.view.symbols = '';
-                                me.view.symbolsYahoo = '';
-                            } else {
+                             } else {
                                 addStart = '+';
                             }
                             if (group) {
@@ -293,8 +293,6 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                                 } else {
                                     if (group.Src && group.Src.toLowerCase() === 'iex') {
                                         me.view.symbols += addStart + symbols;
-                                    } else {
-                                        me.view.symbolsYahoo += addStart + symbols;
                                     }
                                 }
                             } else {
@@ -314,8 +312,6 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 } else {
                     if (groupSrc && groupSrc.toLowerCase() === 'iex') {
                         me.view.symbols = symbols;
-                    } else {
-                        me.view.symbolsYahoo = symbols;
                     }
                 }
                 me.storeTab();
@@ -326,14 +322,12 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         }
         if (me.cleared && !!me.view.symbols) me.view.setLoading(true);
         if (me.ds){
-            if (me.view.symbols || me.view.fixSymbols.length > 0 || me.view.symbolsYahoo) {
+            if (me.view.symbols || me.view.fixSymbols.length > 0 ) {
                 if (me.view.symbols) {
                     me.ds.setUrl(me.view.symbols);
                 }
-                if (me.view.symbolsYahoo) {
-                    me.ds.setUrlYahoo(me.view.symbolsYahoo);
-                }
-                me.ds.resume(me.view.symbols, me.view.symbolsYahoo,me.view.fixSymbols);
+
+                me.ds.resume(me.view.symbols, me.view.fixSymbols);
             } else {
                 me.ds.stop();
             }
@@ -372,7 +366,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             me.view.fixSymbols = me.currentTab.fixSymbols || [];
         } else {
             me.currentTab.table = me.currentTab.table || [];
-            me.view.symbols = clearFirstPlus(me.currentTab.symbols);
+            me.view.symbols = '';
             me.view.fixSymbols = [];
             var ar = [];
             Ext.each(me.currentTab.table, function(d){
@@ -383,10 +377,11 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                    var obj =Object.assign({}, d, {security:{server: d.server, Symbol:d.symbol}});
                    delete obj.server;
                    me.view.fixSymbols.push(d);
+
                   ar.push(obj)
                 }
             });
-      //$TV?      me.getView().down('grid').store.loadData(ar);
+           me.getView().down('grid').store.loadData(ar);
         }
         me.lookupReference('btnDynamic').setPressed(!!me.currentTab.dynamic);
 
@@ -403,8 +398,9 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             //$$$me.currentTab.fixSymbols =  me.view.fixSymbols;
             me.currentTab.table = [];
             Ext.each(me.getView().down('grid').store.data.items, function(item){
+                var server = item.data.security ? item.data.security.server : item.data.rawSecurity ? item.data.rawSecurity.server : '';
                 var saveItem =
-                {Symbol: item.data.Symbol, server:item.data.rawSecurity.server, src: item.data.src, activeSrc: item.data.security ? 'fix': 'iex' };
+                {Symbol: item.data.Symbol, server:server, src: item.data.src, activeSrc: item.data.security ? 'fix': 'iex' };
                 me.currentTab.table.push(saveItem);
             });
         }
@@ -414,7 +410,6 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         if (this.ds) {
             this.storeTab();
             this.view.symbols = "";
-            this.view.symbolsYahoo = "";
             this.view.fixSymbols = [];
             this.ds.stop();
             this.getView().down('grid').store.loadData([])
@@ -532,7 +527,6 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             var me = this,
                 model = this.getViewModel(),
                 symbols = this.view.symbols,
-                symbolsYahoo = this.view.symbolsYahoo,
                 symbol = record.data.symbol,
                 gridStore = this.getView().down('grid').store;
 
@@ -570,7 +564,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     Symbol: record.data.Symbol,
                     server: record.data.security.server,
                     exchange: record.data.security.exchange,
-                    isIEX: record.data.isIEX
+                    src: record.data.src
                   });
                   this.setUrl();
                 }
@@ -578,11 +572,6 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 symbols += "+" + symbol;
                 this.view.symbols = symbols;
                 this.setUrl();
-              } else if (("+" + symbolsYahoo).indexOf(symbol) < 0 && record.data.typeDisp) {
-                symbolsYahoo += "+" + symbol;
-                this.view.symbolsYahoo = symbolsYahoo;
-                this.setUrl();
-
               } else {
                 var rec = gridStore.findRecord("Symbol", symbol, false, false, true);
                 if (rec) {//&& index < store.pageSize ){//&& index >= index1 && index < index2) {
@@ -700,17 +689,14 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             me.fields = Ext.ClassManager.get('top.model.YahooSymbolsModel').getFields();
         }
 
-        if (!me.view.symbolsYahoo) {
-            me.view.symbolsYahoo ='';
-        }
+
         if (me.ds) {
-            me.ds.resume(me.view.symbols,me.view.symbolsYahoo, me.view.fixSymbols);
+            me.ds.resume(me.view.symbols, me.view.fixSymbols);
         } else {
             me.ds = Ext.create('top.tools.DataSource', {
                 keyIndex: 'Symbol',
                 fixSymbols : me.view.fixSymbols,
                 symbols: me.view.symbols.length,
-                symbolsYahoo: me.view.symbolsYahoo.length,
                 delay: 15000, //env=store://datatables.org/alltableswithkeys
                 url: me.view.symbols,
                 prepareValue: function(value, key) {
@@ -722,7 +708,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 }
             })
         me.ds.start(par, function(changes, isChanges, isAdd) {
-           // console.log('REEEEEEEEEEEEEEEEEEEEEEEESULT!!! %j', changes);
+           console.log('REEEEEEEEEEEEEEEEEEEEEEEESULT!!! isChanges=', isChanges, changes);
                 var gridStore = me.getView().down('grid').getStore();
            if (!isChanges) {
                 //append external data - country
@@ -745,10 +731,8 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                            }
                        })
                    } else {
-                       //no Yahoo ->IEX
                        var indRec = gridStore.findBy(function(r){
-                           return r.data.server  ?  false :
-                            r.data.Symbol == row.Symbol;
+                           return r.data.Symbol == row.Symbol;
                        })
                    }
                    delete row.id;
@@ -758,6 +742,9 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                    } else {
                        if (!row.country) {
                            row.country = CONTROLLER.serverFiles.getCountry(row.Symbol);
+                       }
+                       if (!row.src) {
+                         row.src = 'iex';
                        }
                        gridStore.add(row);
                    }
@@ -769,16 +756,14 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     var rowChanges = rowChange.data,
                         rec, cellInner;
                         var indRec = gridStore.findBy(function(r){
-                            if (rowChange.row){
-                                //Yahoo
-                                return r.data.server  ?  false :
-                                    r.data.Symbol == rowChange.row;
-                            } else {
-                                //FIX
-                                return r.data.security ? (
+                          if (rowChange.row){
+                             return   r.data.Symbol == rowChange.row;
+                          } else {
+                            return r.data.security ? (
                                 me.getFixKey(r.data.security.server,
                                     r.data.Symbol) == rowChange.fixKey) : false;
-                            }
+                          }
+
                         });
 
                     if(indRec >= 0) {
@@ -853,7 +838,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             })
         }
         );
-            me.ds.resume(me.view.symbols, me.view.symbolsYahoo, me.view.fixSymbols);
+            me.ds.resume(me.view.symbols,  me.view.fixSymbols);
         }
 
         me.setButtons(true);
@@ -957,17 +942,15 @@ Ext.define('top.view.marketgrid.MarketGridController', {
     rebuildSymbols: function(records) {
         var me =this;
         var arIEX = this.view.symbols.split('+');
-        var arYahoo = this.view.symbolsYahoo.split('+');
         Ext.iterate(records, function(rec,i){
-            var ar =  rec.data.src === 'yahoo' ? arYahoo : arIEX;
+            var ar =   arIEX;
             var ind = ar.indexOf(rec.data.Symbol);
             if (ind >= 0){
                 ar.splice(ind, 1)
             }
           me.removeFIXSymbol(rec);
         });
-        this.view.symbolsYahoo = arYahoo.join('+');
-        this.view.symbols = arIEX.join('+');
+         this.view.symbols = arIEX.join('+');
 
         this.setUrl();
     },
@@ -1004,7 +987,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
     },
     onShowWin: function() {
         if (this.hidden && this.ds) {
-            this.ds.resume(this.view.symbols, this.view.symbolsYahoo ,this.view.fixSymbols, true);
+            this.ds.resume(this.view.symbols, this.view.fixSymbols, true);
         }
     },
     onHideWin: function() {
@@ -1170,7 +1153,8 @@ Ext.define('top.view.marketgrid.MarketGridController', {
     this.view.fixSymbols.push({
       Symbol: record.data.Symbol,
       server: record.data.security.server,
-      exchange: record.data.security.exchange
+      exchange: record.data.security.exchange,
+      src: record.data.src
     });
   },
   clearRecord:function(record) {
@@ -1203,6 +1187,8 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 me.addFIXSymbol(record);
                 me.setUrl();
                 me.clearRecord(record);
+              } else {
+                record.data.noFix = true;
               }
             })
 
@@ -1218,11 +1204,3 @@ Ext.define('top.view.marketgrid.MarketGridController', {
 
 
 });
-/*
- var ar =  rec.data.src === 'yahoo' ? arYahoo : arIEX;
- var ind = ar.indexOf(rec.data.Symbol);
- if (ind >= 0){
- ar.splice(ind, 1)
- }
-
- */
