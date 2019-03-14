@@ -33,7 +33,7 @@ Ext.define('top.service.fix.MarketDataRequest', {
       recordData.Currency = sec.security[15];
       recordData.stockExchange = exchange || symbol.StockExchange || sec.security.exchange;
       recordData.security = sec.security;
-      if (me.fixWS && me.fixWS.connected){
+      if (me.fixWS){//} && me.fixWS.connected){
         doSend();
       } else {
         if (me.subscibeCallback) {
@@ -63,8 +63,9 @@ Ext.define('top.service.fix.MarketDataRequest', {
         var msg = {
           35: 'V',
           //100: recordData.stockExchange,
-          55: symbol,
+
           groupInstruments: [{146: 1},// instrument number
+            {55: symbol.Symbol},
             {48: recordData.security[48]},
             {22: recordData.security[22]}],
           262: 'mdr_' + me.fixWS.sessionName + '_' + me.outgoingSeqNum,
@@ -81,7 +82,6 @@ Ext.define('top.service.fix.MarketDataRequest', {
 
       }
     }
-
   },
   unsubscribe:function() {
     var me = this;

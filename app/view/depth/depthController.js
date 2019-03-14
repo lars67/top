@@ -252,7 +252,7 @@ Ext.define('top.view.depth.depthController', {
         me.currentBtnTab.setText(tab.name);
         me.view.setLoading(true);
         me.setTitle();
-        if (me.record.iex) {
+        if (!me.record.security && me.record.src == 'iex') {
             CONTROLLER.iexBook.reSubscribe(me.lastIEXSymbol, record.Symbol, me.iexBookSubscriber);
             me.lastIEXSymbol = record.Symbol;
         } else if (me.record.src == 'fix' || me.record.security){
@@ -338,30 +338,28 @@ Ext.define('top.view.depth.depthController', {
             // 269=1270=90.994271=1
             // 269=1270=90.995271=1269=1270=90.996271=1269=1270=90.997271=1269=1270=90.998271=1269=1270=90.999271=1269=1270=91271=10010=106
             var depths = data[268], prices = [], ind = 0,
-                amax = bmax = 0, vb, va;
-            depths.forEach(function (d) {
-                if (d[269] == 0) {
-                    prices.push({Bid: d[270], BidSize: d[271], Ask: '', AskSize: ''});
-                    vb = d[270] * d[271];
-                    if (bmax < vb) bmax = vb;
-                    ind++;
-                } else if (d[269] == 1) {
-                    if (ind > 0) {
-                        var r = prices[prices.length - ind];
-                        r.Ask = d[270];
-                        r.AskSize = d[271];
-                        ind--;
-                    } else {
-                        prices.push({Bid: '', BidSize: '', Ask: d[270], AskSize: d[271]});
-                    }
-                    va = d[270] * d[271];
+                amax = bmax = 0, vb, va,
+                bids = depths.filter(function(d){return d[269] == 0}),
+                asks = depths.filter(function(d){return d[269] == 1}),
+                maxLen = Math.max(bids.length, asks.length),
+                prices = Array(maxLen).fill({}).map(function(){ return Object.assign({}, {Bid: '', BidSize: '', Ask: '', AskSize: ''})});
+                prices.forEach(function (d, index) {
+                 if (bids.length > index)    {
+                   prices[index].Bid = bids[index][270];
+                   prices[index].BidSize = bids[index][271]
+                   vb = bids[index][270] * bids[index][271];
+                   if (bmax < vb) bmax = vb;
+                 }
+                  if (asks.length > index)    {
+                    prices[index].Ask = asks[index][270];
+                    prices[index].AskSize = asks[index][271];
+                    va = asks[index][270] * asks[index][271];
                     if (amax < va) amax = va;
+                  }
+                })
 
-                }
-            })
             me.bmax = bmax;
             me.amax = amax;
-            amax + bmax
             me.y0ab = 100 * bmax / (amax + bmax);
 
 

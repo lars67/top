@@ -82,7 +82,7 @@ constructor : function(config){
    // SETTINGS.fix.markets.forEach(function (m) {
       session.markets = {data: [], loaded: false, trades: []};
       me.requestOrder({}, session);
- //$TV temp     me.requestTrade({}, session);
+      me.requestTrade({}, session);
     //})
   },
 
@@ -312,7 +312,7 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
         msg = msgByClOrdID;
       } else {
         msg = me.mapsOrderFields(msg)
-        session.market.data.push(msg);
+        session.markets.data.push(msg);
         added = true;
       }
 

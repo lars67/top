@@ -75,7 +75,7 @@ Ext.define('top.service.OrderService', {
           15: sec[15],//'EUR',
           22: sec[22],//4,
           48: sec[48],//'NL0000238301',
-          100: sec.exchange,//exs,//'XTRA',
+        //  100: sec.exchange,//exs,//'XTRA',
           528: 'A',
           //   386:0,
           //    110:0,

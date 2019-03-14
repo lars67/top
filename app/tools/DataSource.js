@@ -37,8 +37,7 @@ Ext.define('top.tools.DataSource', {
     106: 'Issuer',
     107: 'Name'
   },
-
-
+  MDReqID: {},
   mapIEX: {//GET
     "symbol": "Symbol",
     "companyName": "Name",
@@ -95,7 +94,8 @@ Ext.define('top.tools.DataSource', {
     this.initConfig(config);
     this.IEXSE = Ext.create('top.tools.IEXServerEvents', {callback: this.updateFromServerEvents.bind(this)} );
     this.symbolsCommon = {};
- //   CONTROLLER.fix.on('fixSession_added', fixSessionAdded, this);
+    CONTROLLER.fix.on('fixSession_added', this.fixSessionAdded, this);
+    CONTROLLER.fix.on('fix_session_readt', this.fixSessionReady, this);
   },
 
   lastSymbols: '',
@@ -156,9 +156,20 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
   processFix: function () {
     var me = this, fixRecs = [], fixSymbols = me.getFixSymbols();
     me.stopped = false;
+    //unsubscribe
+    var newKeys = fixSymbols.map(function(k){return me.getKey(k)});
+    Object.keys(me.fixKeysActive).forEach(function(activeKey){
+      if (!newKeys.includes(activeKey)) {
+        delete me.fixKeysActive[activeKey];
+        var ar = activeKey.split('_');
+        console.log('FIX UNSUBSCRIBE => ', activeKey)
+        me.unsubscribeFix({server: ar[0], Symbol:ar[1]});
+      }
+    });
     if (fixSymbols.length > 0) {
       console.log('set fixSymbols'+fixSymbols);
       fixSymbols.filter(function(fixSymbolObj){return !me.fixKeysActive[me.getKey(fixSymbolObj)]}).forEach(function (fixSymbolObj) {
+        console.log('FIX SUBSCRIBE => ', fixSymbolObj)
         var fix = CONTROLLER.fix.getSession(fixSymbolObj.server);
         fixRecs.push(me.subscribeFixSymbol(fixSymbolObj, fix));
 
@@ -194,7 +205,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
               {22: security[22]}],
 
 
-            262: 'dsv_' + fix.sessionName + '_' + me.outgoingSeqNum,
+            262: me.MDReqID[fix.sessionName], //'dsv_' + fix.sessionName + '_' + me.outgoingSeqNum,
             263: 2,//FIX::SubscriptionRequestType_SNAPSHOTUPDATE
             264: 1, //Depth
             265: 0, //Fullrefresh
@@ -506,6 +517,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
            security.server = fix.sessionName;
            security.exchange = fixSymbolObj.exchange;
            me.outgoingSeqNum++;
+           me.MDReqID[fix.sessionName] = 'dsv_' + fix.sessionName + '_' + me.outgoingSeqNum;
            var msg = {
              35: 'V',
              //100: fixSymbolObj.exchange,
@@ -515,7 +527,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
                {22: security[22]}],
 
 
-             262: 'dsv_' + fix.sessionName + '_' + me.outgoingSeqNum,
+             262: me.MDReqID[fix.sessionName],
              263: 1,//FIX::SubscriptionRequestType_SNAPSHOTUPDATE
              264: 1, //Depth
              265: 0, //Fullrefresh
@@ -656,6 +668,9 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
   fixSessionAdded: function(sessionName) {
     console.log('sessionName added', sessionName);
   },
+  fixSessionReady: function(sessionName) {
+    console.log('sessionName ready', sessionName);
+  },
   stop: function () {
     var me = this;
     me.stopped = true;
@@ -683,3 +698,4 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
 
   }
 });
+//

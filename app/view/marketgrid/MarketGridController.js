@@ -1146,7 +1146,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
     }
     if (ind >= 0) {
       var fixObj = this.view.fixSymbols.splice(ind, 1);
-      me.ds.unsubscribeFix(fixObj[0]);
+  //    me.ds.unsubscribeFix(fixObj[0]);
     }
   },
   addFIXSymbol: function (record) {

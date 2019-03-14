@@ -71,11 +71,7 @@ Ext.define('top.view.order.orderWinController', {
         viewModel.set('state', view.order[39]);
         viewModel.set('exchange', (view.order[100] || view.order[30]) + ' ' + view.order.server);
       } else {
-        var exs = me.record.StockExchange;
-        if (!exs && me.record.security) {
-          exs = me.record.security.exchange;
-        }
-        viewModel.set('exchange', exs + ' ' + me.record.security.server);
+        viewModel.set('exchange',  me.record.security.server);
         viewModel.set('type', '1');//set default market
       }
       viewModel.set('labelOrderType', STRINGS.get("orderType"));
@@ -238,6 +234,7 @@ Ext.define('top.view.order.orderWinController', {
         formData = {
          // portfolioId:portfolio.value,
         //  type: me.lookupReference('orderType').getValue(),
+
         //  side: buyOrSell,
           price: $("#ow_price-inputEl").val(),
           volume: $("#ow_vol-inputEl").val(),
@@ -248,7 +245,7 @@ Ext.define('top.view.order.orderWinController', {
               me.record.security;
         if (secObj.exchange && me.record.security && !secObj.server) {//default pair exs server
           secObj = me.lookupReference('exchange').store.data.findBy(function (item) {
-            return item.data.exchange + ' ' + item.data.server == secObj.exchange;
+            return item.data.server == secObj.exchange;
           });
           if (!secObj) {
             Ext.Msg.alert('Problem', 'Can\'t find security  for current symbol');
@@ -258,7 +255,7 @@ Ext.define('top.view.order.orderWinController', {
         }
         if (!me.record.security && !secObj[22] && !secObj[48]) {
           secObj = me.lookupReference('exchange').store.data.findBy(function (item) {
-            return item.data.exchange == secObj.exchange;
+            return item.data.server == secObj.exchange;
           });
           if (!secObj) {
             Ext.Msg.alert('Problem', 'Please select Security  for current symbol');
