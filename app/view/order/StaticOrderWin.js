@@ -120,7 +120,7 @@ Ext.define("top.view.order.staticOrderWin", {
         editable: false,
         listConfig: {
           getInnerTpl: function (displayField) {
-            return '{exchange} {server}';
+            return '{server}';
           }
         }
 

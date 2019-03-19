@@ -1,7 +1,7 @@
 Ext.define('top.service.FixWSClient', {
     extend: 'Ext.util.Observable',
 
-        statics: {
+          statics: {
           outinMessages:[],
           getUTCTimeStamp: function (datetime) {
             var timestamp = datetime || new Date();
@@ -43,6 +43,9 @@ Ext.define('top.service.FixWSClient', {
         var me = this;
         log.server = me.sessionName;
         top.service.FixWSClient.outinMessages.push(log);
+        if (top.service.FixWSClient.outinMessages.length > 300) {
+          top.service.FixWSClient.outinMessages.splice(0, 50);
+        }
         CONTROLLER.fix.fireEvent('log', log);
     },
     constructor: function (config) {
@@ -66,6 +69,7 @@ Ext.define('top.service.FixWSClient', {
         listRequests:{},
         logined : false,
         delayedRequests: [],
+        sendedMessages: []
       });
 
       me.parser = config.parser;
@@ -115,7 +119,7 @@ Ext.define('top.service.FixWSClient', {
 
         headerFields =['8','9','35','49','56','34','52','1156'];
         try {
-            var websocket = new WebSocket(me.url);
+            var websocket = new WebSocket( me.url);
             me.websocket = websocket;
             var me = this;
             me.buffer = '';
@@ -125,7 +129,7 @@ Ext.define('top.service.FixWSClient', {
                   function(){
                     me.wasOpened = true;
                     me.connected = true;
-                      me.toLog("$ CONNECTED");
+                      me.toLog("$ CONNECTED-----------------------------------");
                     me.fireEvent('socketconnect', me, this, arguments);
                     me.logChanged({icon:'connected', msg:'Connected '+me.sessionName, 'dir':'net', sender:me.targetCompID});
                   }
@@ -145,6 +149,7 @@ Ext.define('top.service.FixWSClient', {
             };
             websocket.onmessage = function (evt) {
                 var s = evt.data;
+             //   console.log('l=', s.byteLength, evt);
                 onMessage(s)
             };
             websocket.onerror = function (evt) {
@@ -208,7 +213,6 @@ Ext.define('top.service.FixWSClient', {
                 if (me.buffer.length <= ENDOFTAG8) {
                     return;
                 }
-
                 var _idxOfEndOfTag9Str = me.buffer.substring(ENDOFTAG8).indexOf(SOHCHAR);
                 var idxOfEndOfTag9 = parseInt(_idxOfEndOfTag9Str, 10) + ENDOFTAG8;
 
@@ -238,14 +242,15 @@ Ext.define('top.service.FixWSClient', {
                 var _bodyLengthStr = me.buffer.substring(STARTOFTAG9VAL, idxOfEndOfTag9);
                 var bodyLength = parseInt(_bodyLengthStr, 10);
                 if (isNaN(bodyLength)) {
-                    var error = "[ERROR] Unable to parse bodyLength field. Message probably malformed: bodyLength='"
+                    var error = "[Unable to parse bodyLength field. Message probably malformed: bodyLength='"
                         + _bodyLengthStr + "', msg=" + me.buffer.toString()
                    me.toLog(error);
-                    return;
+                    //return;
+                  me.buffer = '';
+                  return;
                 }
 
                 var msgLength = bodyLength + idxOfEndOfTag9 + SIZEOFTAG10;
-
                 //If we don't have enough data for the whole message, wait for more data
                 if (me.buffer.length < msgLength) {
                     return;
@@ -254,7 +259,7 @@ Ext.define('top.service.FixWSClient', {
                 //Message received!
                 var msg = me.buffer.substring(0, msgLength);
                 if (msgLength == me.buffer.length) {
-                    me.buffer = '';
+                    me.buffer = me.buffer.substring(msgLength);
                 }
                 else {
                     var remainingBuffer = me.buffer.substring(msgLength);
@@ -288,22 +293,35 @@ Ext.define('top.service.FixWSClient', {
                     me.websocket.close();
                     return;
                   }
-                }
-              ///$$$
+                } else if(me.logined) {
+                  if (me.lastRrocessedIncoming + 1 != trgMsg[34]) {
+                    me.send({'35': '2','7': me.lastRrocessedIncoming + 1, '16':'0'}); //Resend Request <2> message
+                    console.log('set GAP mode',me.lastRrocessedIncoming + 1 );
 
-              me.logChanged({msg:msg, type: msgType, 'dir':'in', sender:trgMsg[49], target:trgMsg[56]});
+                    continue;
+                  } else  if (me.gapMode && trgMsg[35] == 4) {
+                    me.lastRrocessedIncoming = parseInt(trgMsg[36], 10) - 1
+                    console.log('set next-1',me.lastRrocessedIncoming );
+                    continue;
+                  }
+                }
+                  me.lastRrocessedIncoming = parseInt(trgMsg[34], 10);
+
+                  ///$$$
+               me.logChanged({msg:msg, type: msgType, 'dir':'in', sender:trgMsg[49], target:trgMsg[56]});
                 me.toLog(trgMsg);
                 me.timeOfLastIncoming = new Date().getTime();
 
                 me.on('msg_A', function(fix){ //loginHandler
-                       me.toLog('$$$ init heartbeat');
+                    me.lastRrocessedIncoming = parseInt(fix[34], 10);
+                    me.toLog('$$$ init heartbeat');
                         var heartbeatInMilliSecondsStr = _.isUndefined(fix[108] )? me.defaultHeartbeatSeconds : fix[108];
                         var heartbeatInMilliSeconds = parseInt(heartbeatInMilliSecondsStr, 10) * 1000;
                         //==Set heartbeat mechanism
                     if (me.heartbeatIntervalID){
                         clearInterval(me.heartbeatIntervalID);
                     }
-                        me.heartbeatIntervalID = setInterval(function () {
+                   me.heartbeatIntervalID = setInterval(function () {
                             var currentTime = new Date().getTime();
                             //==send heartbeats
                             if (currentTime - me.timeOfLastOutgoing > heartbeatInMilliSeconds && me.sendHeartbeats) {
@@ -394,6 +412,7 @@ Ext.define('top.service.FixWSClient', {
 
         this.send= function(message) {
           var me = this;
+          console.log('in send me.buffer.', me.buffer.length)
           if(!me.logined && message[35] != 'A'){
             me.delayedRequests.push(message);
             me.toLog('send delayed');
@@ -402,12 +421,17 @@ Ext.define('top.service.FixWSClient', {
             me.toLog(' > ' +fixMessage);
             var msgType = CONTROLLER.fix.getMessageType(message[35]);
             me.logChanged({msg:fixMessage, type: msgType, 'dir':'out', sender:me.senderCompID, target:me.targetCompID});
+            me.sendedMessages.push(fixMessage);
+            if (me.sendedMessages.length > 100) {
+              me.sendedMessages.shift();
+            }
             var buf = new Uint8Array(fixMessage.length);
             for(var j = 0; j<fixMessage.length;j++){
               buf[j]= fixMessage.charCodeAt(j);
             }
             me.fireEvent('sentmessage', me, fixMessage);
             websocket.send(buf);//Message);
+            console.log('in send me.buffer..', me.buffer.length)
             return me.outgoingSeqNum;
           }
         }
@@ -578,7 +602,6 @@ Ext.define('top.service.FixWSClient', {
                 timerId = 0;
             }
           if (msg) {
-              me.toLog('$$$ login callback inside');
               me.logined = true;
               me.un('msg_A',onLogin);
               while(me.delayedRequests.length > 0){
@@ -587,8 +610,7 @@ Ext.define('top.service.FixWSClient', {
               }
           }
           if(callback){
-               me.toLog('$$$ login callback call outer '+me.delayedRequests.length);
-                callback(msg);
+                  callback(msg);
             }
         }
         timerId =Ext.defer(function(){

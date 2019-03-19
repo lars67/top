@@ -41,6 +41,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         var me = this;
         me.yahooDataReq = '';
         me.yahooTags = {};
+        me.blinkType = me.blinkType || 1
         me.mapToYahoo = {
             15: 'Currency',
             22: 'SecurityIdSource',
@@ -708,8 +709,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 }
             })
         me.ds.start(par, function(changes, isChanges, isAdd) {
-           console.log('REEEEEEEEEEEEEEEEEEEEEEEESULT!!! isChanges=', isChanges, changes);
-                var gridStore = me.getView().down('grid').getStore();
+           var gridStore = me.getView().down('grid').getStore();
            if (!isChanges) {
                 //append external data - country
                 //serverFilesService.fillCountry(changes);

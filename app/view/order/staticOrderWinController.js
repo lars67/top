@@ -162,7 +162,7 @@ Ext.define('top.view.order.staticOrderWinController', {
 
     if (secObj.exchange && me.record.security && !secObj.server){//default pair exs server
       secObj = me.lookupReference('exchange').store.data.findBy(function(item){
-        return item.data.exchange +' ' +item.data.server == secObj.exchange;
+        return item.data.server == secObj.exchange;
       });
       if(!secObj) {
         Ext.Msg.alert('Problem', 'Can\'t find security  for current symbol');
@@ -173,7 +173,7 @@ Ext.define('top.view.order.staticOrderWinController', {
 
     if (!me.record.security && !secObj[22] &&  !secObj[48]) {
       secObj = me.lookupReference('exchange').store.data.findBy(function(item){
-        return item.data.exchange == secObj.exchange;
+        return item.data.server == secObj.exchange;
       });
       if(!secObj){
         Ext.Msg.alert('Problem', 'Please select Security  for current symbol');

@@ -33,7 +33,7 @@ Ext.define('top.service.fix.MarketDataRequest', {
       recordData.Currency = sec.security[15];
       recordData.stockExchange = exchange || symbol.StockExchange || sec.security.exchange;
       recordData.security = sec.security;
-      if (me.fixWS){//} && me.fixWS.connected){
+      if (me.fixWS && me.fixWS.connected){
         doSend();
       } else {
         if (me.subscibeCallback) {

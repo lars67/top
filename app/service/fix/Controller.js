@@ -8,6 +8,7 @@ Ext.define('top.service.fix.Controller', {
   securityLoaded: false,
   waitingSecurity: [],
 
+
   init: function () {
     var me = this;
     me.securityPromises = [];
@@ -37,8 +38,7 @@ Ext.define('top.service.fix.Controller', {
     return me.createSession(server).then(function (fix) {
       if(fix.connected) {
         me.orders.reload();
-        me.fireEvent('fixSession_added', fix.sessionName)
-       // deferred.resolve(fix);
+        // deferred.resolve(fix);
      // } else {
        // deferred.reject('Can\'t connect');
       }
@@ -168,7 +168,7 @@ Ext.define('top.service.fix.Controller', {
     }
   },
 
-  requestSecurity: function (fix, m, defer, notify) {
+  requestSecurity: function (fix, defer, notify) {
     var me = this;
     if(notify) {
       CONTROLLER.showNotification('', Ext.String.format('FIX Server {0} {1}',fix.fixServer.url, fix.name),

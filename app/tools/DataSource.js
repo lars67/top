@@ -94,8 +94,6 @@ Ext.define('top.tools.DataSource', {
     this.initConfig(config);
     this.IEXSE = Ext.create('top.tools.IEXServerEvents', {callback: this.updateFromServerEvents.bind(this)} );
     this.symbolsCommon = {};
-    CONTROLLER.fix.on('fixSession_added', this.fixSessionAdded, this);
-    CONTROLLER.fix.on('fix_session_readt', this.fixSessionReady, this);
   },
 
   lastSymbols: '',
@@ -162,7 +160,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
       if (!newKeys.includes(activeKey)) {
         delete me.fixKeysActive[activeKey];
         var ar = activeKey.split('_');
-        console.log('FIX UNSUBSCRIBE => ', activeKey)
+        console.log('FIX UNSUBSCRIBE =========> ', activeKey)
         me.unsubscribeFix({server: ar[0], Symbol:ar[1]});
       }
     });
@@ -191,9 +189,13 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
   unsubscribeFix: function (fixSymbolObj){
     var me = this;
     var fix = CONTROLLER.fix.getSession(fixSymbolObj.server);
+    if (!fix){
+      return;
+    }
     CONTROLLER.fix.getSecurityByKey(fix.getMarketKey(), fixSymbolObj.Symbol).then(
         function (security) {
-          delete me.fixKeysActive[me.getKey(fixSymbolObj)];
+          var key = me.getKey(fixSymbolObj);
+          delete me.fixKeysActive[key];
 
           me.outgoingSeqNum++;
           var msg = {
@@ -205,7 +207,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
               {22: security[22]}],
 
 
-            262: me.MDReqID[fix.sessionName], //'dsv_' + fix.sessionName + '_' + me.outgoingSeqNum,
+            262: me.MDReqID[key], //'dsv_' + fix.sessionName + '_' + me.outgoingSeqNum,
             263: 2,//FIX::SubscriptionRequestType_SNAPSHOTUPDATE
             264: 1, //Depth
             265: 0, //Fullrefresh
@@ -223,6 +225,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
               {269: 'C'}]//Opnen Interest
           }
           fix.send(msg);
+          delete me.MDReqID[key];
         })
   },
 
@@ -513,11 +516,12 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
              console.log('FIX security is absent ' + fixSymbolObj.Symbol);
              def.resolve(false);
            }
-           me.fixKeysActive[me.getKey(fixSymbolObj)] = 1;
+           var key = me.getKey(fixSymbolObj);
+           me.fixKeysActive[key] = 1;
            security.server = fix.sessionName;
            security.exchange = fixSymbolObj.exchange;
            me.outgoingSeqNum++;
-           me.MDReqID[fix.sessionName] = 'dsv_' + fix.sessionName + '_' + me.outgoingSeqNum;
+           me.MDReqID[key] = 'dsv_' + fix.sessionName + '_' + me.outgoingSeqNum;
            var msg = {
              35: 'V',
              //100: fixSymbolObj.exchange,
@@ -527,7 +531,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
                {22: security[22]}],
 
 
-             262: me.MDReqID[fix.sessionName],
+             262: me.MDReqID[key],
              263: 1,//FIX::SubscriptionRequestType_SNAPSHOTUPDATE
              264: 1, //Depth
              265: 0, //Fullrefresh
@@ -664,12 +668,6 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
   },
   onSocketconnect: function(fix) {
     console.log('onSocketconnect', fix.serverName);
-  },
-  fixSessionAdded: function(sessionName) {
-    console.log('sessionName added', sessionName);
-  },
-  fixSessionReady: function(sessionName) {
-    console.log('sessionName ready', sessionName);
   },
   stop: function () {
     var me = this;
