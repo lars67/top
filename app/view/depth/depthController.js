@@ -323,7 +323,7 @@ Ext.define('top.view.depth.depthController', {
         }
         me.view.setLoading(false);
         if (typeof data == 'string') {
-            CONTROLLER.showNotification(data, 'FIX Server', 'Error in FIX session creation', 3000);
+           // CONTROLLER.showNotification(data, 'FIX Server', 'Error in FIX session creation', 3000);
             me.view.store.loadData([]);
         } else {
             //8=FIX.4.49=45735=W34=249=Fats Fast Market52=20160622-22:24:46.13256=CRIMEA22=430=XVIE48=AT0000644505262=mdr_XVIE_1268=15
@@ -337,7 +337,7 @@ Ext.define('top.view.depth.depthController', {
             // 269=1270=90.993 271=1
             // 269=1270=90.994271=1
             // 269=1270=90.995271=1269=1270=90.996271=1269=1270=90.997271=1269=1270=90.998271=1269=1270=90.999271=1269=1270=91271=10010=106
-          console.log();
+
             var depths = data[268], prices = [], ind = 0,
                 amax = bmax = 0, vb, va,
                 bids = depths.filter(function(d){return d[269] == 0}),

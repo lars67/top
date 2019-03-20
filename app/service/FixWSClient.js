@@ -295,15 +295,22 @@ Ext.define('top.service.FixWSClient', {
                   }
                 } else if(me.logined) {
                   if (me.lastRrocessedIncoming + 1 != trgMsg[34]) {
-                    me.send({'35': '2','7': me.lastRrocessedIncoming + 1, '16':'0'}); //Resend Request <2> message
-                    console.log('set GAP mode',me.lastRrocessedIncoming + 1 );
-
+                    if(!me.gapMode) {
+                      me.send({'35': '2','7': me.lastRrocessedIncoming + 1, '16':'0'}); //Resend Request <2> message
+                      console.log('---------------------------------------set GAP mode',me.lastRrocessedIncoming + 1 );
+                      me.gapMode = true;
+                    }
+                    console.log('skip', trgMsg[34]);
                     continue;
-                  } else  if (me.gapMode && trgMsg[35] == 4) {
+                  } else  if ( trgMsg[35] == 4 && trgMsg[123] === 'Y') {//gap mode
                     me.lastRrocessedIncoming = parseInt(trgMsg[36], 10) - 1
                     console.log('set next-1',me.lastRrocessedIncoming );
                     continue;
+                  } else if (me.gapMode) {
+                    me.gapMode = false;
+                    console.log('--------------------------------------------reset GAP mode');
                   }
+
                 }
                   me.lastRrocessedIncoming = parseInt(trgMsg[34], 10);
 
