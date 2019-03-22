@@ -1,4 +1,5 @@
 /**
+/**
  * Created by Victor on 12.07.2015.
  */
 Ext.define('top.view.marketgrid.MarketGridController', {
@@ -212,8 +213,11 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 }
             }, 1000);
         }
+      CONTROLLER.fix.on('session_ready', me.sessionReady.bind(this));
+      CONTROLLER.fix.on('session_closed', me.sessionClosed.bind(this));
 
-},
+
+    },
 
    marketGridBlinking: function(blinkType) {
         this.blinkType = blinkType;
@@ -229,9 +233,19 @@ Ext.define('top.view.marketgrid.MarketGridController', {
           me.sourceTypeFix.setChecked(true);
         } else {
           me.sourceTypeIex.setChecked(true);
+          if (Boolean(record.data.rawSecurity)) {
+            me.sourceTypeFix.setDisabled(false)
+          } else {
+            CONTROLLER.fix.getSecurity(record.data.Symbol).then(
+                function (securites) {
+                  record.data.rawSecurity = securites.length > 0 ? securites[0] : null;
+                  me.sourceTypeFix.setDisabled(!record.data.rawSecurity)
+                })
+          }
         }
+
         me.sourceTypeIex.setDisabled(record.data.src !== 'iex')
-        me.sourceTypeFix.setDisabled(record.data.noFix)
+
         me.gridContextMenu.showAt(e.getXY());
         return false;
     },
@@ -340,53 +354,61 @@ Ext.define('top.view.marketgrid.MarketGridController', {
 
     setTab:function(tab) {
 
-        function clearFirstPlus(s){
-            if (typeof s == 'undefined') {
-                s = '';
-            }
-            if(s.charAt(0) === "+") {
-                s = s.substr(1);
-            }
-            return s;
+      function clearFirstPlus(s) {
+        if (typeof s == 'undefined') {
+          s = '';
         }
-        var me = this;
-        //tab - can be number - index in the me.tabs or
-        if (typeof tab == 'string') {
-            tab = _.findIndex(me.tabs, {name: tab});
+        if (s.charAt(0) === "+") {
+          s = s.substr(1);
         }
-        if (me.currentTab) {
-            me.currentTab.symbols =  clearFirstPlus(me.needReSetViewSymbols ? me.setViewSymbols() : me.view.symbols);
-            me.currentTab.fixSymbols = me.view.fixSymbols || [];
-        }
-        me.clear();
-        me.currentTab = me.tabs[tab];
+        return s;
+      }
 
-        if ( me.view.symbols || me.view.fixSymbols && !me.currentTab.table ) {
-            //old format
-            me.view.symbols = clearFirstPlus(me.currentTab.symbols);
-            me.view.fixSymbols = me.currentTab.fixSymbols || [];
-        } else {
-            me.currentTab.table = me.currentTab.table || [];
-            me.view.symbols = '';
-            me.view.fixSymbols = [];
-            var ar = [];
-            Ext.each(me.currentTab.table, function(d){
-               if (d.activeSrc ==='iex') {
-                   me.view.symbols += "+" + d.Symbol;
-                   ar.push(d)
-                } else {
-                   var obj =Object.assign({}, d, {security:{server: d.server, Symbol:d.symbol}});
-                   delete obj.server;
-                   me.view.fixSymbols.push(d);
+      var me = this;
+      //tab - can be number - index in the me.tabs or
+      if (typeof tab == 'string') {
+        tab = _.findIndex(me.tabs, {name: tab});
+      }
+      if (me.currentTab) {
+        me.currentTab.symbols = clearFirstPlus(me.needReSetViewSymbols ? me.setViewSymbols() : me.view.symbols);
+        me.currentTab.fixSymbols = me.view.fixSymbols || [];
+      }
+      me.clear();
+      me.currentTab = me.tabs[tab];
+      var usedSessions = {};
+      if (me.view.symbols || me.view.fixSymbols && !me.currentTab.table) {
+        //old format
+        me.view.symbols = clearFirstPlus(me.currentTab.symbols);
+        me.view.fixSymbols = me.currentTab.fixSymbols || [];
+      } else {
+        me.currentTab.table = me.currentTab.table || [];
+        me.view.symbols = '';
+        me.view.fixSymbols = [];
+        var ar = [];
+        Ext.each(me.currentTab.table, function (d) {
+          if (d.activeSrc === 'iex') {
+            me.view.symbols += "+" + d.Symbol;
+            ar.push(d)
+          } else {
+            var obj = Object.assign({}, d, {security: {server: d.server, Symbol: d.symbol}});
+            delete obj.server;
+            me.view.fixSymbols.push(d);
+            usedSessions[d.server] = 1
 
-                  ar.push(obj)
-                }
-            });
-           me.getView().down('grid').store.loadData(ar);
+            ar.push(obj)
+          }
+        });
+        me.getView().down('grid').store.loadData(ar);
+      }
+      me.lookupReference('btnDynamic').setPressed(!!me.currentTab.dynamic);
+
+      me.setUrl();
+      Object.keys(usedSessions).map(function (sessionName) {
+        var ses = CONTROLLER.fix.getSession(sessionName);
+        if (!ses || (ses.websocket && !ses.connected)) {
+          me.sessionRowHandle(sessionName, true);
         }
-        me.lookupReference('btnDynamic').setPressed(!!me.currentTab.dynamic);
-
-        me.setUrl();
+      });
     },
 
     storeTab: function(){
@@ -710,6 +732,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             })
         me.ds.start(par, function(changes, isChanges, isAdd) {
            var gridStore = me.getView().down('grid').getStore();
+           //console.log('CHANGES', changes, isChanges, isAdd);
            if (!isChanges) {
                 //append external data - country
                 //serverFilesService.fillCountry(changes);
@@ -770,8 +793,9 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                         rec = gridStore.getAt(indRec);
                     }
                     rowNode = view.view.getNode(rec);
+
                     if (rec) {
-                        Ext.iterate(rowChanges, function (ar, i) {
+                          Ext.iterate(rowChanges, function (ar, i) {
                             //console.log('getColumnIndex '+ ar[0]+'->'+ind+' rowChange.row='+rowChange.row);
                             var  deltaName = 'delta_' + ar[0];
                             rec.data[ar[0]] = ar[1];
@@ -1006,6 +1030,8 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         if (this.ds){
             this.ds.stop();
         }
+       CONTROLLER.fix.un('session_ready', this.sessionReady.bind(this));
+       CONTROLLER.fix.un('session_closed', this.sessionClosed.bind(this));
         this.view.up('window').un('activate', this.onWindowActivate);
         WINDOWSMNG.un('marketGridBlinkingChanged', this.marketGridBlinking);
 
@@ -1177,21 +1203,6 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         me.addFIXSymbol(record);
         me.setUrl();
         me.clearRecord(record);
-      } else {
-        CONTROLLER.fix.getSecurity(record.data.Symbol).then(
-            function (securites) {
-              record.data.rawSecurity = securites.length > 0 ? securites[0] : null;
-              if (record.data.rawSecurity) {
-                record.data.security = record.data.rawSecurity;
-                me.removeIEXSymbol(record);
-                me.addFIXSymbol(record);
-                me.setUrl();
-                me.clearRecord(record);
-              } else {
-                record.data.noFix = true;
-              }
-            })
-
       }
     } else if (("+" + this.view.symbols).indexOf(record.data.Symbol) < 0 ) {
       me.removeFIXSymbol(record);
@@ -1200,7 +1211,38 @@ Ext.define('top.view.marketgrid.MarketGridController', {
       me.clearRecord(record);
 
     }
-  }
+  },
+  sessionRowHandle: function(sessionName, isClosed) {
+    var me = this;
+    var grid = me.getView().down('grid');
+    var gridView = grid.getView();
+    var gridStore = grid.getStore();
+    for (var i = 0; i < gridStore.data.length; i++) {
+      var element = Ext.get(gridView.getRow(i));
+      var record = gridStore.getAt(i);
+      if (record.data.security || record.data.server){
+        var ser = record.data.security.server || record.data.server;
+        if (ser && ser.indexOf(sessionName)===0) {
+          record.data.disconnected = isClosed;
+          if (isClosed) {
+            element.addCls('disconnected-row');
+          } else {
+            element.removeCls('disconnected-row');
+          }
+        }
+      }
+    }
+  },
+  sessionReady: function(sessionName) {
+    var me = this;
+    console.log('sessionReady!!!!!!!!!!!!!!!!!!!', sessionName);
+    me.sessionRowHandle(sessionName, false);
+  },
+  sessionClosed: function(sessionName) {
+    var me = this;
+    console.log('sessionClosed!!!!!!!!!!!!!!!!!', sessionName);
+    me.sessionRowHandle(sessionName, true);
+  },
 
 
 });

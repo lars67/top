@@ -149,7 +149,6 @@ Ext.define('top.service.FixWSClient', {
             };
             websocket.onmessage = function (evt) {
                 var s = evt.data;
-             //   console.log('l=', s.byteLength, evt);
                 onMessage(s)
             };
             websocket.onerror = function (evt) {
@@ -316,7 +315,7 @@ Ext.define('top.service.FixWSClient', {
 
                   ///$$$
                me.logChanged({msg:msg, type: msgType, 'dir':'in', sender:trgMsg[49], target:trgMsg[56]});
-                me.toLog(trgMsg);
+               // me.toLog(trgMsg);
                 me.timeOfLastIncoming = new Date().getTime();
 
                 me.on('msg_A', function(fix){ //loginHandler
@@ -438,7 +437,6 @@ Ext.define('top.service.FixWSClient', {
             }
             me.fireEvent('sentmessage', me, fixMessage);
             websocket.send(buf);//Message);
-            console.log('in send me.buffer..', me.buffer.length)
             return me.outgoingSeqNum;
           }
         }
@@ -481,7 +479,7 @@ Ext.define('top.service.FixWSClient', {
                         console.log('Filled '+req['100']+' '+list.length);
                         deferred.resolve(list);
                         }, 500);
-                        DB.db.listsecurity.put({t100: me.getMarketKey(req[100]), list: list}).
+                        DB.db.listsecurity.put({t100: me.getMarketKey(), list: list}).
                             then(function (result) {
                                 console.log(result);
                             })['catch'](function (error) {

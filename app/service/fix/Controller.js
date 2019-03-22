@@ -24,7 +24,7 @@ Ext.define('top.service.fix.Controller', {
       console.log('All Security problem');
     }).always(function () {
       console.log('In process Security');
-      me.securityLoaded = true;//in any case
+      me.securityLoaded = Object.keys(me.securities).length > 0//true;//in any case
       me.orders.load();
       me.waitingSecurity.forEach(function(p){
         p(me.securities);
@@ -35,17 +35,9 @@ Ext.define('top.service.fix.Controller', {
   addSession: function (server) {
     var me = this;
        // deferred = new  Ext.Deferred();
-    return me.createSession(server).then(function (fix) {
-      if(fix.connected) {
-        me.orders.reload();
-        // deferred.resolve(fix);
-     // } else {
-       // deferred.reject('Can\'t connect');
-      }
-    //}, function (err) {
-     // deferred.reject(err);
-    })
-   // return deferred.promise;
+    return me.createSession(server)
+
+
   },
 
   createSession: function (server) {
@@ -61,7 +53,12 @@ Ext.define('top.service.fix.Controller', {
                   defr.reject();
               } else {
                   me.loadSecurity(fix).then(function () {
-                          defr.resolve(fix);
+                        me.securityLoaded = Object.keys(me.securities).length > 0//true;//in any case
+                        me.orders.reload();
+                        console.log('session_ready +!!!!!!!!!!!createSession ' +server.name);
+
+                        me.fireEvent('session_ready',fix.sessionName)
+                        defr.resolve(fix);
                       }, function () {
                           defr.reject();
                       },
@@ -77,6 +74,8 @@ Ext.define('top.service.fix.Controller', {
               console.log('socketdisconnect');
               CONTROLLER.showNotification('', 'FIX Server '+ fix.sessionName, 'Error in connection establishment', 5000)
               defr.reject();
+          } else {
+            me.fireEvent('session_closed', fix.sessionName);
           }
 
       }
@@ -89,6 +88,8 @@ Ext.define('top.service.fix.Controller', {
           defr.resolve(fix);
         }
       } else {
+        console.log('create top.service.FixWSClient', server.name);
+
         fix =  Ext.create('top.service.FixWSClient', {fixServer: server, parser: me.fixParser});
         if (!fix.bindedToSocketEvents) {
               fix.on('socketconnect', me.onSocketconnect);
@@ -99,7 +100,8 @@ Ext.define('top.service.fix.Controller', {
           if (!server.active) {
           defr.resolve(fix);
         }
-        console.log('createSession ' +server.name);
+        me.fireEvent('session_ready',server.name)
+        console.log('session_ready !!!!!!!!!!!createSession ' +server.name);
         me.sessions.push(fix);
     }
 
@@ -240,10 +242,11 @@ Ext.define('top.service.fix.Controller', {
 
     var def = new Ext.Deferred();
     if(!me.securityLoaded) {
-      me.waitingSecurity.push(function(secs) {
-        def.resolve(find(symbol));
-      });
-      return def.promise;
+      //me.waitingSecurity.push(function(secs) {
+       // def.resolve(find(symbol));
+     // });
+      //return def.promise;
+      return Ext.Deferred.resolved([]);
     } else {
       trg = find(symbol);
       if (trg.length <=0 && symbol.indexOf('.') > 0) {

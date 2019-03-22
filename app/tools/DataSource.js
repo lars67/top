@@ -2,6 +2,7 @@ Ext.define('top.tools.DataSource', {
   extend: 'Ext.util.Observable',
 
   requires: [
+    'top.service.fix.Controller',
     'Ext.util.TaskManager',
     'top.tools.YQLRequest',
     'top.tools.IEXServerEvents'
@@ -23,7 +24,6 @@ Ext.define('top.tools.DataSource', {
 
   stopped: false,
   data: [],
-  fixData: [],
   keyMap: {},
   keyMapFix: {},
   onWSubscribers: [], //array of fix session on which subscribed
@@ -106,10 +106,15 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     this.setUrl(symbols);
     this.setHasSymbols(symbols.length > 0);
     this.setFixSymbols(fixSymbols);
-    console.log('$$$$fixSymbols', fixSymbols);
+    console.log('DS resume $$$$fixSymbols', fixSymbols);
     var symbolsChanged = this.lastSymbols != symbols || (isNew && this.getHasSymbols());
     var fixSymbolsChanged = this.lastFixSymbolsLength != fixSymbols.length || (isNew && fixSymbols.length > 0);
-
+    if (!me.sessionWatcherInited) {
+      CONTROLLER.fix.on('session_ready', this.sessionReady.bind(this));
+      CONTROLLER.fix.on('session_closed', this.sessionClosed.bind(this));
+      me.sessionWatcherInited = true;
+      console.log('DS me.sessionWatcherInited');
+    }
     this.lastSymbols = symbols;
     this.lastFixSymbolsLength = fixSymbols.length;
     if (symbolsChanged) {
@@ -151,19 +156,23 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
   getKey: function (fixObj) {
     return fixObj.server + '_' + fixObj.Symbol;
   },
-  processFix: function () {
+
+  processFix: function (skipUnsubscribe) {
     var me = this, fixRecs = [], fixSymbols = me.getFixSymbols();
     me.stopped = false;
     //unsubscribe
     var newKeys = fixSymbols.map(function(k){return me.getKey(k)});
-    Object.keys(me.fixKeysActive).forEach(function(activeKey){
-      if (!newKeys.includes(activeKey)) {
-        delete me.fixKeysActive[activeKey];
-        var ar = activeKey.split('_');
-        console.log('FIX UNSUBSCRIBE =========> ', activeKey)
-        me.unsubscribeFix({server: ar[0], Symbol:ar[1]});
-      }
-    });
+    if (!skipUnsubscribe) {
+      Object.keys(me.fixKeysActive).forEach(function (activeKey) {
+        if (!newKeys.includes(activeKey)) {
+          delete me.fixKeysActive[activeKey];
+          var ar = activeKey.split('_');
+          console.log('FIX UNSUBSCRIBE =========> ', activeKey)
+          me.unsubscribeFix({server: ar[0], Symbol: ar[1]});
+          var rec = me.keyMapFix[activeKey];
+        }
+      });
+    }
     if (fixSymbols.length > 0) {
       console.log('set fixSymbols'+fixSymbols);
       fixSymbols.filter(function(fixSymbolObj){return !me.fixKeysActive[me.getKey(fixSymbolObj)]}).forEach(function (fixSymbolObj) {
@@ -180,54 +189,14 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
            if (me.processCallback && !me.stopped) {
              me.processCallback(recs, false, true);
            }
-           me.fixData = [].concat(recs);
+
+          // me.fixData =  me.fixData[].concat(recs);
          }
       )
     }
   },
 
-  unsubscribeFix: function (fixSymbolObj){
-    var me = this;
-    var fix = CONTROLLER.fix.getSession(fixSymbolObj.server);
-    if (!fix){
-      return;
-    }
-    CONTROLLER.fix.getSecurityByKey(fix.getMarketKey(), fixSymbolObj.Symbol).then(
-        function (security) {
-          var key = me.getKey(fixSymbolObj);
-          delete me.fixKeysActive[key];
 
-          me.outgoingSeqNum++;
-          var msg = {
-            35: 'V',
-            //100: fixSymbolObj.exchange,
-            groupInstruments: [{146: 1},// instrument number
-              {55: fixSymbolObj.Symbol},
-              {48: security[48]},
-              {22: security[22]}],
-
-
-            262: me.MDReqID[key], //'dsv_' + fix.sessionName + '_' + me.outgoingSeqNum,
-            263: 2,//FIX::SubscriptionRequestType_SNAPSHOTUPDATE
-            264: 1, //Depth
-            265: 0, //Fullrefresh
-            266: 'Y',
-            group2: [
-              {267: 9},
-              {269: 0},//Bid
-              {269: 1},//Offer
-              {269: 2},//Trade
-              {269: 3},//Index
-              {269: 4},//Opening
-              {269: 5},//Closing
-              {269: 'A'},//Imbalance
-              {269: 'B'},//Trade Volume
-              {269: 'C'}]//Opnen Interest
-          }
-          fix.send(msg);
-          delete me.MDReqID[key];
-        })
-  },
 
   getIEXStaticPart: function (s) {
     var me = this;
@@ -240,7 +209,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
              try {
                json = JSON.parse(request.currentTarget.response);
              } catch(err) {
-               console.log('getIEXStaticPart ERROR', err);
+               console.log('getIEXStaticPart ERROR', err, request.currentTarget.response);
                resolve({});
                return;
              }
@@ -251,7 +220,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
              me.symbolsCommon[s].iexGet =true;
              me.symbolsCommon[s].src = 'iex';
              resolve(me.symbolsCommon[s])
-           })
+           }, function() { resolve({})})
       }
 
     }, function () {
@@ -501,77 +470,132 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     //$$$me.processNext();
     //me.resume(me.getpars.symbols, pars.fixSymbols, true);
   },
+
   getFixKey: function (rec) {
     return rec.security.server + '_' + rec.Symbol;
   },
+
   subscribeFixSymbol: function (fixSymbolObj, fix) {
     var me = this;
     var def = new Ext.Deferred();
+
     if (!fix) {
       def.resolve(false);
     } else {
-      CONTROLLER.fix.getSecurityByKey(fix.getMarketKey(), fixSymbolObj.Symbol).then(
-         function (security) {
-           if (!security) {
-             console.log('FIX security is absent ' + fixSymbolObj.Symbol);
-             def.resolve(false);
-           }
-           var key = me.getKey(fixSymbolObj);
-           me.fixKeysActive[key] = 1;
-           security.server = fix.sessionName;
-           security.exchange = fixSymbolObj.exchange;
-           me.outgoingSeqNum++;
-           me.MDReqID[key] = 'dsv_' + fix.sessionName + '_' + me.outgoingSeqNum;
-           var msg = {
-             35: 'V',
-             //100: fixSymbolObj.exchange,
-             groupInstruments: [{146: 1},// instrument number
-               {55: fixSymbolObj.Symbol},
-               {48: security[48]},
-               {22: security[22]}],
+      CONTROLLER.fix.getSecurityByKey(fixSymbolObj.server, fixSymbolObj.Symbol).then(
+          function (security) {
+            var rec = {};
+            if (!security) {
+              console.log('FIX security is absent ' + fixSymbolObj.Symbol);
+              rec.fixSymbolObj = fixSymbolObj;
+              rec.security = {server: fix.sessionName};
+              rec.src = fixSymbolObj.src;
+              rec.Symbol = fixSymbolObj.Symbol
+
+              me.keyMapFix[me.getKey(fixSymbolObj)] = rec;
+             // def.resolve(rec);*/
+              def.resolve(false);
+            } else {
+              var key = me.getKey(fixSymbolObj);
+              me.fixKeysActive[key] = 1;
+              security.server = fix.sessionName;
+              security.exchange = fixSymbolObj.exchange;
+              me.outgoingSeqNum++;
+              me.MDReqID[key] = 'dsv_' + fix.sessionName + '_' + me.outgoingSeqNum;
+              var msg = {
+                35: 'V',
+                //100: fixSymbolObj.exchange,
+                groupInstruments: [{146: 1},// instrument number
+                  {55: fixSymbolObj.Symbol},
+                  {48: security[48]},
+                  {22: security[22]}],
 
 
-             262: me.MDReqID[key],
-             263: 1,//FIX::SubscriptionRequestType_SNAPSHOTUPDATE
-             264: 1, //Depth
-             265: 0, //Fullrefresh
-             266: 'Y',
-             group2: [
-               {267: 9},
-               {269: 0},//Bid
-               {269: 1},//Offer
-               {269: 2},//Trade
-               {269: 3},//Index
-               {269: 4},//Opening
-               {269: 5},//Closing
-               {269: 'A'},//Imbalance
-               {269: 'B'},//Trade Volume
-               {269: 'C'}]//Opnen Interest
-           }
-           var rec = {};
-           for (var k in me.mapFIXSecurity) {
-             rec[me.mapFIXSecurity[k]] = security[k];
-           }
-           rec.StockExchange = fixSymbolObj.exchange;
-           rec.security = security;
-           rec.src = fixSymbolObj.src;
-           me.keyMapFix[me.getFixKey(rec)] = rec;
-           fix.send(msg);
-           if (me.onWSubscribers.indexOf(fix.sessionName) < 0) {
-             me.onWSubscribers.push(fix);
-             fix.on('msg_W', me.onW, me);
-             fix.on('msg_Y', me.onY, me);
-             fix.on('msg_Y', me.onf, me);
-             fix.on('socketconnect', me.onSocketconnect);
-             fix.on('socketdisconnect', me.onSocketdisconnect);
+                262: me.MDReqID[key],
+                263: 1,//FIX::SubscriptionRequestType_SNAPSHOTUPDATE
+                264: 1, //Depth
+                265: 0, //Fullrefresh
+                266: 'Y',
+                group2: [
+                  {267: 9},
+                  {269: 0},//Bid
+                  {269: 1},//Offer
+                  {269: 2},//Trade
+                  {269: 3},//Index
+                  {269: 4},//Opening
+                  {269: 5},//Closing
+                  {269: 'A'},//Imbalance
+                  {269: 'B'},//Trade Volume
+                  {269: 'C'}]//Opnen Interest
+              }
+              var rec = {};
+              for (var k in me.mapFIXSecurity) {
+                rec[me.mapFIXSecurity[k]] = security[k];
+              }
+              rec.StockExchange = fixSymbolObj.exchange;
+              rec.security = security;
+              rec.src = fixSymbolObj.src;
+              me.keyMapFix[me.getFixKey(rec)] = rec
+              fix.send(msg);
+              if (me.onWSubscribers.indexOf(fix.sessionName) < 0) {
+                me.onWSubscribers.push(fix);
+                fix.on('msg_W', me.onW, me);
+                fix.on('msg_Y', me.onY, me);
+                fix.on('msg_Y', me.onf, me);
+                //  fix.on('socketconnect', me.onSocketconnect);
+                //  fix.on('socketdisconnect', me.onSocketdisconnect);
 
-           }
-           // me.securityStatusRequest(security, fixSymbolObj, fix)
-           def.resolve(rec);
-         }
+              }
+              // me.securityStatusRequest(security, fixSymbolObj, fix)
+              def.resolve(rec);
+            }
+          }
       )
     }
     return def.promise;
+  },
+
+  unsubscribeFix: function (fixSymbolObj){
+    var me = this;
+    var fix = CONTROLLER.fix.getSession(fixSymbolObj.server);
+    if (!fix){
+      return;
+    }
+    CONTROLLER.fix.getSecurityByKey( fixSymbolObj.server, fixSymbolObj.Symbol).then(
+        function (security) {
+          var key = me.getKey(fixSymbolObj);
+          delete me.fixKeysActive[key];
+
+          me.outgoingSeqNum++;
+          var msg = {
+            35: 'V',
+            //100: fixSymbolObj.exchange,
+            groupInstruments: [{146: 1},// instrument number
+              {55: fixSymbolObj.Symbol},
+              {48: security[48]},
+              {22: security[22]}],
+
+
+            262: me.MDReqID[key], //'dsv_' + fix.sessionName + '_' + me.outgoingSeqNum,
+            263: 2,//FIX::SubscriptionRequestType_SNAPSHOTUPDATE
+            264: 1, //Depth
+            265: 0, //Fullrefresh
+            266: 'Y',
+            group2: [
+              {267: 9},
+              {269: 0},//Bid
+              {269: 1},//Offer
+              {269: 2},//Trade
+              {269: 3},//Index
+              {269: 4},//Opening
+              {269: 5},//Closing
+              {269: 'A'},//Imbalance
+              {269: 'B'},//Trade Volume
+              {269: 'C'}]//Opnen Interest
+          }
+          fix.send(msg);
+          delete me.MDReqID[key];
+        })
   },
 
   securityStatusRequest: function (security, fixSymbolObj, fix) {
@@ -583,13 +607,12 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
       48: security[48],
       22: security[22],
       55: fixSymbolObj.Symbol,
-    //  100: fixSymbolObj.exchange,
     };
     fix.send(msg);
   },
 
   onW: function (msg, fix) {
-    var me = this, rec, symbol, mapMDEntry = {
+    var me = this, rec, mapMDEntry = {
       0: 'Bid',
       1: 'Ask',
       2: ['LastTradePrice', 'LastTradeVolume', null],
@@ -598,13 +621,13 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
       'B': [null, 'Volume']
     };
     //check that fix symbil actual //as far unsubscribe is not work
-    if (!me.fixData.find(function(fx) { return fx.security && fx.security[48] === msg[48] && fx.security.server == fix.sessionName })) {
+    var fixKey = fix.sessionName + '_' + msg[48];
+    if (!me.keyMapFix[fixKey]  || !me.keyMapFix[fixKey].security  || !me.fixKeysActive[fixKey]) {
       return;
     }
     var secObj = CONTROLLER.fix.getSecurityObj(fix.sessionName, msg[30], msg[48]);
     if (secObj) {
-      symbol = secObj[55];
-      var fixKey = fix.sessionName + '_' + symbol;
+
       rec = me.keyMapFix[fixKey];
     }
     var changes = [];
@@ -663,11 +686,25 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     console.log(msg);
   },
 
-  onSocketdisconnect: function(fix) {
-    console.log('onSocketdisconnect', fix.sessionName);
+  sessionReady: function(sessionName) {
+    var me = this;
+    console.log('sessionReady', sessionName);
+    if (!me.stopped) {
+      me.processFix(true);
+    }
   },
-  onSocketconnect: function(fix) {
-    console.log('onSocketconnect', fix.serverName);
+  sessionClosed: function(sessionName) {
+    var me = this
+    console.log('sessionClosed', sessionName);
+    var disabledFixKeys = Object.keys(me.keyMapFix).filter(function(k){ return k.indexOf( sessionName+'_') ===0});
+    if (me.processCallback && !me.stopped) {
+      console.log('disabledFixKeys', disabledFixKeys);
+      disabledFixKeys.map( function(key){
+        var item = me.keyMapFix[key];
+        delete me.fixKeysActive[key]
+      });
+    //      me.processCallback({data: changes, fixKey: fixKey}, true);
+    }
   },
   stop: function () {
     var me = this;
@@ -677,8 +714,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     }
     this.IEXSE.stop();
     me.data = [];
-    me.fixData = [];
-    me.keyMap = {};
+   me.keyMap = {};
     me.keyMapFix = {};
     me.lastSymbols = '';
     me.lastFixSymbolsLength = -1;
@@ -689,8 +725,6 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
         fix.un('msg_W', me.onW, me);
         fix.un('msg_Y', me.onY, me);
         fix.un('msg_f', me.onf, me);
-        fix.on('socketconnect', me.onSocketconnect, me);
-        fix.on('socketdisconnect', me.onSocketdisconnect, me);
       }
     });
 

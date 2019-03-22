@@ -238,8 +238,11 @@ Ext.define('top.view.marketgrid.MarketGrid', {
             rowclick: me.controller.containerClick,
             scope: me.controller
         };
-
-        gridObj.viewConfig.listeners ={
+        gridObj.viewConfig = {
+            getRowClass: function(record, index, rowParams, store) {
+                return record.get('disconnected') ? 'disconnected-row' : '';
+             },
+            listeners :{
             beforedrop: {scope: me.controller, fn: me.controller.cellBeforeDrop},
             drop: {scope: me.controller, fn: me.controller.cellDrop},
             itemcontextmenu: {scope: me.controller, fn: me.controller.cellContextMenuHandler},
@@ -247,6 +250,7 @@ Ext.define('top.view.marketgrid.MarketGrid', {
             itemmouseenter: {scope: me.controller, fn: me.controller.itemMouseEnter},
             itemmouseleave: {scope: me.controller, fn: me.controller.itemMouseLeave},
             focusleave: {scope: me.controller, fn: me.controller.startTimer}
+          }
         };
 
 
