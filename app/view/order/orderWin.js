@@ -363,15 +363,12 @@ Ext.define("top.view.order.orderWin",{
 			},
 		},
 		{
-			bind:{
+      reference:'changeBtn',
+      scope: this.controller,
+      bind:{
 				text: '{labelChange}'
 			},
-			reference:'changeBtn',
-			scope: this.controller,
-			hidden: true,
-			align: 'center',
-			handler:'changeOrder'
-
+			align: 'center'
 		}
 	],
 

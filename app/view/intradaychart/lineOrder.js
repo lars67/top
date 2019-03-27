@@ -381,6 +381,13 @@ Ext.define('top.view.intradaychart.lineOrder', {
       return pl;
     }
 //<rec PKId="1079" Type="1" BuyOrSell="2" State="2" Volume="100" FilledVolume="0" Premium="103.000000" Date="2013-08-08 07:54:51" ContractId="69696" CurrencyId="208" PortfolioId="302" Client="victor" Currency="DKK"/>
+    function checkVal(v) {
+      return !(isNaN(v) || v === '' || v === '0')
+    }
+
+    function checkValues(vals) {
+      return vals.every(checkVal)
+    }
 
     function sendOrder(order, newPrice, newVolume){
 
@@ -390,6 +397,7 @@ Ext.define('top.view.intradaychart.lineOrder', {
       if (order[11] && order[55]) {
         doUpdate();
       } else {
+
         if (!sec) {
           CONTROLLER.fix.getSecurity(base.currentTab.symbol).then (function(secs){
             base.currentTab.exchanges = secs;
@@ -420,7 +428,6 @@ Ext.define('top.view.intradaychart.lineOrder', {
           15: sec[15],//'EUR',
           22: sec[22],//4,
           48: sec[48],//'NL0000238301',
-          100: sec.exchange,//exs,//'XTRA',
           528: 'A',
           38: newVolume,
         }
@@ -437,6 +444,10 @@ Ext.define('top.view.intradaychart.lineOrder', {
       }
 
       function doUpdate() {
+        me.nord = localStorage[WINDOWSMNG.wsname + 'nord'] || 0;
+        me.nord++;
+        localStorage[WINDOWSMNG.wsname + 'nord'] = me.nord;
+
         var  msg = {
           35: 'G',
           11: me.nord + "_" + (1 + dt.getMonth()) + "_" + dt.getDate(),
@@ -448,7 +459,6 @@ Ext.define('top.view.intradaychart.lineOrder', {
           54: order[54],
           55: order[55],
           60: top.service.FixWSClient.getUTCTimeStamp(),
-          100: order[30],
           44: newPrice,
           38: newVolume,
         };
@@ -495,6 +505,11 @@ Ext.define('top.view.intradaychart.lineOrder', {
         if (!ol) {
           ol = new lineOL(base.chart, parseFloat(order.Price).toFixed(2), order.Qty, function(){
                 ol.newValue = parseFloat(ol.newValue).toFixed(2);
+                if (!checkValues([ol.getPrice(), ol.getVolume()])) {
+                  Ext.Msg.alert('Error', 'Please type correctly order Price and Volume');
+                  return;
+
+                }
                 me.activateBack(false, 0, true);
                 if (order['11']) {
                   /*Ext.MessageBox.prompt('Order Update', 'New Value:',function(btn, text){

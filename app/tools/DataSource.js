@@ -612,6 +612,9 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
   },
 
   onW: function (msg, fix) {
+    if (msg[262].indexOf('dsv_') !== 0) {
+      return
+    }
     var me = this, rec, mapMDEntry = {
       0: 'Bid',
       1: 'Ask',
@@ -622,6 +625,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     };
     //check that fix symbil actual //as far unsubscribe is not work
     var fixKey = fix.sessionName + '_' + msg[48];
+  //  console.log('$$$oNW:', fixKey, msg );
     if (!me.keyMapFix[fixKey]  || !me.keyMapFix[fixKey].security  || !me.fixKeysActive[fixKey]) {
       return;
     }
@@ -635,9 +639,9 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     function setChanges(nm, val) {
       if (!rec[nm] || rec[nm] != val) {
         changes.push([nm, val, rec[nm]]);
-        if (!rec[nm]) {
+       // if (!rec[nm]) {
           rec[nm] = val;
-        }
+       // }
       }
     }
 
@@ -665,7 +669,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
         }
       })
       if (me.processCallback && !me.stopped) {
-        console.log('onW', changes, fixKey);
+       // console.log('onW', changes, fixKey);
         me.processCallback({data: changes, fixKey: fixKey}, true);
       }
     } else {
@@ -714,7 +718,12 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     }
     this.IEXSE.stop();
     me.data = [];
-   me.keyMap = {};
+    Object.keys(me.fixKeysActive).forEach(function (activeKey) {
+       var ar = activeKey.split('_');
+        console.log('FIX UNSUBSCRIBE =========> ', activeKey)
+        me.unsubscribeFix({server: ar[0], Symbol: ar[1]});
+    })
+    me.keyMap = {};
     me.keyMapFix = {};
     me.lastSymbols = '';
     me.lastFixSymbolsLength = -1;

@@ -64,13 +64,15 @@ Ext.define('top.view.order.orderWinController', {
         me.lookupReference('changeBtn').show();
         me.lookupReference('buyBtn').hide();
         me.lookupReference('sellBtn').hide();
+        me.lookupReference('changeBtn').on('click', me.changeOrder, me);
 
         viewModel.set('type', view.order[40]);//view.order.TransactionType);
         viewModel.set('tif', view.order[59]);//view.order.TIF);
         viewModel.set('note', view.order.Note);
         viewModel.set('state', view.order[39]);
-        viewModel.set('exchange', (view.order[100] || view.order[30]) + ' ' + view.order.server);
+        viewModel.set('exchange', (view.order[56]));
       } else {
+        me.lookupReference('changeBtn').hide();
         viewModel.set('exchange',  me.record.security.server);
         viewModel.set('type', '1');//set default market
       }
@@ -238,6 +240,7 @@ Ext.define('top.view.order.orderWinController', {
         //  side: buyOrSell,
           price: $("#ow_price-inputEl").val(),
           volume: $("#ow_vol-inputEl").val(),
+          note: me.lookupReference('note').getValue()
         };
       if (!me.isChange) {
         var exs = viewModel.get('exchange'),
@@ -269,11 +272,13 @@ Ext.define('top.view.order.orderWinController', {
         formData.secObj = secObj;
         formData.tif = viewModel.get('tif');//59
         formData.type = viewModel.get('type');
-        formData.buyOrSell= buyOrSell;
+        formData.buyOrSell = buyOrSell;
+        formData.note = me.lookupReference('note').getValue();
+
 
       }
     }
-    me.orderService.send(me.isPS,me.isChange, formData, me.record, me.order)
+    me.orderService.send(me.isPS,me.isChange, formData, me.record, me.record.order)
         .then(
             function(data){
               if (me.isPS) {
@@ -333,6 +338,7 @@ Ext.define('top.view.order.orderWinController', {
   },
 
   changeOrder: function () {
+    console.log('>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>')
     this.sendOrder();
   },
 

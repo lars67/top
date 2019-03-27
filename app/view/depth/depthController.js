@@ -322,7 +322,7 @@ Ext.define('top.view.depth.depthController', {
             return;
         }
         me.view.setLoading(false);
-        if (typeof data == 'string') {
+        if (typeof data == 'string' || data.length === 0) {
            // CONTROLLER.showNotification(data, 'FIX Server', 'Error in FIX session creation', 3000);
             me.view.store.loadData([]);
         } else {

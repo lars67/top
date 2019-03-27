@@ -48,7 +48,7 @@ Ext.define('top.service.OrderService', {
         nord++;
         localStorage[WINDOWSMNG.wsname + 'nord'] = nord;
         if (isChange) {
-          doUpdate(order);
+          doUpdate(order, nord);
         } else {
           var exs = formData.exchange,
               secObj = formData.secObj
@@ -75,6 +75,7 @@ Ext.define('top.service.OrderService', {
           15: sec[15],//'EUR',
           22: sec[22],//4,
           48: sec[48],//'NL0000238301',
+
         //  100: sec.exchange,//exs,//'XTRA',
           528: 'A',
           //   386:0,
@@ -83,6 +84,9 @@ Ext.define('top.service.OrderService', {
           38: formData.volume//$("#ow_vol-inputEl").val()//38,
 
         }
+        if (formData.note) {
+          msg[58]=formData.note;
+        }
         var fix = CONTROLLER.fix.getSession(secObj.server);
         if (fix && fix.connected) {
           fix.send(msg);
@@ -90,24 +94,31 @@ Ext.define('top.service.OrderService', {
         } else {
           reject('', 'FIX Server ' + fix.sessionName, 'Error in connection establishment')
         }
+
+//8=FIX.4.49=13135=D34=2949=QFIX52=20190325-09:31:35.11456=IEXSIM11=30022=838=100040=244=5048=SOFT54=155=SOFT60=20190325-10:27:13.23110=028'
+//8=FIX.4.49=14635=G34=4049=QFIX52=20190325-09:36:44.09256=IEXSIM11=30122=838=100040=241=30044=5048=SOFT54=255=SOFT58=TEST60=20190325-10:34:28.38210=086
       }
 
       function doUpdate(order, nord) {
         var msg = {
           35: 'G',
+
           11: nord + "_" + (1 + dt.getMonth()) + "_" + dt.getDate(),
-          15: order[15],
           22: order[22],
+          38: formData.volume,//$("#ow_vol-inputEl").val()//38,
           40: order[40],
           41: order[11],
+          44: formData.price,//$("#ow_price-inputEl").val(),//44
+          55: order[55],
+          15: order[15],
           48: order[48],
           54: order[54],
-          55: order[55],
-          60: top.service.FixWSClient.getUTCTimeStamp(),
-          100: order[30],
-          44: formData.price,//$("#ow_price-inputEl").val(),//44
-          38: formData.volume//$("#ow_vol-inputEl").val()//38,
+          60: top.service.FixWSClient.getUTCTimeStamp()
+          //100: order[30],
         };
+        if (formData.note) {
+          msg[58]=formData.note;
+        }
         var fixWS = CONTROLLER.fix.getSession({senderCompID: order[56], targetCompID: order[49]});//inverse 49 56
         if (fixWS) {
           if (fixWS.connected) {

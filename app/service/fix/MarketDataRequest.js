@@ -1,6 +1,8 @@
 Ext.define('top.service.fix.MarketDataRequest', {
 
-  outgoingSeqNum : 0,
+  statics: {
+    outgoingSeqNum: 0,
+  },
   subscibeCallback : null,
   send: function(symbol, exchange, serverUrl) {
     var me = this;
@@ -62,10 +64,11 @@ Ext.define('top.service.fix.MarketDataRequest', {
       function doSend() {
         if (me.subscibeCallback) {
           me.fixWS.on('msg_W', me.handleWData, me);
+          me.fixWS.on('msg_Y', me.handleYData, me);
         }
 
-        me.outgoingSeqNum++;
-        me.reqId = { id: 'mdr_' + me.fixWS.sessionName + '_' + symbol.Symbol + '_' + me.outgoingSeqNum,  server: me.fixWS.sessionName, symbol: symbol.Symbol};
+        top.service.fix.MarketDataRequest.outgoingSeqNum++;
+        me.reqId = { id: 'mdr_' + me.fixWS.sessionName + '_' + symbol.Symbol + '_' + top.service.fix.MarketDataRequest.outgoingSeqNum,  server: me.fixWS.sessionName, symbol: symbol.Symbol};
         console.log('$$$$$$$$$$$$$$$$$ DEPTH subscribe', me.reqId)
         var msg = {
           35: 'V',
@@ -93,6 +96,12 @@ Ext.define('top.service.fix.MarketDataRequest', {
     var me =this;
     if (data[262] ===  me.reqId.id) {
       me.subscibeCallback.call(me, data);
+    }
+  },
+  handleYData: function(data) {
+    var me =this;
+    if (data[262] ===  me.reqId.id) {
+      me.subscibeCallback.call(me, []);
     }
   },
   unsubscribeSymbol:function(){
@@ -125,6 +134,7 @@ Ext.define('top.service.fix.MarketDataRequest', {
         me.unsubscribeSymbol()
       }
         me.fixWS.un('msg_W', me.handleWData);
+        me.fixWS.un('msg_Y', me.handleYData);
     }
 
 

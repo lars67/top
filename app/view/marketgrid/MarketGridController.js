@@ -1221,7 +1221,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
       var element = Ext.get(gridView.getRow(i));
       var record = gridStore.getAt(i);
       if (record.data.security || record.data.server){
-        var ser = record.data.security.server || record.data.server;
+        var ser = record.data.security ?  record.data.security.server : record.data.server;
         if (ser && ser.indexOf(sessionName)===0) {
           record.data.disconnected = isClosed;
           if (isClosed) {

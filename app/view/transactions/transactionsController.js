@@ -112,29 +112,24 @@ Ext.define('top.view.transactions.transactionsController', {
           iconCls: 'icon_delete',
           text: 'Delete',
           handler: function (widget, event) {
-
+//8=FIX.4.49=11435=F34=5149=QFIX52=20190325-09:42:06.94756=IEXSIM11=301  41=300   54=2  38=1000 55=SOFT60=20190325-10:41:40.92010=194
+//   8=FIX.4.49=9935=F52=20190325-14:59:09.31049=VICTOR   56=IEXSIM11=36_3_25 41=35_3_25 54=134 =6 37=5539=0434=110=055
             me.nord = localStorage[WINDOWSMNG.wsname + 'nord'] || 0;
             me.nord++;
-            localStorage[WINDOWSMNG.wsname + 'nord'] = me.nord;
-            var msg = {
-                  15: me.contextRecordData[15],
-                  22: me.contextRecordData[22],
-                  38: me.contextRecordData[38],
-                  // 40: me.contextRecordData[40],
-                  41: me.contextRecordData[11],
-                  //44: me.contextRecordData[44],
-                  48: me.contextRecordData[48],
-                  54: me.contextRecordData[54],
-                  55: me.contextRecordData[55],
-                }
-                ;
-            Ext.apply(msg, {
+            var msg ={
               11: me.nord + "_" + (1 + dt.getMonth()) + "_" + dt.getDate(),
               35: 'F',
-              //37: me.contextRecordData[37],
-              60: top.service.FixWSClient.getUTCTimeStamp(),
-              100: me.contextRecordData[30]
-            });
+              41: me.contextRecordData[11],
+              37: me.contextRecordData[102] === 'Unknown order' ? 'NONE' : me.contextRecordData[37],
+              54: me.contextRecordData[54],
+              48: me.contextRecordData[48],
+
+              55: me.contextRecordData[55],
+              60: top.service.FixWSClient.getUTCTimeStamp()
+
+            }
+            localStorage[WINDOWSMNG.wsname + 'nord'] = me.nord;
+
             CONTROLLER.fix.getSecurity( me.contextRecordData[55], me.contextRecordData[30]).then(
                 function (secs) {
                   if (secs && secs.length > 0) {
@@ -206,16 +201,22 @@ Ext.define('top.view.transactions.transactionsController', {
   },
 
   rowDblClick:function(view, record , tr , rowIndex , e , eOpts ){
-    WINDOWSMNG.createWindow('top.view.order.orderWin',
-        {order:record.data});
+    if (this.canUpdate(record)) {
+      WINDOWSMNG.createWindow('top.view.order.orderWin',
+          {order:record.data});
+    }
+  },
+
+  canUpdate: function(record) {
+    return   record.data[8] && record.data[8].indexOf('FIX') === 0  && ['0','1'].includes( record.data[39])
   },
 
   itemContextMenu: function(view,record,item,index, e){
     e.stopEvent();
-    this.contextRecordData = record.data;
-    // WINDOWSMNG.createWindow('top.view.order.orderWin',
-    //     {order:me.contextRecordData});
-    this.contextMenu.showAt(e.getXY());
+    if (this.canUpdate(record)) {
+      this.contextRecordData = record.data;
+      this.contextMenu.showAt(e.getXY());
+    }
   },
 
   getSnapshot:function () {

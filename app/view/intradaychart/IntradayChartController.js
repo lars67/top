@@ -275,13 +275,13 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
     tryAddOrder: function (msg, added) {
         var me = this;
         if (me.currentTab.symbol === msg.Symbol &&
-            (msg[39] == 0 || msg[39] == 1 || msg[39] == 4)) { //only New || Partially filled ||  4 = Canceled
+            (msg[39] == 0 || msg[39] == 1 || msg[39] == 2 || msg[39] == 4)) { //only New || Partially filled ||  2 = Filled
             var ind = me.actualAllOrders.findIndex(function (o) {
                 return msg['11'] === o['11'];
             });
-            if (ind < 0 && msg[39] != 4) {
+            if (ind < 0 && msg[39] < 2) {
                 me.actualAllOrders.push(msg);
-            } else if (msg[39] == 4) {
+            } else if (msg[39] >= 2) {
                 me.actualAllOrders.splice(ind, 1);
             }
         }

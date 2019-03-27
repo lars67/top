@@ -177,6 +177,7 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
   },
 
   onOrderRejected:function(msg, fix){
+    var me = this;
     var exDestination = msg[30];//LastMkt;
     var orderID = msg[37];//OrderID
     var session = me.findSession(fix);

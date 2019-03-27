@@ -41,6 +41,9 @@ Ext.define('top.service.FixWSClient', {
     },
     logChanged:function(log){
         var me = this;
+        if(log.msg.indexOf(String.fromCharCode(1)+'35=0') > 0) {
+          return;
+        }
         log.server = me.sessionName;
         top.service.FixWSClient.outinMessages.push(log);
         if (top.service.FixWSClient.outinMessages.length > 300) {
@@ -418,7 +421,6 @@ Ext.define('top.service.FixWSClient', {
 
         this.send= function(message) {
           var me = this;
-          console.log('in send me.buffer.', me.buffer.length)
           if(!me.logined && message[35] != 'A'){
             me.delayedRequests.push(message);
             me.toLog('send delayed');
