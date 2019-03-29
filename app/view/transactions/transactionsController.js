@@ -314,6 +314,11 @@ Ext.define('top.view.transactions.transactionsController', {
     view.store = {
       model: modelName,
       data: [],
+      sorters: [{
+        property:'TransactTime',
+        direction:'DESC'
+      }]
+
     };
 
     ///loadorders
@@ -452,7 +457,10 @@ Ext.define('top.view.transactions.transactionsController', {
   fillTab:function() {
     var me = this;
     me.setTitle();
+    console.log(me.view.store.sorters);
+   // me.view.store.sorters.add(new Ext.util.Sorter({property:'TransactTime', direction:'DESC'}))
     me.view.store.loadData([]);
+
     me.ordersData.getOrderTrades(me.isOrdersTab, !me.isOrdersTab).then (
        function(orders){
          orders.map(function(o){
@@ -462,8 +470,10 @@ Ext.define('top.view.transactions.transactionsController', {
     })
     if (!me.subscribedOnOrderData) {
       me.ordersData.on('order', me.onFixOrderTradeData, me);
+      me.ordersData.on('trade', me.onFixOrderTradeData, me);
       me.subscribedOnOrderData = true;
     }
+
     if (me.isOrdersTab) {
       me.psTrades.pause(me.TRADES);
     } else {

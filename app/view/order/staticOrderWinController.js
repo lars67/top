@@ -50,6 +50,7 @@ Ext.define('top.view.order.staticOrderWinController', {
     me.queueAnswers = [];
     me.ows_vol = "#" + view.ows_vol + "-inputEl";
     me.ows_price = "#" + view.ows_price + "-inputEl";
+    me.orderService = Ext.create('top.service.OrderService');
 
     view.on('afterrender', function onRendered() {
       view.un('afterrender', onRendered);
@@ -79,7 +80,17 @@ Ext.define('top.view.order.staticOrderWinController', {
     }
   },
 
+  canUse : function(msg){
+    var isTrade = msg.hasOwnProperty(828),
+        isNowTrade = this.currentBtnTab && this.currentBtnTab.getText() == 'Trades',
+        isAll = this.currentBtnTab && this.currentBtnTab.getText() == 'All';
+    return  isAll || (isTrade && isNowTrade) || (!isTrade && !isNowTrade);
+
+  },
   onOrderTradeData : function(data) {
+    if (data.clear || !this.canUse(data.msg)){
+      return;
+    }
     var me = this, isCurrent = false,
       isTrade = data.msg.hasOwnProperty(828);
     me.setSending(false);
@@ -157,7 +168,7 @@ Ext.define('top.view.order.staticOrderWinController', {
         buyOrSell = me.isSell ? "S" : "B";
     viewModel = me.getViewModel(),
         exs = viewModel.get('exchange'),
-        secObj =  me.lookupReference('exchange').selection && me.lookupReference('exchange').selection.data ||
+        secObj = ( me.lookupReference('exchange').selection && me.lookupReference('exchange').selection.data) ||
             me.record.security;
 
     if (secObj.exchange && me.record.security && !secObj.server){//default pair exs server
@@ -189,42 +200,57 @@ Ext.define('top.view.order.staticOrderWinController', {
     }
     me.setSending(true);
 
+    function checkVal(v) {
+      return !(isNaN(v) || v === '' || v === '0')
+    }
 
     function doSend(sec) {
-      var  dt = new Date();
+      var formData = {},
+          isPS= false,
+          dt = new Date();
 
 
       me.setTickerSendStyle('Sending');
-      me.nord = localStorage[WINDOWSMNG.wsname + 'nord'] || 0;
-      me.nord++;
-      localStorage[WINDOWSMNG.wsname + 'nord'] = me.nord;
-      me.sendedNord = me.nord + "_" + (1 + dt.getMonth()) + "_" + dt.getDate();
-      var msg = {
-        35: 'D',
-        //   21:viewModel.get('handlInst'),//21
-        55: me.record.Symbol,//55
-        11: me.sendedNord,
-        54: buyOrSell == 'B' ? 1 : 2,//54
-        59: viewModel.get('tif'),//59
-        40: viewModel.get('type'),//40
-        60: top.service.FixWSClient.getUTCTimeStamp(),
-        44: $(me.ows_price).val(),//44
-        15: sec[15],//'EUR',
-        22: sec[22],//4,
-        48: sec[48],//'NL0000238301',
-        100: sec.exchange,//exs,//'XTRA',
-        528: 'A',
-        38: $(me.ows_vol).val()//38,
+
+      if (isPS) {
+        return;
+
+      } else {
+        formData = {
+          buyOrSell: buyOrSell,
+          price: $(me.ows_price).val(),
+          volume: $(me.ows_vol).val(),
+        };
+
+        if ( !checkVal(formData.price) || ! checkVal(formData.volume)) {
+          Ext.Msg.alert('Error', 'Please type correctly order Price and Volume');
+          me.setSending(false);
+          return;
+        }
+        formData.secObj = sec;
+          formData.tif = viewModel.get('tif');//59
+          formData.type = viewModel.get('type');
+
 
       }
-      var fix = CONTROLLER.fix.getSession(secObj.server);
-      if(fix && fix.connected) {
-        fix.send(msg);
-        //    me.getView().up('window').close();
-        me.setTickerSendStyle('Sent');
-      } else {
-        CONTROLLER.showNotification('', 'FIX Server ' + fix.sessionName, 'Error in connection establishment', 5000)
-      }
+      me.orderService.send(isPS,false, formData, me.record)
+          .then(
+              function(data){
+                if (isPS) {
+                  if (Array.isArray(data)) {
+                    CONTROLLER.showNotification('', 'Trade', '<b>Order was sent successfully</b>', 3000);
+                    me.getView().up('window').close();
+                  } else {
+                    CONTROLLER.showNotification('', 'Problem', 'Order is not sended\n ' + top.tools.Util.getAttr('msg',data));
+                  }
+                } else {
+                  me.getView().up('window').close();
+                }
+              },
+              function(errAr){
+                CONTROLLER.showNotification(errAr[0], errAr[1], errAr[2], 5000);
+              })
+
     }
   },
 
@@ -285,29 +311,18 @@ Ext.define('top.view.order.staticOrderWinController', {
         viewModel = me.getViewModel();
     if (me.record && me.record.Symbol && me.record.security) {
       me.setPrice();
-      var symbolExchanges = CONTROLLER.fix.getSecurity(me.record.Symbol);
-      if (!Array.isArray(symbolExchanges)) {
-        symbolExchanges.then(function(){
-          me.setVolPrice(skipSetPrice);
-        });
-      } else {
-        if (symbolExchanges.length > 0) {
-          me.lookupReference('exchange').setStore(me.createStore(symbolExchanges));
+      CONTROLLER.fix.getSecurity(me.record.Symbol).then (function(symbolExchanges){
+        if (symbolExchanges.length <= 0){
+          symbolExchanges = [me.record.security.server]
         }
-      }
-      var exs = me.record.StockExchange;
-      if (!exs && me.record.security){
-        exs = me.record.security.exchange;
-      }
-      viewModel.set('exchange', exs+' '+ me.record.security.server);
+        me.lookupReference('exchange').setStore(me.createStore(symbolExchanges));
+      })
 
+      viewModel.set('exchange', me.record.security.server);
 
       me.getView().up('window').setTitle(me.record.Symbol);//+ " Bid: " + me.toNumber(me.record.Bid) +
       //    "  Ask: " +me.toNumber(me.record.Offer) + "  Last: " + me.toNumber(me.record.Last));
-      var exs = me.record.StockExchange;
-      if (!exs && me.record.security){
-        exs = me.record.security.exchange;
-      }
+
     } else {
       viewModel.set('exchange', '');
       $(".static-order-ticker").html = '';

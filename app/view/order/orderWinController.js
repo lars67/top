@@ -338,7 +338,6 @@ Ext.define('top.view.order.orderWinController', {
   },
 
   changeOrder: function () {
-    console.log('>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>')
     this.sendOrder();
   },
 

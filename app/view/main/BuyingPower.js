@@ -24,7 +24,7 @@ Ext.define('top.view.main.BuyingPower', {
       }
       CONTROLLER.defaultPortfolioObserver.invested_pc && setHtml(CONTROLLER.defaultPortfolioObserver.invested_pc);
       CONTROLLER.defaultPortfolioObserver.on('buyingPower', function (invested_pc, pid) {
-          if(me.pid !== pid) {
+          if(me.pid !== pid && CONTROLLER.psService.portfolios) {
             me.pid = pid;
             var portfolio = CONTROLLER.psService.portfolios.find(function(p){
               return p.portfolio_id === pid

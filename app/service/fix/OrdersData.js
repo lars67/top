@@ -121,9 +121,10 @@ constructor : function(config){
 
 requestOrder: function(par, session) { //OrderMassStatusRequest
     this.outgoingSeqNum++;
+    this.orderReqId =  'af_'+ session.fix.sessionName+ '_' + this.outgoingSeqNum;
     var msg = {
       35:  'AF',
-      584: 'af_'+ session.fix.sessionName+ '_' + this.outgoingSeqNum,
+      584: this.orderReqId,
       585: 7
     }
     Ext.apply(msg,par);
@@ -132,15 +133,17 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
   },
   requestTrade: function(par, session) { //OrderMassStatusRequest
     this.outgoingSeqNum++;
+    this.tradeReqId = 'ad_'+ session.fix.sessionName+ '_' + this.outgoingSeqNum;
     var msg = {
       35:  'AD',
-      568: 'ad_'+ session.fix.sessionName+ '_' + this.outgoingSeqNum,
+      568: this.tradeReqId,
       263: 1,//SNAPSHOT PLUS UPDATES
-      569: 1
+      569: 0,
+      //571: this.tradeReqId
     }
     Ext.apply(msg,par);
     session.fix.send(msg);
-    this.outgoingSeqNum++;
+  /*  this.outgoingSeqNum++;
     msgAsk = {
      // 30: par[100], //market
       35: 'AQ',
@@ -150,7 +153,7 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
       749: 0,
       750: 1 //Completed
     }
-
+*/
   },
 
   onMessage:function(mes, fix){
@@ -339,10 +342,12 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
   onTradeCaptureReport: function(mes, fix){
     var me = this,
         exDestination = mes[30];//LastMkt
-   // console.log("trade %j", mes);
-    me.fireEvent('trade', {msg:mes});
-    var session = me.findSession(fix);//LastMkt
-    session.markets.trades.push(mes);
+    console.log("===============me.tradeReqId", me.tradeReqId,  mes[568]);
+    if (me.tradeReqId === mes[568]) {
+      me.fireEvent('trade', {msg: mes, added: true});
+      var session = me.findSession(fix);//LastMkt
+      session.markets.trades.push(mes);
+    }
   },
 
   onReject:function(mes, fix){
