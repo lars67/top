@@ -1,6 +1,3 @@
-
-
-
 Ext.define('top.view.transactions.transactionsController', {
   extend: 'Ext.app.ViewController',
   alias: 'controller.transactions',
@@ -51,8 +48,13 @@ Ext.define('top.view.transactions.transactionsController', {
 
   fields: [
     {name: "Symbol", dataIndex: "Symbol", def: true},
-    {name: "NO", dataIndex: "NO", def:true},
-    {name: "TransactTime", dataIndex: "TransactTime", def: true},
+    {name: "NO", dataIndex: "NO", def:true, sortType: function(v){
+            if (isNaN(v)) {
+              v = v.split(':').pop();
+            }
+            return parseInt(v);
+          }},
+    {name: "TransactTime", dataIndex: "TransactTime", def: true },
     {name: "State", dataIndex: "State", def: true, lookup: true},
     {name: "Side", dataIndex: "Side", def: true, lookup: true},
     {name: "Type", dataIndex: "Type", def: true, lookup: true},
@@ -189,7 +191,6 @@ Ext.define('top.view.transactions.transactionsController', {
       //  params.till =  d;
       //}
       me.titleText = isToday ? 'Today' : 'From ' + from;//+ (till ? '  Till '+till : '');
-      console.log('getSettings', params);
       me.setTitle();
       return params;
   },
@@ -223,8 +224,12 @@ Ext.define('top.view.transactions.transactionsController', {
     var me = this,
         view = this.getView(),
         cols = top.tools.Util.prepareGridColumns(view.columns);
+    var sorters = (view.store.sorters && view.store.sorters.items) ? {
+      direction: view.store.sorters.items[0].getDirection(),
+      property:   view.store.sorters.items[0].getProperty()} : {}
     return this.view.getSnapshot(
         {
+         sorters : sorters,
          columns:cols,
          isDynamic: me.view.isDynamic
         });
@@ -234,6 +239,12 @@ Ext.define('top.view.transactions.transactionsController', {
     var me = this, view = me.view;
     function fillEntites(tag){
       return _.find(fix.fields.field, function(f){ return f._number == tag})
+    }
+    function getintValue(v) {
+      if (isNaN(v)) {
+        v = parseInt( v.split(':').pop());
+      }
+      return v;
     }
     var fix = CONTROLLER.serverFiles.fix,
         values = {
@@ -249,14 +260,13 @@ Ext.define('top.view.transactions.transactionsController', {
     var defColumns = [];
     for (var j = 0; j < me.fields.length; j++) {
 
-      var t = me.fields.type || "string",
+      var t = me.fields[j].type || "string",
           col = {
             text: me.fields[j].name,
             dataIndex: me.fields[j].dataIndex,
             hidden: !me.fields[j].def,
             type: t
           };
-
       if (t == 'float' || t == 'int')
         col.align = 'right';
       if (t == 'float') {
@@ -290,6 +300,7 @@ Ext.define('top.view.transactions.transactionsController', {
             return Ext.String.format('{0}-{1}-{2} {3}', y, m, d, time);
           }
         }
+
       } else if (me.fields[j].dataIndex == 'Filled'){
         col.width = 110;
         col.minWidth = 110;
@@ -302,6 +313,7 @@ Ext.define('top.view.transactions.transactionsController', {
             return '';
           }
         };
+
       }
       defColumns.push(col);
     }
@@ -310,14 +322,14 @@ Ext.define('top.view.transactions.transactionsController', {
     Ext.define(modelName, {
       extend: 'Ext.data.Model', fields: getFields(me.fields)
     });
-
+    var sorters= (view.config && view.config.sorters) ||{
+      property:'TransactTime',
+      direction:'DESC'
+    }
     view.store = {
       model: modelName,
       data: [],
-      sorters: [{
-        property:'TransactTime',
-        direction:'DESC'
-      }]
+      sorters: [sorters]
 
     };
 
@@ -326,6 +338,9 @@ Ext.define('top.view.transactions.transactionsController', {
       var fields = [];
       for (var j = 0; j < flds.length; j++) {
         var f = {name: flds[j].name, type: flds[j].type || 'string'};
+        if (flds[j].sortType) {
+          f.sortType = flds[j].sortType;
+        }
         fields.push(f);
       }
       return fields;
@@ -392,7 +407,7 @@ Ext.define('top.view.transactions.transactionsController', {
     } else {
       if (me.canUse(data.msg)) {
         if(data.added) {
-          me.view.store.add(me.mapFields(data.msg));
+          me.addSorted(me.mapFields(data.msg));
         } else {
           var stag = data.tag || 11;
           rec = me.view.store.findRecord (stag, data.msg[stag]);
@@ -401,14 +416,17 @@ Ext.define('top.view.transactions.transactionsController', {
             rec.commit();
             me.view.getView().refreshNode(rec);
           } else {
-            me.view.store.add(me.mapFields(data.msg));
+            me.addSorted(me.mapFields(data.msg));
           }
         }
       }
     }
   },
-
-  onPSTrades : function(data){
+  addSorted: function(rec){
+    var me = this;
+    me.view.store.add(rec);
+  },
+   onPSTrades : function(data){
     var me = this;
     if(me.isOrdersTab) {
       me.view.setLoading(false);
@@ -441,7 +459,7 @@ Ext.define('top.view.transactions.transactionsController', {
         trg.commit();
         me.view.getView().refreshNode(trg);
       } else {
-        me.view.store.add(rec);
+        me.addSorted(rec);
       }
     })
   },
@@ -457,8 +475,7 @@ Ext.define('top.view.transactions.transactionsController', {
   fillTab:function() {
     var me = this;
     me.setTitle();
-    console.log(me.view.store.sorters);
-   // me.view.store.sorters.add(new Ext.util.Sorter({property:'TransactTime', direction:'DESC'}))
+    // me.view.store.sorters.add(new Ext.util.Sorter({property:'TransactTime', direction:'DESC'}))
     me.view.store.loadData([]);
 
     me.ordersData.getOrderTrades(me.isOrdersTab, !me.isOrdersTab).then (
