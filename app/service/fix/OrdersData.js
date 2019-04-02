@@ -343,10 +343,20 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
     var me = this,
         exDestination = mes[30];//LastMkt
     console.log("===============me.tradeReqId", me.tradeReqId,  mes[568]);
-    if (me.tradeReqId === mes[568]) {
-      me.fireEvent('trade', {msg: mes, added: true});
-      var session = me.findSession(fix);//LastMkt
-      session.markets.trades.push(mes);
+    var session = me.findSession(fix);//LastMkt
+    if (session && me.tradeReqId === mes[568]) {
+      //check that xist fill order
+      var filled = session.markets.data.filter(function(order){return ['1','2'].includes(order[39])})
+      var filled11 = filled.map(function(order){return order[11]})
+      var isOwn = mes[552].some( function(side) {
+        return side[11] && filled11.includes(side[11])
+      })
+      if (isOwn) {
+        me.fireEvent('trade', {msg: mes, added: true});
+
+        session.markets.trades.push(mes);
+      }
+
     }
   },
 
