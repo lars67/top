@@ -103,7 +103,7 @@ Ext.define('top.view.order.staticOrderWinController', {
     if (isCurrent) {
       //  me.setTickerSendStyle('Sent. Status: ' + status);
       if (isTrade) { //isTrade
-        var tradeText = (data.Side == "1" ? "Bought " : "Sold ") +data.msg[32] + " " + this.getCountryImage() + data.msg[55] + " at a price " + data.msg[31] + " " + me.filledOrder;
+        var tradeText = (data.Side == "1" ? "Sold " : "Bought ") +data.msg[32] + " " + this.getCountryImage() + data.msg[55] + " at a price " + data.msg[31] + " " + me.filledOrder;
         this.startMarquee(tradeText, true);
       } else {//order
         if ( data.msg[37] &&  data.msg[37] != 0) {
