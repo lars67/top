@@ -23,6 +23,9 @@ Ext.define('top.view.order.staticOrderWinController', {
     $(ows_price).focus(function () {
       me.stopPriceSet(true);
     });
+    $(ows_vol).focus(function () {
+      me.stopPriceSet(true);
+    });
     $(ows_vol).keyup(function () {
       me.changeVolPrice();
     });
@@ -361,13 +364,14 @@ Ext.define('top.view.order.staticOrderWinController', {
     this.stopPrice = stop;
     this.filledOrder = "";
     this.filledVolume = 0;
-    $(me.ows_price).removeClass('buyBtn').removeClass('sellBtn');
+    $(this.ows_price).removeClass('buyBtn').removeClass('sellBtn');
     if(!stop) {
-      $(me.ows_price).addClass(this.isSell ? 'sellBtn' : 'buyBtn');
+      $(this.ows_price).addClass(this.isSell ? 'sellBtn' : 'buyBtn');
     }
     if (this.sent) {
       this.sent = false;
-      me.oldPrice = -1;
+      this.oldPrice = -1;
+      this.setPrice();
     }
   },
 
@@ -404,7 +408,7 @@ Ext.define('top.view.order.staticOrderWinController', {
   changeVolPrice : function (){
     if (this.sent) {
       this.sent = false;
-      me.oldPrice = -1;
+      this.oldPrice = -1;
     }
     this.setPrice();
   },
