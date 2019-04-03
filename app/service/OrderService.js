@@ -43,7 +43,8 @@ Ext.define('top.service.OrderService', {
             reject(['', 'PS Server ', 'Trade is not sent.']);
 
           }
-      } else {
+      }
+      else {
         var nord = localStorage[WINDOWSMNG.wsname + 'nord'] || 0;
         nord++;
         localStorage[WINDOWSMNG.wsname + 'nord'] = nord;
@@ -62,11 +63,12 @@ Ext.define('top.service.OrderService', {
       }
 
       function doSend(sec, nord) {
+        var nordId = nord + "_" + (1 + dt.getMonth()) + "_" + dt.getDate();
         var msg = {
           35: 'D',
           //   21:viewModel.get('handlInst'),//21
           55: record.Symbol,//55
-          11: nord + "_" + (1 + dt.getMonth()) + "_" + dt.getDate(),
+          11: nordId,
           54: formData.buyOrSell == 'B' ? 1 : 2,//54
           59: formData.tif,//59
           40: formData.type,//40
@@ -90,9 +92,9 @@ Ext.define('top.service.OrderService', {
         var fix = CONTROLLER.fix.getSession(secObj.server);
         if (fix && fix.connected) {
           fix.send(msg);
-          resolve();
+          resolve({11:nordId});
         } else {
-          reject('', 'FIX Server ' + fix.sessionName, 'Error in connection establishment')
+          reject(['', 'FIX Server ' + fix.sessionName, 'Error in connection establishment'])
         }
 
 //8=FIX.4.49=13135=D34=2949=QFIX52=20190325-09:31:35.11456=IEXSIM11=30022=838=100040=244=5048=SOFT54=155=SOFT60=20190325-10:27:13.23110=028'
@@ -100,10 +102,11 @@ Ext.define('top.service.OrderService', {
       }
 
       function doUpdate(order, nord) {
+        var nordId =  nord + "_" + (1 + dt.getMonth()) + "_" + dt.getDate();
         var msg = {
           35: 'G',
 
-          11: nord + "_" + (1 + dt.getMonth()) + "_" + dt.getDate(),
+          11: nordId,
           22: order[22],
           38: formData.volume,//$("#ow_vol-inputEl").val()//38,
           40: order[40],

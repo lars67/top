@@ -74,21 +74,16 @@ Ext.define('top.view.order.staticOrderWinController', {
     function fillForm() {
       var tifs = me.lookupReference('tifs_combo');
       me.lookupReference('orderType').setStore(me.createStore(viewModel.data.orderTypes));
+      me.lookupReference('orderType').setValue(viewModel.data.type);
       tifs.setStore(me.createStore(viewModel.data.tifsShort));
       me.setTickerStyle();
       me.stopPriceSet(me.stopPrice);
     }
   },
 
-  canUse : function(msg){
-    var isTrade = msg.hasOwnProperty(828),
-        isNowTrade = this.currentBtnTab && this.currentBtnTab.getText() == 'Trades',
-        isAll = this.currentBtnTab && this.currentBtnTab.getText() == 'All';
-    return  isAll || (isTrade && isNowTrade) || (!isTrade && !isNowTrade);
 
-  },
   onOrderTradeData : function(data) {
-    if (data.clear || !this.canUse(data.msg)){
+    if (data.clear || !this.sendedNord ){
       return;
     }
     var me = this, isCurrent = false,
@@ -238,14 +233,16 @@ Ext.define('top.view.order.staticOrderWinController', {
               function(data){
                 if (isPS) {
                   if (Array.isArray(data)) {
+                    //TO DO get Norder
                     CONTROLLER.showNotification('', 'Trade', '<b>Order was sent successfully</b>', 3000);
-                    me.getView().up('window').close();
+                   // me.getView().up('window').close();
                   } else {
                     CONTROLLER.showNotification('', 'Problem', 'Order is not sended\n ' + top.tools.Util.getAttr('msg',data));
                   }
                 } else {
-                  me.getView().up('window').close();
-                }
+                 // me.getView().up('window').close();
+                  me.sendedNord = data['11']
+                 }
               },
               function(errAr){
                 CONTROLLER.showNotification(errAr[0], errAr[1], errAr[2], 5000);

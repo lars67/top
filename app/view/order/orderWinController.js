@@ -74,7 +74,7 @@ Ext.define('top.view.order.orderWinController', {
       } else {
         me.lookupReference('changeBtn').hide();
         viewModel.set('exchange',  me.record.security.server);
-        viewModel.set('type', '1');//set default market
+        viewModel.set('type', '2');//set default market
       }
       viewModel.set('labelOrderType', STRINGS.get("orderType"));
 

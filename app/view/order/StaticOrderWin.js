@@ -71,7 +71,7 @@ Ext.define("top.view.order.staticOrderWin", {
           value : '{type}'
         },
         labelWidth: 0,
-        width: 70,
+        width: 75,
         queryMode: 'local',
         editable: false
       },
