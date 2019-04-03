@@ -22,13 +22,6 @@ Ext.define('top.tools.DataSource', {
     fixSymbols: []
   },
 
-  stopped: false,
-  data: [],
-  keyMap: {},
-  keyMapFix: {},
-  onWSubscribers: [], //array of fix session on which subscribed
-  outgoingSeqNum: 0,
-  fixKeysActive: {},
   mapFIXSecurity: {
     15: 'Currency',
     22: 'SecurityIdSource',
@@ -37,7 +30,6 @@ Ext.define('top.tools.DataSource', {
     106: 'Issuer',
     107: 'Name'
   },
-  MDReqID: {},
   mapIEX: {//GET
     "symbol": "Symbol",
     "companyName": "Name",
@@ -84,7 +76,7 @@ Ext.define('top.tools.DataSource', {
     "lastSalePrice": "LastTradePrice",
     "lastSaleSize": "LastTradeVolume",
 
-    "lastSaleTime":"LastTradeTime",
+    "lastSaleTime":"LastTradeTime"
     //"lastUpdated":1520530831223,
     //"sector":"healthcareequipmentservic",
     //"securityType":"commonstock"}]
@@ -94,12 +86,19 @@ Ext.define('top.tools.DataSource', {
     this.initConfig(config);
     this.IEXSE = Ext.create('top.tools.IEXServerEvents', {callback: this.updateFromServerEvents.bind(this)} );
     this.symbolsCommon = {};
+    this.stopped= false,
+    this.data= [];
+    this.keyMap= {};
+    this.keyMapFix= {},
+    this.onWSubscribers= []; //array of fix session on which subscribed
+    this.outgoingSeqNum= 0;
+    this.fixKeysActive= {};
+    this.MDReqID= {}
+    this.lastSymbols= '';
+    this.lastFixSymbolsLength= 0;
   },
 
-  lastSymbols: '',
-  lastFixSymbolsLength: 0,
-  keyMap : {},
-  data : {},
+
 
 resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     var me = this;
