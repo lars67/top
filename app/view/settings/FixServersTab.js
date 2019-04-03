@@ -184,7 +184,7 @@ Ext.define('top.view.settings.FixServersTab', {
                         text:'Save',
                         handler: function(){
                             var f = this.up('form'),
-                                newServer = false,
+                               newServer = false,
                                 rec = f.viewModel.get('rec');
                             if (!rec) {
                                 rec = {name: f.viewModel.get('name'),
@@ -193,20 +193,27 @@ Ext.define('top.view.settings.FixServersTab', {
                                     senderCompID: f.viewModel.get('senderCompID'),
                                     targetCompID: f.viewModel.get('targetCompID'),
                                     updating: false}
-                                SETTINGS.fix.servers.push(rec);
-                                me.store.loadData(SETTINGS.fix.servers);
-                                if (rec.active) {
-                                    CONTROLLER.fix.addSession(rec).then(function (fix) {
+                                SETTINGS.fix.servers = SETTINGS.fix.servers.concat(rec);
+                                  f.up('container').getLayout().setActiveItem(0);
+                                  CONTROLLER.fix.addSession(rec).then(function (fix) {        me.saveSettingActive(fix.sessionName, fix.fixServer.active);
+
                                         me.bindServerStatus(rec);
-                                        showToast('', 'Session ' + rec.name + ' created');
-                                        me.saveSettingActive(rec.name, rec.active);
-                                        me.refreshGrid();
-                                    }, function () {
+                                        showToast('', 'Session ' + rec.name + ' added');
+                                        me.saveSettingActive(fix.sessionName, fix.fixServer.active);
+
+                                  }, function () {
                                         showToast('Error', 'Session ' + rec.name + ' is\'t created');
-                                        me.refreshGrid();
+                                        //me.refreshGrid();
+                                    }).always(function(){
+
+                                            me.refreshGrid();
+
                                     });
-                                }
-                                } else {
+
+
+
+                                top.service.Settings.changed = true;
+                             } else {
                                 rec.set('name',f.viewModel.get('name')),
                                     rec.set('url', f.viewModel.get('url')),
                                     rec.set('fixVersion',f.viewModel.get('fixVersion')),
@@ -232,8 +239,9 @@ Ext.define('top.view.settings.FixServersTab', {
                                         }
                                     }
                                 });
+                                var pnl = this.up('form').up('container').getLayout().setActiveItem(0);
                             }
-                            var pnl = this.up('form').up('container').getLayout().setActiveItem(0);
+
                         }
 
                     }

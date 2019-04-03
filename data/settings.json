@@ -2,11 +2,11 @@
     "serverUrl" :  "ws:144.76.109.66:2101",//"ws://stream.camerontec.com:20004/",
     "loginUrl" : "http://127.0.0.1:5033",// "http://top:5033",//http://5.9.55.75:5033"
     "loginMethod" : "POST",
-    "newsUrl" : "http://localhost:5055/feed",
+    "newsUrl" : "https://top.softcapital.com:5055/feed",
     "clearDB": true,
     "build" : 46,
     "portfolioServer" : {
-    "wsUri" : "wss://top.softcapital.com:2101/", 
+    "wsUri" : "wss://top.softcapital.com:2101/",
     "wsUriLogin" : "wss://top.softcapital.com:2102/"
     },
     "apiKeyAlphavantage" : "1XYW"
