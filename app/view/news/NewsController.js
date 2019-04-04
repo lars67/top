@@ -84,7 +84,6 @@ Ext.define('top.view.news.NewsController', {
         if (onlyTicker && me.view.showTicker){
             me.addTickerNews(data);
         } else {
-            console.log("addProviderNews %s: %j", provider, data)
             if (data.length > 0) {
                 if (me.view.gridNews) {
                     if (me.delayedNews && me.delayedNews.length > 0) {

@@ -5,19 +5,20 @@ Ext.define('top.service.News', {
     statics:{
         providerFields: ['Active', 'Symbol', 'FullName', 'CountryName', 'NewsSource']
     },
-    firstReading:true,
-    providers : [],
-    providersInited : false,
-    isStopped : false,
-    afterProvidersInitedFunctions: [],
-    //symbolNews:[],
-    symbolLoaders: [],
-    history: [],
-    paused: false,
+
     constructor:function (config) {
         var me = this;
+        me.firstReading = true;
+        me.providers = [];
+        me.providersInited = false;
+        me.isStopped = false;
+        me.afterProvidersInitedFunctions = [];
+          //symbolNews:[],
+        me.symbolLoaders = [];
+        me.history = [];
+        me.paused = false;
         Ext.apply(this, config || {});
-
+        me.loadedFromDB = {};
         DB.getParam('newsProviders').then(function(p){
             me.providers = p.value;
             if(me.actualProviders && me.actualProviders.length > 0){
@@ -29,6 +30,7 @@ Ext.define('top.service.News', {
                     me.providers = me.actualProviders;
                     Ext.each(me.providers, function (p) {
                         p.Active = true;
+                        me.loadedFromDB[p.Symbol] = 1;
                     });
                 }
 
@@ -46,22 +48,19 @@ Ext.define('top.service.News', {
         var me = this;
 
         function _afterProvidersInited(){
-            console.log('set me.providersInited = true');
-            me.providersInited = true;
-            me.afterProvidersInitedFunctions.forEach(function (f) {
-                f.call(me);
-            })
+          me.providersInited = true;
+          me.afterProvidersInitedFunctions[0].call(me);
         }
 
         var activeProviders = _.filter(me.providers, function(p){
            return p.Active;
         });
-        console.log('$$$$$window.user_country='+window.user_country+' activeProviders.length='+activeProviders.length);
         if (activeProviders.length <=0 && window.user_country) {
             activeProviders = _.filter(me.providers, function(p){
                 var rez = p.CountryName ===  window.user_country;
                 if (rez) {
                     p.Active = true;
+
                 }
                 return rez;
             });
@@ -69,6 +68,7 @@ Ext.define('top.service.News', {
         activeProviders = _.map(activeProviders, function(p){
            return p.Symbol;
         });
+
         console.log('$$$$$activeProviders='+activeProviders.join());
         if (activeProviders.length > 0) {
             DB.db.news
@@ -79,8 +79,8 @@ Ext.define('top.service.News', {
                 })
                 .reverse()
                 .sortBy("date", function (ar) {
-                    console.log("ar=%j", ar);
                     me.lastNews = [];
+                     me.guids =[];
                     //delete oldest news
                     var today = new Date(),
                         d = today.getDate();
@@ -88,11 +88,13 @@ Ext.define('top.service.News', {
                         var datej = new Date(ar[j].pubDate);
                         if (datej && (today.getTime() - datej.getTime()) < 900000) {
                             me.lastNews.push(ar[j]);
+                            me.guids.push(ar[j].link)
                         }
                         if (!datej || datej.getDate() != d) {
                             DB.deleteData('news', ar[j].link);
                         }
                     }
+
                     _afterProvidersInited();
                 })
         } else {
@@ -100,22 +102,6 @@ Ext.define('top.service.News', {
         }
 
 
-    },
-
-
-    loadYQLNews:function(url, callback){
-        var r = Ext.create('top.tools.YQLRequest');
-        r.get("select title, link,description, pubDate from rss where url='"+encodeURI(url)+"' limit 10",
-            function (result) {
-                var news =[];
-                if (result && !result.error && result.query.results) {
-                    news = result.query.results.item;
-                    if (news.description && news.description.indexOf('RSS feed not found'>=0)){
-                        news=[];
-                    }
-                }
-                callback(news, url);
-        }, '?format=json', 10000);
     },
 
 
@@ -186,7 +172,7 @@ Ext.define('top.service.News', {
     guids:[],
 
     loadProviderNews : function(p, callback) {
-    var me = this, added = false;
+       var me = this, added = false;
 
         function newsLoader(url, callback) {
 
@@ -242,19 +228,17 @@ Ext.define('top.service.News', {
         }
 
 
-        console.log('$$$load '+ p.Symbol+' '+p.NewsSource);
         newsLoader(p.NewsSource, function(data) {
-            var appendNews = [];
-            _.each(data, function(n){
+            if (!me.isStopped) {
+              var appendNews = [];
+              _.each(data, function (n) {
                 if (me.guids.indexOf(n.link) < 0) {
-                    appendNews.push(n);
+                  appendNews.push(n);
                 }
-            });
-            data = appendNews;
-
-
-            addToGridNews(data);
-
+              });
+              data = appendNews;
+              addToGridNews(data);
+            }
         });
 
 
@@ -265,15 +249,23 @@ Ext.define('top.service.News', {
       var me = this, ind = -1, firstReadingChanged = false;
 
       function getNextProvider(callbackProvider) {
+          if (me.processTimerId) {
+            return;
+          }
           var isEmpty = false, indBefore = ind;
           do {
               ind++;
               if (ind >= me.providers.length) {
+                me.processTimerId = Ext.defer(function () {
+                  me.processTimerId = 0;
                   ind = 0;
                   if (me.firstReading){
                       me.firstReading = false;
                       firstReadingChanged = true;
                   }
+                  getNextProvider(callbackProvider);
+                }, 30000)
+                return;
               }
               if (ind == indBefore) {
                   isEmpty = true;
@@ -282,7 +274,8 @@ Ext.define('top.service.News', {
               if (indBefore < 0){
                   indBefore = 0;
               }
-          } while (!me.providers[ind].Active)
+
+            } while (!me.providers[ind].Active )
           if (isEmpty) {
               if (firstReadingChanged){
                   firstReadingChanged = false;
@@ -309,24 +302,26 @@ Ext.define('top.service.News', {
           console.log(' processProvider ' + p.Symbol + ' ' + me.firstReading);
 
           function next(){
-               getNextProvider(function(p){
+                 getNextProvider(function (p) {
                   processProvider(p);
-               })
+                })
           }
 
-          if (me.firstReading) {
-                  if (me.lastNews && me.lastNews.length > 0) {
-                      callback(me.lastNews, p.Symbol, true, true);
-                      me.lastNews = [];
-                  }
+          if (me.lastNews && me.lastNews.length > 0) {
+            callback(me.lastNews, p.Symbol, true, true);
+            me.lastNews = [];
+          }
+          if (!me.loadedFromDB[p.Symbol]) {
+
                   var news = [], allNews = [], todayDate = (new Date()).getDate();
+                  me.loadedFromDB[p.Symbol] = 1;
                   DB.db.news.where("provider").equalsIgnoreCase(p.Symbol).each(
                       function (rec) {
                           console.log("%j", rec);
-                          var dnews = new Date(rec.pubDate)
+                          var dnews = new Date(rec.pubDate || rec.date)
                           if (dnews && dnews.getDate() === todayDate) {
-                              me.guids.push(rec.link);
-                              news.push(rec);
+                            me.guids.push(rec.link);
+                            news.push(rec);
                           }
                           allNews.push(rec);
 
@@ -335,7 +330,6 @@ Ext.define('top.service.News', {
                           if (!me.isStopped) {
                               if (allNews.length === 0) {
                                   me.loadProviderNews(p, function (data) {
-                                      me.processTimerId = 0;
                                       if (!me.isStopped) {
                                           callback(data, p.Symbol, true);
                                       }
@@ -352,12 +346,9 @@ Ext.define('top.service.News', {
                           }
                       })
               } else {
-                  me.processTimerId = Ext.defer(function () {
-                      me.processTimerId = 0;
-                      if (p.Active) {
+                      if (p.Active ) {
                           me.loadProviderNews(p, function (data) {
-                              me.processTimerId = 0;
-                              if (!me.isStopped) {
+                               if (!me.isStopped) {
                                   callback(data, p.Symbol);
                               }
                               next();
@@ -365,7 +356,7 @@ Ext.define('top.service.News', {
                       } else {
                           next();
                       }
-                  }, 30000);
+
               }
           }
 
@@ -388,11 +379,16 @@ Ext.define('top.service.News', {
   },
 
     getProviderNewsFromDB : function (p, callback){
-        var news = [], me = this;
+        var news = [], me = this, todayDate = (new Date()).getDate();
+        me.loadedFromDB[p.Symbol] = 1;
         DB.db.news.where("provider").equalsIgnoreCase(p.Symbol).each(
             function (rec) {
                 console.log("getProviderNews %j", rec);
-                news.push(rec);
+                var dnews = new Date(rec.pubDate || rec.date)
+                if (dnews && dnews.getDate() === todayDate) {
+                  me.guids.push(rec.link);
+                  news.push(rec);
+                }
             }).then(function(){
                 callback(news, p.Symbol);
                 me.loadProviderNews(p, function (data) {
@@ -422,6 +418,8 @@ Ext.define('top.service.News', {
             });
             if(trg) {
                 trg.Active = false;
+                delete me.loadedFromDB[trg.Symbol]
+
             }
             Ext.each(removeLinks, function(l, i){
                 var lind = me.guids.indexOf(l);
