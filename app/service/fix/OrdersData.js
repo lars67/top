@@ -94,6 +94,7 @@ constructor : function(config){
     var me= this;
     me.addOrders = addOrders;
     me.addTrades = addTrades;
+    me.isAll = me.addOrders && me.addTrades;
     me.getOrdersDeferer = new  Ext.Deferred();
     me.checkAllMarketsLoaded()
     return me.getOrdersDeferer.promise;
@@ -104,15 +105,10 @@ constructor : function(config){
           orders = [];
       me.sessions.forEach(function(session){
         if (me.addOrders) {
-        //  Object.keys(session.markets).forEach(function (m) {
             orders.push.apply(orders, session.markets.data);
-            console.log('put order len= %d added =%d', orders.length, session.markets.data.length);
-          //})
         }
         if (me.addTrades) {
-          //Object.keys(session.markets).forEach(function (m) {
             orders.push.apply(orders, session.markets.trades);
-         // })
         }
       });
       me.getOrdersDeferer.resolve(orders);
@@ -140,6 +136,8 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
       263: 1,//SNAPSHOT PLUS UPDATES
       569: 0,
       //571: this.tradeReqId
+      //580: 2,
+    //  dates: [{75: '20190403'}, {75: '20190404'}]
     }
     Ext.apply(msg,par);
     session.fix.send(msg);
@@ -261,7 +259,6 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
     var updated = false;
     var deleted = false;
     var session = me.findSession(fix);//LastMkt
-    me.toLog('onExecutionReport');
     var execType = 0;
     if (msg[150]) {//ExecType
       execType = msg[150];

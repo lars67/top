@@ -360,7 +360,7 @@ Ext.define('top.view.transactions.transactionsController', {
 
   prepareTabs: function(){
     var me = this, rtabs = [],
-        tabs = ['Orders', 'Trades'];
+        tabs = ['Orders', 'Trades', 'All'];
     Ext.each(tabs, function(t, i){
       var o = me.getTabItemObject({text: t});
       if(i==0) {
@@ -392,9 +392,12 @@ Ext.define('top.view.transactions.transactionsController', {
 
   canUse : function(msg){
     var isTrade = msg.hasOwnProperty(828),
-        isNowTrade = this.currentBtnTab && this.currentBtnTab.getText() == 'Trades',
-        isAll = this.currentBtnTab && this.currentBtnTab.getText() == 'All';
-    return  isAll || (isTrade && isNowTrade) || (!isTrade && !isNowTrade);
+        isNowTrade = this.currentBtnTab && this.currentBtnTab.getText() == 'Trades';
+        if (this.isAll) {
+          return isTrade || (!isTrade && msg[39] !== '2')
+        } else {
+          return  (isTrade && isNowTrade) || (!isTrade && !isNowTrade);
+        }
 
   },
 
@@ -465,20 +468,17 @@ Ext.define('top.view.transactions.transactionsController', {
   },
   setTab:function(tab) {
     var me = this;
-    if(tab === '?') {
-    } else {
-      me.isOrdersTab = tab == 0 || tab == 'Orders';
-      me.fillTab();
-    }
+    me.isOrdersTab = tab == 0 || tab == 'Orders';
+    me.isAll = tab == 2 || tab == 'All';
+    me.fillTab();
   },
 
   fillTab:function() {
     var me = this;
     me.setTitle();
-    // me.view.store.sorters.add(new Ext.util.Sorter({property:'TransactTime', direction:'DESC'}))
     me.view.store.loadData([]);
 
-    me.ordersData.getOrderTrades(me.isOrdersTab, !me.isOrdersTab).then (
+    me.ordersData.getOrderTrades(me.isOrdersTab || me.isAll, !me.isOrdersTab || me.isAll).then (
        function(orders){
          orders.map(function(o){
            me.mapFields(o);
@@ -491,7 +491,7 @@ Ext.define('top.view.transactions.transactionsController', {
       me.subscribedOnOrderData = true;
     }
 
-    if (me.isOrdersTab) {
+    if (me.isOrdersTab && !me.isAll) {
       me.psTrades.pause(me.TRADES);
     } else {
       var params = {};
@@ -545,6 +545,7 @@ Ext.define('top.view.transactions.transactionsController', {
 
     if (me.subscribedOnOrderData){
       me.ordersData.un('order',  me.onFixOrderTradeData, me);
+      me.ordersData.un('trade',  me.onFixOrderTradeData, me);
     }
   },
 
