@@ -285,6 +285,7 @@ Ext.define("top.view.news.NewsProviders", {
                 text:STRINGS.get('newProvider'),
                 handler:function () {
                     WINDOWSMNG.recreateOneWindow('top.view.news.editNewsProvider', {newsprovider:me})
+                    me.applyBtn.setDisabled(false);
                 }
             },
             { xtype:'button',
