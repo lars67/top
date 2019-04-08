@@ -47,6 +47,8 @@ Ext.define('top.view.order.orderWinController', {
       viewModel.set('labelOrderType', STRINGS.get("tradeType"));
       viewModel.set('type', '1');//set trade REGULAR
       me.lookupReference('exchange').hide();
+      me.lookupReference('tifs_combo').hide();
+      me.lookupReference('changeBtn').hide();
     } else {
       if (me.isChange) {
         me.record = {
@@ -54,12 +56,14 @@ Ext.define('top.view.order.orderWinController', {
           Symbol: view.order[55],
           TradeSide: view.order[54] == 1 ? 'B' : 'S',
           Volume: view.order[38],
-          Price: view.order[44]
+          Price: view.order[44],
+          portfolio: view.order[583]
         }
         me.lookupReference('orderState').setDisabled(true);
         me.lookupReference('orderType').setDisabled(true);
         me.lookupReference('tifs_combo').setDisabled(true);
         me.lookupReference('exchange').setDisabled(true);
+        me.lookupReference('portfolios_combo').setDisabled(true);
 
         me.lookupReference('changeBtn').show();
         me.lookupReference('buyBtn').hide();
@@ -84,6 +88,7 @@ Ext.define('top.view.order.orderWinController', {
     viewModel.set('labelVolPrice', STRINGS.get("volPrice"));
     viewModel.set('labelOrderState', STRINGS.get("orderState"));
     viewModel.set('labelTIF', STRINGS.get("tif"));
+    viewModel.set('labelPortfolio', STRINGS.get("portfolio"));
     viewModel.set('labelValidTill', STRINGS.get("validTill"));
     viewModel.set('labelNote', STRINGS.get("note"));
     viewModel.set('labelBuy', STRINGS.get("buy"));
@@ -158,16 +163,7 @@ Ext.define('top.view.order.orderWinController', {
             return {label: tt.name, value: tt.id}
           });
           fillFormTitle(sl, true, tradeTypes);
-          var portfolios = CONTROLLER.getPSService().portfolios
-             .filter(function (p) {
-               return p.type == 1
-             })
-             .map(function (tt) {
-               return {label: tt.name, value: tt.portfolio_id, currency: tt.currency}
-             });
-          me.lookupReference('tifs_combo').setStore(me.createStore(portfolios));
-          viewModel.set('tif', SETTINGS.portfolio.defaultPortfolio || portfolios[0].value);
-          viewModel.set('labelTIF', 'Portfolio');
+
           $("#fee").val(2);
         } else {
           if (!me.isChange) {
@@ -182,6 +178,15 @@ Ext.define('top.view.order.orderWinController', {
 
 
         }
+        var portfolios = CONTROLLER.getPSService().portfolios
+            .filter(function (p) {
+              return p.type == 1
+            })
+            .map(function (tt) {
+              return {label: tt.name, value: tt.portfolio_id, currency: tt.currency}
+            });
+        me.lookupReference('portfolios_combo').setStore(me.createStore(portfolios));
+        viewModel.set('portfolio', me.isChange ? me.record.portfolio :  SETTINGS.portfolio.defaultPortfolio || portfolios[0].value);
 
         me.setVolPrice();
 
@@ -216,10 +221,14 @@ Ext.define('top.view.order.orderWinController', {
         formData = {},
        dt = new Date();
 
-    if (me.isPS) {
-      var portfolio = me.lookupReference('tifs_combo').selection.data;
-      if (portfolio) {
-        formData = {
+    var portfolio = me.lookupReference('portfolios_combo').selection.data;
+    if (!portfolio) {
+      Ext.Msg.alert('Problem', 'Portfolio info unknown');
+    }
+
+      if (me.isPS) {
+      var portfolio = me.lookupReference('portfolios_combo').selection.data;
+      formData = {
           buyOrSell: buyOrSell,
           portfolioId:portfolio.value,
           type: me.lookupReference('orderType').getValue(),
@@ -229,18 +238,13 @@ Ext.define('top.view.order.orderWinController', {
           fee: $("#fee").val()
         };
 
-      } else {
-        Ext.Msg.alert('Problem', 'Portfolio info unknown');
-      }
     } else {
-        formData = {
-         // portfolioId:portfolio.value,
-        //  type: me.lookupReference('orderType').getValue(),
 
-        //  side: buyOrSell,
+        formData = {
           price: $("#ow_price-inputEl").val(),
           volume: $("#ow_vol-inputEl").val(),
-          note: me.lookupReference('note').getValue()
+          note: me.lookupReference('note').getValue(),
+          portfolioId:portfolio.value,
         };
       if (!me.isChange) {
         var exs = viewModel.get('exchange'),

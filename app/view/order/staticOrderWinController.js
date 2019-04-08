@@ -225,10 +225,12 @@ Ext.define('top.view.order.staticOrderWinController', {
           me.setSending(false);
           return;
         }
+        var portfolio = me.lookupReference('portfolios').selection.data;
+
         formData.secObj = sec;
           formData.tif = viewModel.get('tif');//59
           formData.type = viewModel.get('type');
-
+          formData.portfolioId = portfolio.value;
 
       }
       me.orderService.send(isPS,false, formData, me.record)
@@ -305,7 +307,19 @@ Ext.define('top.view.order.staticOrderWinController', {
     ".png'  onError='this.style.display = \"none\";' style='width: 20px; height: 20px; vertical-align: middle;'/> " : " ";
   },
 
+  fillPortfolios: function(portfolios) {
+    var me =   this;
+    me.lookupReference('portfolios').setStore(me.createStore(portfolios
+          .filter(function (p) {
+            return p.type == 1
+          })
+          .map(function (tt) {
+            return {portfolio: tt.name, value: tt.portfolio_id}
+          })))
 
+
+
+  },
   setVolPrice: function(skipSetPrice) {
     var me = this,
         viewModel = me.getViewModel();
@@ -319,6 +333,20 @@ Ext.define('top.view.order.staticOrderWinController', {
       })
 
       viewModel.set('exchange', me.record.security.server);
+
+     var service = CONTROLLER.getPSService();
+     if (!service.portfolios) {
+       Ext.defer(function(){
+         me.fillPortfolios.call(me, service.portfolios);
+         viewModel.set('portfolio', SETTINGS.portfolio.defaultPortfolio || service.portfolios[0].portfolio_id);
+
+       },2500)
+     } else {
+       me.fillPortfolios(service.portfolios);
+       viewModel.set('portfolio', SETTINGS.portfolio.defaultPortfolio || service.portfolios[0].portfolio_id);
+
+     }
+
 
       me.getView().up('window').setTitle(me.record.Symbol);//+ " Bid: " + me.toNumber(me.record.Bid) +
       //    "  Ask: " +me.toNumber(me.record.Offer) + "  Last: " + me.toNumber(me.record.Last));

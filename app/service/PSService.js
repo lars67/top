@@ -112,7 +112,7 @@ Ext.define('top.service.PSService', {
           me.communicator.checkPortfolioChanges = function () {
             me.requestData("portfolios");
           }
-        }, 2000);
+        }, 1000);
 
       });
     });

@@ -105,6 +105,24 @@ Ext.define("top.view.order.staticOrderWin", {
       },
       {
         bind : {
+          value : '{portfolio}'
+        },
+        xtype: 'combobox',
+        labelWidth: 0,
+        allowBlank: false,
+        padding: '2 5',
+        width: 90,
+        reference: 'portfolios',
+        displayField: 'portfolio',
+        labelField: 'portfolio',
+        valueField: 'value',
+
+        editable: false,
+
+
+      },
+      {
+        bind : {
           value : '{exchange}'
         },
         xtype: 'combobox',
@@ -149,7 +167,7 @@ Ext.define("top.view.order.staticOrderWin", {
     me.ows_price = me.bbar.items[5].id = "ows_price" + Ext.id();
 
     me.mixins.basewindow.setWinConfig({
-          width: 650,
+          width: 750,
           height: 100,
           title: STRINGS.get('staticOrder'),
           iconCls: 'icon-order',

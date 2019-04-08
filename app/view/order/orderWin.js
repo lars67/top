@@ -221,6 +221,21 @@ Ext.define("top.view.order.orderWin",{
 			},
 			queryMode:'local',
 			editable:false
+		},
+		{
+			reference:'portfolios_combo',
+			padding:'2 5',
+			xtype:'combo',
+			displayField:'label',
+			valueField:'value',
+			labelWidth:80,
+			publishes: 'value',
+			bind : {
+				value : '{portfolio}',
+				fieldLabel:'{labelPortfolio}'
+			},
+			queryMode:'local',
+			editable:false
 		},/*
 		{
 			//id:'ow_validTill',
@@ -378,7 +393,7 @@ Ext.define("top.view.order.orderWin",{
 
 			this.mixins.basewindow.setWinConfig({
 					width: 280,
-					height: 410,
+					height: 440,
 					title: STRINGS.get('order'),
 					iconCls: 'icon-order',
 					animCollapse: false,

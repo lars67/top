@@ -77,8 +77,10 @@ Ext.define('top.service.OrderService', {
           15: sec[15],//'EUR',
           22: sec[22],//4,
           48: sec[48],//'NL0000238301',
+          583: formData.portfolioId,
 
-        //  100: sec.exchange,//exs,//'XTRA',
+
+          //  100: sec.exchange,//exs,//'XTRA',
           528: 'A',
           //   386:0,
           //    110:0,
@@ -116,8 +118,9 @@ Ext.define('top.service.OrderService', {
           15: order[15],
           48: order[48],
           54: order[54],
-          60: top.service.FixWSClient.getUTCTimeStamp()
-          //100: order[30],
+          60: top.service.FixWSClient.getUTCTimeStamp(),
+          583: formData.portfolioId
+
         };
         if (formData.note) {
           msg[58]=formData.note;
