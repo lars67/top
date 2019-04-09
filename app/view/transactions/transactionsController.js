@@ -23,7 +23,7 @@ Ext.define('top.view.transactions.transactionsController', {
   },
   mapTradeFields : {
     55: "Symbol",
-    571: "NO",
+    17: "NO",
     828: "State",
     54: "Side",
     150: "Type",
@@ -50,7 +50,7 @@ Ext.define('top.view.transactions.transactionsController', {
     {name: "Symbol", dataIndex: "Symbol", def: true},
     {name: "NO", dataIndex: "NO", def:true, sortType: function(v){
             if (isNaN(v)) {
-              v = v.split(':').pop();
+              v = v.split(':').shift();
             }
             return parseInt(v);
           }},
@@ -185,7 +185,8 @@ Ext.define('top.view.transactions.transactionsController', {
          from = me.getDateText(from);
          d = Ext.Date.format(d, 'Y-m-d');
          isToday =  from === d;
-
+         me.isToday = isToday;
+         me.fromDate = me.isToday ? undefined : from.replace(/-/g, '');
         params.from =  from;
       //if (!isToday) {
       //  params.till =  d;
@@ -196,9 +197,9 @@ Ext.define('top.view.transactions.transactionsController', {
   },
 
   transactionSettingsChangedHolder: function(transactionCommonSettings){
-    var all = {};
-    Ext.apply(all, this.getSettings(), this.filter);
-    this.psTrades.update(this.TRADES, all);
+    //var all = {};
+    //Ext.apply(all, this.getSettings(), this.filter);
+    this.fillTab();//psTrades.update(this.TRADES, all);
   },
 
   rowDblClick:function(view, record , tr , rowIndex , e , eOpts ){
@@ -392,13 +393,20 @@ Ext.define('top.view.transactions.transactionsController', {
 
   canUse : function(msg){
     var isTrade = msg.hasOwnProperty(828),
-        isNowTrade = this.currentBtnTab && this.currentBtnTab.getText() == 'Trades';
+        isNowTrade = this.currentBtnTab && this.currentBtnTab.getText() == 'Trades',
+        timeInForce = msg[59],
+        transactionTime = msg[60].slice(0, 8),
+        today =  (new Date()).toISOString().slice(0, 10).replace(/-/g, "");
+        if (this.isToday && !isTrade ) { //skip orders not today
+           if (timeInForce == 0 && transactionTime  !== today) {
+            return false;
+           }
+        }
         if (this.isAll) {
-          return isTrade || (!isTrade && msg[39] !== '2')
+          return isTrade || (!isTrade && msg[39] !== '2')//
         } else {
           return  (isTrade && isNowTrade) || (!isTrade && !isNowTrade);
         }
-
   },
 
   onFixOrderTradeData : function(data){//TODO move to correct place
@@ -477,8 +485,8 @@ Ext.define('top.view.transactions.transactionsController', {
     var me = this;
     me.setTitle();
     me.view.store.loadData([]);
-
-    me.ordersData.getOrderTrades(me.isOrdersTab || me.isAll, !me.isOrdersTab || me.isAll).then (
+    var settings = me.getSettings();
+    me.ordersData.getOrderTrades(me.isOrdersTab || me.isAll, !me.isOrdersTab || me.isAll,  me.fromDate).then (
        function(orders){
          orders.map(function(o){
            me.mapFields(o);
@@ -490,12 +498,11 @@ Ext.define('top.view.transactions.transactionsController', {
       me.ordersData.on('trade', me.onFixOrderTradeData, me);
       me.subscribedOnOrderData = true;
     }
-
     if (me.isOrdersTab && !me.isAll) {
       me.psTrades.pause(me.TRADES);
     } else {
       var params = {};
-      Ext.apply(params, me.getSettings(), me.filter);
+      Ext.apply(params,settings, me.filter);
       me.psTrades.update(me.TRADES, params);
     }
 

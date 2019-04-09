@@ -77,12 +77,12 @@ constructor : function(config){
     }
   },
 
-  prepareMarkets: function(session){
+  prepareMarkets: function(session, dateFrom){
     var me = this;
    // SETTINGS.fix.markets.forEach(function (m) {
       session.markets = {data: [], loaded: false, trades: []};
       me.requestOrder({}, session);
-      me.requestTrade({}, session);
+      me.requestTrade(dateFrom ? {580: 1, from: [{75: dateFrom}]} : {}, session);
     //})
   },
 
@@ -90,10 +90,14 @@ constructor : function(config){
     console.log('ORDERS: '+s);
   },
 
-  getOrderTrades: function(addOrders, addTrades){
+  getOrderTrades: function(addOrders, addTrades, fromDate){
     var me= this;
     me.addOrders = addOrders;
     me.addTrades = addTrades;
+    if (me.fromDate !== fromDate) {
+      me.fromDate = fromDate
+      me.prepareMarkets(me.sessions[0], fromDate)
+    }
     me.isAll = me.addOrders && me.addTrades;
     me.getOrdersDeferer = new  Ext.Deferred();
     me.checkAllMarketsLoaded()
@@ -129,6 +133,16 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
   },
   requestTrade: function(par, session) { //OrderMassStatusRequest
     this.outgoingSeqNum++;
+    if (this.tradeReqId) {
+      console.log('UNNNNNNNNNNNNNNNNNNSUB')
+      var msg = {
+        35:  'AD',
+        568: this.tradeReqId,
+        263: 2,//SNAPSHOT PLUS UPDATES
+        569: 0,
+      }
+      session.fix.send(msg);
+    }
     this.tradeReqId = 'ad_'+ session.fix.sessionName+ '_' + this.outgoingSeqNum;
     var msg = {
       35:  'AD',
@@ -136,8 +150,8 @@ requestOrder: function(par, session) { //OrderMassStatusRequest
       263: 1,//SNAPSHOT PLUS UPDATES
       569: 0,
       //571: this.tradeReqId
-      //580: 2,
-    //  dates: [{75: '20190403'}, {75: '20190404'}]
+     //580: 1,
+     //dates: [{75: '20190404'}]
     }
     Ext.apply(msg,par);
     session.fix.send(msg);
