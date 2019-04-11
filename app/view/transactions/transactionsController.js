@@ -397,8 +397,9 @@ Ext.define('top.view.transactions.transactionsController', {
         timeInForce = msg[59],
         transactionTime = msg[60].slice(0, 8),
         today =  (new Date()).toISOString().slice(0, 10).replace(/-/g, "");
-        if (this.isToday && !isTrade ) { //skip orders not today
-           if (timeInForce == 0 && transactionTime  !== today) {
+        if (!isTrade ) { //skip orders not today
+           if (timeInForce == 0 &&
+               (this.isToday ?  transactionTime !== today  : transactionTime  < this.fromDate)) {
             return false;
            }
         }
