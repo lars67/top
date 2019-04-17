@@ -138,7 +138,8 @@ Ext.define('top.service.News', {
         xhr.ontimeout = function () {
             callback([]);
         }
-        xhr.open('GET', 'https://api.iextrading.com/1.0/stock/'+encodeURI(symbol)+'/news'
+       // xhr.open('GET', 'https://api.iextrading.com/1.0/stock/'+encodeURI(symbol)+'/news'
+      xhr.open('GET', CONTROLLER.getIEXUrl('stock/' + encodeURI(symbol) + '/news','')
  , true);
         xhr.onload = function (req) {
             var ar = JSON.parse(req.currentTarget.response);

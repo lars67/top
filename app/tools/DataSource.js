@@ -67,7 +67,6 @@ Ext.define('top.tools.DataSource', {
   },
   mapIEX2: {
     "symbol": "Symbol",
-    //"marketPercent":0.00752,
     "bidPrice": "Bid",
     "bidSize": "BidSize",
     "askPrice": "Ask",
@@ -77,9 +76,33 @@ Ext.define('top.tools.DataSource', {
     "lastSaleSize": "LastTradeVolume",
 
     "lastSaleTime":"LastTradeTime"
-    //"lastUpdated":1520530831223,
-    //"sector":"healthcareequipmentservic",
-    //"securityType":"commonstock"}]
+
+  },
+
+
+  mapIEXv2: {
+    "symbol": "Symbol",
+    "iexBidPrice": "Bid",
+    "iexBidSize": "BidSize",
+    "iexAskPrice": "Ask",
+    "iexAskSize": "AskSize",
+    "avgTotalVolume": "Volume",
+    "latestPrice": "LastTradePrice",
+    "latestVolume": "LastTradeVolume",
+
+    "latestUpdate":"LastTradeTime",
+
+
+    "companyName": "Name",
+    "primaryExchange": "StockExchange",
+    "open" :"Open",
+    "close":"Close",
+    "high":"High",
+    "low":"Low",
+    "marketCap":"MarketCap",
+    "peRatio":"PE_Ratio",
+    "ytdChange": "YtdChange",
+
   },
 
   constructor: function (config) {
@@ -125,17 +148,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
 
           me.getIEXStaticPart(s).then( function(comData) {
             var symbol = comData.Symbol;
-            /*if (me.data[symbol]) {
-              Ext.apply(me.data[symbol], comData)
-            } else {
-              me.data[symbol]= comData;
-            }*/
             me.updateFromServerEvents([comData], true)
-               /* var ind = me.keyMap[json[keyIndex]];
-                if (ind>=0) {
-                  Ext.apply(me.data, comData);
-                }*/
-
           })
         }
       })
@@ -195,7 +208,12 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     }
   },
 
-
+/*
+ QUOTE  SSEdata: [{"symbol":"SPY","companyName":"SPDR S&P 500 ETF Trust","calculationPrice":"tops","open":290.27,"openTime":1555335000068,"close":290.16,"closeTime":1555099200376,"high":290.35,"low":289.075,"latestPrice":289.82,"latestSource":"IEX real time price","latestTime":"2:22:29 PM","latestUpdate":1555352549691,"latestVolume":29394152,"iexRealtimePrice":289.82,"iexRealtimeSize":100,"iexLastUpdated":1555352549691,"delayedPrice":289.9,"delayedPriceTime":1555351650506,"extendedPrice":290.25,"extendedChange":0.43,"extendedChangePercent":0.00148,"extendedPriceTime":1555335000337,"previousClose":290.16,"change":-0.34,"changePercent":-0.00117,"iexMarketPercent":0.019216985746008254,"iexVolume":564867,"avgTotalVolume":72996084,"iexBidPrice":289.78,"iexBidSize":3200,"iexAskPrice":289.84,"iexAskSize":3000,"marketCap":0,"peRatio":null,"week52High":293.94,"week52Low":233.76,"ytdChange":0.158635}]
+ QUOTE GET 1     {"symbol":"AAPL","companyName":"Apple, Inc.","calculationPrice":"tops","open":198.53,"openTime":1555335000785,"close":198.87,"closeTime":1555099200349,"high":199.85,"low":198.01,"latestPrice":198.98,"latestSource":"IEX real time price","latestTime":"2:24:54 PM","latestUpdate":1555352694198,"latestVolume":11195482,"iexRealtimePrice":198.98,"iexRealtimeSize":200,"iexLastUpdated":1555352694198,"delayedPrice":199.04,"delayedPriceTime":1555351798306,"extendedPrice":198.57,"extendedChange":-0.41,"extendedChangePercent":-0.00206,"extendedPriceTime":1555335000460,"previousClose":198.87,"change":0.11,"changePercent":0.00055,"iexMarketPercent":0.029597653767832417,"iexVolume":331360,"avgTotalVolume":28954745,"iexBidPrice":198.96,"iexBidSize":200,"iexAskPrice":198.98,"iexAskSize":100,"marketCap":938246414400,"peRatio":16.22,"week52High":233.47,"week52Low":142,"ytdChange":0.259859}
+ TOP       data: [{"symbol":"SPY","sector":"miscellaneous","securityType":"et",
+ "bidPrice":289.8300,"bidSize":100,"askPrice":289.8400,"askSize":500,"lastUpdated":1555352503111,"lastSalePrice":289.8300,"lastSaleSize":1,"lastSaleTime":1555352491568,"volume":563665,"seq":144387}]
+*/
 
   getIEXStaticPart: function (s) {
     var me = this;
@@ -203,7 +221,17 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
       if (me.symbolsCommon[s]) {
         resolve(me.symbolsCommon[s]);
       } else {
-        top.tools.Util.request('https://api.iextrading.com/1.0/stock/' + s + '/quote').then(
+        if(!me.symbolsCommon) {
+          me.symbolsCommon = {};
+        }
+        if (window.loginOptions['IEX Premium'] === 'Yes'){
+               me.symbolsCommon[s]={iexGet:true,
+          src :'iex'};
+          resolve(me.symbolsCommon[s])
+          return;
+        }
+        var req = CONTROLLER.getIEXUrl('stock/' + s + '/quote', '');
+        top.tools.Util.request(req).then(
            function (request) {
              try {
                json = JSON.parse(request.currentTarget.response);
@@ -229,7 +257,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
 
   updateFromServerEvents: function(changes, skipConvert) {
     var me = this;
-
+   console.log('changes>>>', changes);
     function dateToMMDDhhmmss(date) {
       function pad(num) {
         num = num + '';
@@ -244,9 +272,10 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
       return a;
     }
     function mapFromIEX(data) {
-      var row = {Currency: 'USD', country: 'United States', iex: true};
+      var row = {Currency: 'USD', country: 'United States', iex: true},
+          isIEXv2 = window.loginOptions['IEX Premium'] && (window.loginOptions['IEX Premium'] === 'Yes')
       Ext.iterate(data, function (key, value) {
-        if ((f = me.mapIEX2[key])) {
+        if ((f = isIEXv2 ? me.mapIEXv2[key] : me.mapIEX2[key])) {
           row[f] = value;
           if (key === 'lastSaleTime'){
             row[f] = dateToMMDDhhmmss(new Date(row[f]))
@@ -317,9 +346,11 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     var me = this, lastRequest = Date.now();
 
     function mapFromIEX(data) {
-      var row = {Currency: 'USD', country: 'United States', iex: true};
+      var row = {Currency: 'USD', country: 'United States', iex: true},
+          isIEXv2 = window.loginOptions['IEX Premium'] && (window.loginOptions['IEX Premium'] === 'Yes')
       Ext.iterate(data, function (key, value) {
-        if ((f = me.mapIEX2[key])) {
+        if ((f = isIEXv2 ? me.mapIEXv2[key] : me.mapIEX2[key])) {
+
           row[f] = value;
         }
       })
@@ -363,64 +394,6 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     }
 
 
-    function processOld() {
-
-      if (me.processing) {
-        return;
-      }
-      lastRequest = Date.now();
-      me.processing = true;
-      var s = me.getUrl();
-      var symbols = s.length > 1 ? s.substr(1).split('+') : '';
-      var processed = 0;
-      var keyIndex = me.getKeyIndex();
-      var reqs = symbols.map(function (s) {
-        return top.tools.Util.request('https://api.iextrading.com/1.0/stock/' + s + '/quote').then(
-           function (request) {
-             processed++;
-             var json = '';
-             try {
-               json = JSON.parse(request.currentTarget.response)
-               json = mapFromIEX(json);
-               if (me.lastSymbols && me.lastSymbols.indexOf('+' + json.Symbol) >= 0) {
-                 var ind = me.keyMap[json[keyIndex]],
-                    rowChanges = [];
-                 if (ind >= 0) {
-                   Ext.iterate(me.data[ind], function (key, value) {//search in fields
-                     if (key.indexOf('delta_') != 0) {
-                       var v = json[key];
-                       if (v != value && !(isNaN(v) && isNaN(value))) {
-                         rowChanges.push([key, v, me.data[ind][key]]);
-                         me.data[ind][key] = v;
-                       }
-                     }
-                   });
-                 } else {//key absent, add new key
-                   me.data.push(json);
-                   me.keyMap[json[keyIndex]] = me.data.length - 1;
-                   me.processCallback([json], false);
-                 }
-                 if (rowChanges.length > 0 && me.processCallback && !me.stopped) {
-                   me.processCallback([{row: json[keyIndex], data: rowChanges}], true);
-                 }
-               }
-             } catch (er) {
-               console.log(er);
-             }
-
-           }, function () {
-             processed++;
-           })
-
-      });
-      Ext.Promise.all(reqs).then(
-         function () {
-           me.processing = false;
-           next();
-
-         }
-      )
-    }
 
     function next() {
       var d = Date.now() - lastRequest, del = 50;

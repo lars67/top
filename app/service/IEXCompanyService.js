@@ -20,8 +20,9 @@ Ext.define('top.service.IEXCompanyService', {
         xhr.ontimeout = function () {
             deferred.reject({});
         }
-        xhr.open('GET', 'https://api.iextrading.com/1.0/stock/' + symbol + '/company', true);
-        xhr.onload = function (req) {
+       // xhr.open('GET', 'https://api.iextrading.com/1.0/stock/' + symbol + '/company', true);
+       xhr.open('GET', CONTROLLER.getIEXUrl('stock/' + symbol + '/company',''), true);
+       xhr.onload = function (req) {
             if (req.currentTarget && req.currentTarget.response) {
                 top.service.IEXCompanyService.symbols[symbol] = JSON.parse(req.currentTarget.response);
                 deferred.resolve(top.service.IEXCompanyService.symbols[symbol]);

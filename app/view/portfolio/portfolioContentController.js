@@ -970,6 +970,9 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         this.portfolio_id = this.view.portfolio_id = r.portfolio_id;
         this.setTitle();
         this.prepareData();
+        if (this.view.isDynamicMaster) {
+          WINDOWSMNG.fireEvent('portfolio_content_portfolios_change', {record: record});
+        }
     },
 
 
@@ -1075,9 +1078,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
 
     },
   selectGridRow :	function (view, record, index, eOpts) {
-    if (this.view.isDynamicMaster) {
-      WINDOWSMNG.fireEvent('portfolio_content_row_change', {record: { Symbol:record.data.underlying}});
-    }
+
   },
 
 

@@ -302,13 +302,14 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
 
     initData: function (recreateChart) {
         var me = this;
-        if ((this.initialized || recreateChart ) && this.hasData && !this.chartInitialized && !me.closing)
+        console.log('initData Porfolo baseChart', me.initialized ,recreateChart, me.hasData, me.chartInitialized);
+        if ((me.initialized || recreateChart ) && me.hasData && !me.chartInitialized && !me.closing)
             me.otherInitialized(function () {
                 me.chartInitialized = true;
                 me.prepareData(me.data).then(function (data) {
                     me.chartData = data;
-                    me.createChart(recreateChart);
-                    if (this.isWindowed) {
+                    me.createChart(true);//recreateChart);
+                    if (me.isWindowed) {
                         me.portfolioComboInit();
                         WINDOWSMNG.on('portfolios_row_change', me.portfoliosRow_Change, me);
                     }
@@ -607,31 +608,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
             });
 
 
-            /* var rgroup= Ext.create({
-             xtype:'radiogroup',
-             value: {pf_chart:me.chartType},
-             labelWidth:60,
-             style: {
-             marginLeft: '10px'
-             },
-             width:200,
-             vertical:false,
-             fieldLabel:STRINGS.get('chartType'),
 
-             items:[
-             {boxLabel:STRINGS.get('column'), name:'pf_chart', inputValue:'column',width:70},
-             {boxLabel:STRINGS.get('pie'), name:'pf_chart', inputValue:'pie',width:70}
-             ],
-             listeners:{
-             change:function (fld, newValue, oldValue, eOpts) {
-             me.chartType = newValue.pf_chart;
-             if(me.chartData){
-             me.chartData = me.prepareData(me.data);
-             me.createChart();
-             }
-             }
-             }
-             });*/
             tbar.add(me.rgroup);
 
             tbar.add({xtype: 'tbfill'});
@@ -699,7 +676,9 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
             me.currentPortfolioRecord = rowObj.record;
         }
     },
-
+    /*portfolioContentRowChanged: function(recorsObj){
+        console.log('CHART',this.chartType, recorsObj );
+    },*/
     onCloseWin: function () {
         var me = this;
         me.closing = true;

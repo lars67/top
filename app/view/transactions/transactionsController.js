@@ -403,6 +403,9 @@ Ext.define('top.view.transactions.transactionsController', {
             return false;
            }
         }
+        if (this.filter && this.filter.underlying && this.filter.underlying !== msg[55]) {
+          return false;
+        }
         if (this.isAll) {
           return isTrade || (!isTrade && msg[39] !== '2')//
         } else {

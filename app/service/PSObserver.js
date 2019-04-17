@@ -59,7 +59,7 @@ Ext.define('top.service.PSObserver', {
       var filtertsTT =  Object.keys(filters).filter(function(k){ return k.startsWith('tt') && filters[k]})
           .map(function(k){ return k.slice(2)})
       var baseKeys = Object.keys(filters).filter(function(k){return !k.startsWith('ts') && !k.startsWith('tt') })
-      var isLookup = baseKeys.includes('portfolio') || baseKeys.includes('underlying');
+      var isLookup =  false;//baseKeys.includes('portfolio') ;
       var data = me.trades.filter(function (item) {
         var o = baseKeys.every(function (key) {
           if (key === 'from' ) {

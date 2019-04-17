@@ -77,7 +77,12 @@ Ext.define('top.service.PSService', {
           return;
         }
         me.dataServerReady = true;
-
+        window.loginOptions =  response
+            .filter(function(row){return row.property})
+            .reduce(function(acc, row){
+              acc[row.property] = row.value;
+              return acc;
+            }, {})
         if(callback){
           var nameRow = response.find(function(row){
             return row.country

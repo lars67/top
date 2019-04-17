@@ -1088,7 +1088,8 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             } else {
                 me.iexSymbol.update({symbol:rec.Symbol});
                 Ext.Ajax.request({
-                    url: 'https://api.iextrading.com/1.0/stock/'+rec.Symbol+'/company',
+                   // url: 'https://api.iextrading.com/1.0/stock/'+rec.Symbol+'/company',
+                    url:  CONTROLLER.getIEXUrl('stock/' + encodeURI(rec.Symbol) + '/company',''),
                     success: function(response, opts) {
                         var obj = Ext.decode(response.responseText);
                         obj.symbol = rec.Symbol;

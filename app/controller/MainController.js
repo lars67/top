@@ -35,8 +35,23 @@ Ext.define('top.controller.MainController', {
             selector: 'login'
         }]
     },
-    onLaunch: function () {
-        console.log('$$$onLaunch');
+    iexToken: 'pk_74f7dc2db202474f85b0150b77043706',
+    getIEXUrl: function(endpoint, query){
+      var isIEX2 = window.loginOptions['IEX Premium'] === 'Yes';
+      return isIEX2 ?  Ext.String.format('https://cloud.iexapis.com/beta/{0}?token=pk_74f7dc2db202474f85b0150b77043706&{1}', endpoint, query ) :
+          Ext.String.format('https://api.iextrading.com/1.0/{0}?{1}', endpoint, query )
+
+    }, 
+  getIEXSSEUrl: function(endpoint, query){
+    var isIEX2 = window.loginOptions['IEX Premium'] === 'Yes';
+    var url = isIEX2 ? //'https://localhost:5065/quotes?symbols={1}':
+                       'https://top.softcapital.com:5065/quotes?symbols={1}':// https://cloud-sse.iexapis.com/beta/{0}?symbols={1}&token=pk_74f7dc2db202474f85b0150b77043706' :
+                       'https://apisse-tops.iextrading.com/1.0/{0}?symbols={1}';
+
+    return Ext.String.format(url, endpoint, query)
+  },
+
+onLaunch: function () {
       if (!Array.prototype.find) {
         Object.defineProperty(Array.prototype, 'find', {
           value: function (predicate) {
@@ -96,7 +111,6 @@ Ext.define('top.controller.MainController', {
     },
 
     showView : function(cls) {
-        //console.log('showView '+cls);
         var viewport = Ext.ComponentQuery.query('viewport')[0];
         viewport.removeAll();
 
@@ -223,7 +237,6 @@ Ext.define('top.controller.MainController', {
             }
         };
         window.CONTROLLER = me;
-       // window.console.log = function(){};
         loadSettings();
         me.iexBook = Ext.create('top.service.IEXDeepBook');
         function loadSettings() {
@@ -281,7 +294,6 @@ Ext.define('top.controller.MainController', {
 
 
     showView : function(cls) {
-        console.log('showView '+cls);
         var viewport = Ext.ComponentQuery.query('viewport')[0];
         viewport.removeAll();
 
@@ -449,7 +461,6 @@ Ext.define('top.controller.MainController', {
     },
 
     reloginPSService: function(loginObj) {
-        //console.log('reloginPSService, %j',loginObj);
         var me= this;
         if (!me.psService && SETTINGS.portfolioServer) {
             me.psService = Ext.create('top.service.PSService');

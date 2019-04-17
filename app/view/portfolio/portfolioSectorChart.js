@@ -1,7 +1,7 @@
 Ext.define('top.view.portfolio.portfolioSectorChart', {
     extend:'top.view.portfolio.portfolioBaseChart',
     alias:'widget.portfoliosectorchart',
-
+    isWindowed:true,
 
 
     getWinConfig:function (par) {
