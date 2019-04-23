@@ -1,6 +1,7 @@
 Ext.define('top.service.News', {
     requires: [
-        'top.tools.YQLRequest'
+        'top.tools.YQLRequest',
+        'top.service.SSENewsSubscriber'
     ],
     statics:{
         providerFields: ['Active', 'Symbol', 'FullName', 'CountryName', 'NewsSource']
@@ -113,16 +114,16 @@ Ext.define('top.service.News', {
         xhr.open('GET', SETTINGS.newsUrl+'?q='+encodeURI(url),  true);
         xhr.ontimeout = function () {
             callback([]);
-        }
+        };
         xhr.onload = function (req) {
             var ar = JSON.parse(req.currentTarget.response);
             callback(Array.isArray(ar) ? ar : []);
             callback(ar);
 
-        }
+        };
         xhr.onerror = function () {
             callback([]);
-        }
+        };
 
         xhr.send();
 
@@ -131,36 +132,56 @@ Ext.define('top.service.News', {
 
 
     loadIEXNews:function(symbol, callback){
-        var xhr = new XMLHttpRequest();
-        if (!('withCredentials' in xhr)) xhr = new XDomainRequest(); // fix IE8/9
-        //k.withCredentials = true;
-        xhr.timeout = 5000;
-        xhr.ontimeout = function () {
-            callback([]);
-        }
-       // xhr.open('GET', 'https://api.iextrading.com/1.0/stock/'+encodeURI(symbol)+'/news'
-      xhr.open('GET', CONTROLLER.getIEXUrl('stock/' + encodeURI(symbol) + '/news','')
- , true);
-        xhr.onload = function (req) {
-            var ar = JSON.parse(req.currentTarget.response);
-            console.log('/NEEEEEEEEEEEEEEEEEEEEWS', ar);
-            ar = ar.map(function(n){
-                return {
-                    title:n.headline,
-                    link:n.url,
-                    description: n.summary,
-                    pubDate: n.datetime
-                }
-            })
-            callback(Array.isArray(ar) ? ar : []);
-            //callback(ar);
+        var me = this;
+        if (CONTROLLER.isIEXPremium()){
+            if (!me.iexSubscriber) {
+                me.iexSubscriber  = Ext.create('top.service.SSENewsSubscriber', {callback:function(ar){
+                     console.log('/NEEEEEEEEEEEEEEEEEEEEWS', ar);
+                    ar = ar.map(function(n){
+                        return {
+                            title:n.headline,
+                            link:n.url,
+                            description: n.summary,
+                            pubDate: n.datetime
+                        }
+                    });
+                    callback(Array.isArray(ar) ? ar : []);
+                }});
+            }
+            me.iexSubscriber.update(symbol);
+        } else {
+            var xhr = new XMLHttpRequest();
+            if (!('withCredentials' in xhr)) xhr = new XDomainRequest(); // fix IE8/9
+            //k.withCredentials = true;
+            xhr.timeout = 5000;
+            xhr.ontimeout = function () {
+                callback([]);
+            };
+            // xhr.open('GET', 'https://api.iextrading.com/1.0/stock/'+encodeURI(symbol)+'/news'
+            xhr.open('GET', CONTROLLER.getIEXUrl('stock/' + encodeURI(symbol) + '/news','')
+                , true);
+            xhr.onload = function (req) {
+                var ar = JSON.parse(req.currentTarget.response);
+                console.log('/NEEEEEEEEEEEEEEEEEEEEWS', ar);
+                ar = ar.map(function(n){
+                    return {
+                        title:n.headline,
+                        link:n.url,
+                        description: n.summary,
+                        pubDate: n.datetime
+                    }
+                });
+                callback(Array.isArray(ar) ? ar : []);
+                //callback(ar);
+
+            }
+            xhr.onerror = function () {
+                callback([]);
+            };
+
+            xhr.send();
 
         }
-        xhr.onerror = function () {
-            callback([]);
-        }
-
-        xhr.send();
 
     },
 
@@ -184,7 +205,7 @@ Ext.define('top.service.News', {
     }
 
     function addNewsRec(dataj, newNews, append){
-        var dateField = dataj.hasOwnProperty('pubDate') ? 'pubDate' : 'created'
+        var dateField = dataj.hasOwnProperty('pubDate') ? 'pubDate' : 'created';
         var dnews = new Date(dataj[dateField]), today = new Date();
         if (dnews && dnews.getDate() == today.getDate() && me.guids.indexOf(dataj.link) < 0){
                 dataj.date = new Date(dataj[dateField]);//new Date(dataj.pubDate);
@@ -199,13 +220,6 @@ Ext.define('top.service.News', {
 
     }
 
-        function addToHistory(provider, data, newNews){
-            me.history.unshift({provider: provider.Symbol, responseLength:data ? data.length : 0, newNewsLength: newNews.length,
-                time:Ext.util.Format.date(new Date(), 'd H:i')});
-            if (me.history.length > 15){
-                me.history.pop();
-            }
-        }
 
     function addToGridNews(data) {
         var newNews = [];
@@ -319,7 +333,7 @@ Ext.define('top.service.News', {
                   DB.db.news.where("provider").equalsIgnoreCase(p.Symbol).each(
                       function (rec) {
                           console.log("%j", rec);
-                          var dnews = new Date(rec.pubDate || rec.date)
+                          var dnews = new Date(rec.pubDate || rec.date);
                           if (dnews && dnews.getDate() === todayDate) {
                             me.guids.push(rec.link);
                             news.push(rec);
@@ -385,7 +399,7 @@ Ext.define('top.service.News', {
         DB.db.news.where("provider").equalsIgnoreCase(p.Symbol).each(
             function (rec) {
                 console.log("getProviderNews %j", rec);
-                var dnews = new Date(rec.pubDate || rec.date)
+                var dnews = new Date(rec.pubDate || rec.date);
                 if (dnews && dnews.getDate() === todayDate) {
                   me.guids.push(rec.link);
                   news.push(rec);
@@ -478,6 +492,7 @@ Ext.define('top.service.News', {
             });
 
             function loadNews(callback) {
+
                 mailScope.loadIEXNews( me.currentSymbol, function (data, reqUrl) {
                     var newArticles = [];
                     Ext.each(data, function (article, i) {
@@ -499,18 +514,14 @@ Ext.define('top.service.News', {
 
             function processSymbolNews() {
                 if (!me.isStopped) {
+
                     loadNews(function (newArticles) {
                         me.processSymbolTimerId = 0;
                         if (newArticles.length > 0) {
                             me.symbolNews.push.apply(me.symbolNews, newArticles);
 
                             callback.call(scope, newArticles, me.currentSymbol);
-                            /* if (me.symbolNews.length > 15){
-                             me.symbolNews.sort(function (a, b) {
-                             return a.date.getTime() - b.date.getTime();
-                             });
-                             me.symbolNews.splice(10, me.symbolNews.length-10);
-                             }*/
+
                             DB.db.symbolnews.put({
                                 symbol: me.currentSymbol,
                                 value: me.symbolNews
@@ -519,9 +530,11 @@ Ext.define('top.service.News', {
 
                             });
                         }
-                        me.processSymbolTimerId = Ext.defer(function () {
-                            processSymbolNews();
-                        }, 30000);
+                        if (!CONTROLLER.isIEXPremium()){
+                            me.processSymbolTimerId = Ext.defer(function () {
+                                processSymbolNews();
+                            }, 30000);
+                        }
                     });
                 }
             }
@@ -596,5 +609,5 @@ Ext.define('top.service.News', {
         //}
         this.isStopped = true;
     }
-    
+
 });

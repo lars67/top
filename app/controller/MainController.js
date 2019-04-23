@@ -41,7 +41,8 @@ Ext.define('top.controller.MainController', {
       return isIEX2 ?  Ext.String.format('https://cloud.iexapis.com/beta/{0}?token=pk_74f7dc2db202474f85b0150b77043706&{1}', endpoint, query ) :
           Ext.String.format('https://api.iextrading.com/1.0/{0}?{1}', endpoint, query )
 
-    }, 
+    },
+    isIEXPremium : function(){return  window.loginOptions['IEX Premium'] === 'Yes'} ,
   getIEXSSEUrl: function(endpoint, query){
     var isIEX2 = window.loginOptions['IEX Premium'] === 'Yes';
     var url = isIEX2 ? //'https://localhost:5065/quotes?symbols={1}':
@@ -110,20 +111,7 @@ onLaunch: function () {
 
     },
 
-    showView : function(cls) {
-        var viewport = Ext.ComponentQuery.query('viewport')[0];
-        viewport.removeAll();
 
-        var view = Ext.create(cls);//'Radarlite.view.main.Main');
-        viewport.add(view);
-
-        var loadingParent = Ext.get('loading-parent');
-        if (loadingParent){
-            loadingParent.fadeOut({callback: function(){
-                loadingParent.destroy();
-            }});
-        }
-    },
 
     openDB: function (callback) {
         var me = this;
@@ -249,7 +237,7 @@ onLaunch: function () {
                             login: window.user_login,
                             pwd: window.user_pwd,
                             SERVER_TYPE: 'W'
-                          }
+                          };
                           psService.init(function (isOk, msg) {
                                 if (isOk) {
                                   CONTROLLER.setPSService(psService);
@@ -272,7 +260,7 @@ onLaunch: function () {
                                         window.user_name = window.user_login = result.user;
                                         window.user_pwd =  result.pwd  ;
                                        // window.user_country = result.country;
-                                        me.wsname = 'top_' + result.user;                                        
+                                        me.wsname = 'top_' + result.user;
 					                    me.openDB();
                                     },
                                     function (error) {
@@ -308,7 +296,7 @@ onLaunch: function () {
         }
     },
 
-    onLogin : function(res) {
+    onLogin : function() {
         var me = this;
         if (me.loginStarted) {
             return;
