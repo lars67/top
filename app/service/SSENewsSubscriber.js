@@ -9,15 +9,15 @@ Ext.define('top.service.SSENewsSubscriber', {
 
     update: function (symbol) {
         var me = this;
-        if ( symbol==''){
+        if ( symbol === ''){
             this.stop();
         } else  if (this.symbol !== symbol || this.stopped) {
             if (!this.stopped) {
                 this.source.close();
             }
             this.symbol = symbol;
-            //this.source = new EventSource('https://apisse-tops.iextrading.com/1.0/tops?symbols=' + this.symbols)
-            this.source = new EventSource('https://localhost:5065/news?symbol='+symbol);
+            this.source = new EventSource('https://top.softcapital.com:5065/news/?symbol=' + symbol);
+          //  this.source = new EventSource('https://localhost:5065/news?symbol='+symbol);
             this.stopped = false;
             this.source.onopen = function (event) {
             };
@@ -26,7 +26,7 @@ Ext.define('top.service.SSENewsSubscriber', {
                 me.callback(data);
 
             };
-            this.source.onerror = function (event) {
+            this.source.onerror = function () {
                 console.log('sse onerror');
             };
         }
@@ -43,4 +43,4 @@ Ext.define('top.service.SSENewsSubscriber', {
     }
 
 
-})
+});

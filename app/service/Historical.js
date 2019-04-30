@@ -6,10 +6,7 @@ Ext.define('top.service.Historical', {
     getHistorical: function (symbol, range, symbolSource, callback) {
         var me = this,
            historicData = [], hasHistoricData = false,
-
-            today = new Date(),
-            attempt = 0,
-            range = range || '1y';
+           range = range || '1y';
         fields = ['Date', 'Open', 'High', 'Low', 'Close', 'Volume', 'Adj Close'];
         fieldsIEX = ['open', 'high', 'low', 'close', 'volume'];//, 'unadjustedClose'];
 
@@ -22,7 +19,9 @@ Ext.define('top.service.Historical', {
               });*/
 
       function loadDataIEX() {
-            top.tools.Util.request('https://api.iextrading.com/1.0/stock/' + encodeURI(symbol) + '/chart/' + range, 15000)
+          const url =   CONTROLLER.isIEXPremium() ? 'https://top.softcapital.com:5065/historical?symbol=' + encodeURI(symbol) + '&range=' + range :
+              'https://api.iextrading.com/1.0/stock/' + encodeURI(symbol) + '/chart/' + range;
+            top.tools.Util.request(url, 15000)
                 .then(function (request) {
                     var json;
                     try {
@@ -53,89 +52,14 @@ Ext.define('top.service.Historical', {
                 });
         }
 
-        function loadDataYahoo() {
-            var q = encodeURI(symbol);
-            top.tools.Util.request(SETTINGS.loginUrl + '/top/historical/?q='+encodeURI(symbol)+'&range='+range, 15000)
-                .then(function (request) {
-                    var rows;
-                    try {
-                        rows = JSON.parse(request.currentTarget.response);
-                    } catch (err) {
-                        callback([]);
-                    }
-                    if (rows && rows.result && rows.data) {
-                        rows = rows.data;
-                        rows.forEach(function (row) {
-                            row[0] = top.tools.Util.getYMDDate(row[0]);
-                        });
-                        DB.db.historical.put({symbol: symbol + '__' + range, data: rows});
-                        callback(rows);
-                    } else {
-                        console.log("not ok");
-                        callback([]);
-                    }
-                }, function (err) {
-                    callback([]);
-                });
-        }
 
-        /*
-         function loadData(oldestDate) {
-         var par = {
-         s:symbol,
-         a: oldestDate.getMonth(),
-         b: oldestDate.getDate(),
-         c: oldestDate.getFullYear(),
-         d: today.getMonth(),
-         e: today.getDate(),
-         f: today.getFullYear(),
-         g:'d',
-         }
-         var r = Ext.create('top.tools.YQLRequest');
-         attempt++;
-         r.get("select * from csv where url='http://ichart.finance.yahoo.com/table.csv?" +
-         top.tools.Util.toQueryParams(par)+"'",
-         function(rows) {
-         var ar;
-         if (rows  && rows.query.results) {
-         rows = rows.query.results.row;
-         if (rows.length > 0 && !rows[0].col1) {
-         //404 Not Found
-         if(attempt < 2) {
-         Ext.defer(function() {
-         loadData(oldestDate)
-         }, 1000);
-         } else {
-         callback([])
-         }
-         } else {
-         console.log("historical ok");
-         var headers = rows.shift();
-         Ext.each(rows, function (row, rowN,trows) {
-         ar = [];
-         Ext.iterate(row, function (key, value) {
-         ar.push(ar.length==0 ? top.tools.Util.getYMDDate(value) : parseFloat(value));
-         });
-         trows[rowN] = [].concat(ar);
-         });
-         rows = rows.reverse();
-         DB.db.historical.put({symbol: symbol, data: rows});
-         callback(rows);
-         }
-         } else {
-         console.log("not ok");
-         callback([]);
-         }
-         }, '?format=json&');
-         }
-         */
         var key = symbol + '_'+symbolSource+'_' + range;
         DB.db.historical.get(key).then(function (data) {
             if (data && data.data) {
                 historicData = data.data;
                 hasHistoricData = historicData.length > 0 && historicData[0][0] && historicData[0][1];
             }
-        })['finally'](function (i) {
+        })['finally'](function () {
             if (!hasHistoricData) {
               loadDataIEX();
               me.todayUpdated[key] = true;
