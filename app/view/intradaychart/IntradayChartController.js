@@ -145,7 +145,10 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                 if (me.view.isWindowed) {
                     me.view.up('window').setTitle('Intraday Chart ' + symbol);
                 }
-
+                if(data.add) {
+                    me.addChartChanges(data);
+                    return;
+                }
                 //--
                 if (me.view.showNavigator) {
                     var extremes = me.chart.xAxis[0].getExtremes();//view part top chart
@@ -315,8 +318,50 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
     },
 
 
+    addChartChanges: function(changes){
+        const me =this;
+        if (me.chart) {//&& data.length > 0  && me.lastTickTime === data[0][0]) {
+            var topData = me.chart.get('chartTop').data,
+                needRedraw = false;
+            if (topData.length > 0) {
+                var updateIndex = changes.remove || 0;
+                Ext.each(changes.add, function (p) {
+                    var d = me.addChartPoint(p);
+                    if (!!updateIndex && updateIndex < topData.length) {
+                        topData[updateIndex].update(d, true);
+                        if (me.view.needShowVolume) {
+                            var volData = me.chart.get('chartVolume').data;
+                            if (volData.length > 0) {
+                                volData[updateIndex].update(p[5], true);
+                            }
+                        }
+
+                        updateIndex++;
+                        if (updateIndex >= topData.length) {
+                            updateIndex = 0;
+                        }
+                    } else {
+                        needRedraw = true;
+                        me.chart.get('chartTop').addPoint(d, false);
+                        if (me.view.needShowVolume)
+                            me.chart.get('chartVolume').addPoint([p[0], p[5]], false);
+
+                    }
+                });
+                if (needRedraw) {
+                    me.chart.redraw();
+                }
+
+            } else {
+                me.getChartData(me.view.symbol, changes.add);
+            }
+        }
+    },
     startUpdates: function () {
         var me = this;
+        if(CONTROLLER.isIEXPremium()){
+           return;
+        }
        me.updateTimer = Ext.defer(function () {
             if (me.view) {
                 me.intradayService.getIntradayUpdates(me.view.symbol, me.symbolSource, function (changes) {

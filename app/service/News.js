@@ -135,7 +135,7 @@ Ext.define('top.service.News', {
         var me = this;
         if (CONTROLLER.isIEXPremium()){
             if (!me.iexSubscriber) {
-                me.iexSubscriber  = Ext.create('top.service.SSENewsSubscriber', {callback:function(ar){
+                me.iexSubscriber  = Ext.create('top.service.SSENewsSubscriber', {endPoint:'news',callback:function(ar){
                      console.log('/NEEEEEEEEEEEEEEEEEEEEWS', ar);
                     ar = ar.map(function(n){
                         return {

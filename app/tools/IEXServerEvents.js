@@ -7,11 +7,12 @@ Ext.define('top.tools.IEXServerEvents', {
     this.symbols = '';
     this.source = null;
     this.stopped = true;
-    this.IEX2= (window.loginOptions['IEX Premium'] === 'Yes');
+
   },
 
   update: function (symbols) {
     var me = this;
+    me.IEX2= (window.loginOptions['IEX Premium'] === 'Yes');
     if ( symbols==''){
         this.stop();
     } else  if (this.symbols !== symbols || this.stopped) {

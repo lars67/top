@@ -202,7 +202,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
 
 
 
- 
+
             Ext.defer(function(){
                 me.lookupReference('lookupSymbol').getStore().getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/');
 
@@ -1089,7 +1089,8 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 me.iexSymbol.update({symbol:rec.Symbol});
                 Ext.Ajax.request({
                    // url: 'https://api.iextrading.com/1.0/stock/'+rec.Symbol+'/company',
-                    url:  CONTROLLER.getIEXUrl('stock/' + encodeURI(rec.Symbol) + '/company',''),
+                    url: CONTROLLER.isIEXPremium() ? 'https://top.softcapital.com:5065/company?symbol=' + encodeURI(rec.Symbol) :
+                               CONTROLLER.getIEXUrl('stock/' + encodeURI(rec.Symbol) + '/company',''),
                     success: function(response, opts) {
                         var obj = Ext.decode(response.responseText);
                         obj.symbol = rec.Symbol;
@@ -1133,7 +1134,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             timer = 0;
         }
     },
-    
+
     itemMouseEnter: function (grd, record, item, index, e, eOpts) {
         var me = this;
         if (record.data.iex && e.position.colIdx >=0 && grd.getHeaderAtIndex(e.position.colIdx).dataIndex === 'Symbol') {

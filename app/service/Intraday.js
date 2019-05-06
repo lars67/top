@@ -50,17 +50,20 @@ Ext.define('top.service.Intraday', {
            return []
          })
     },
-
-  getIntraday: function (symbol, symbolSource, callback) {
+    isCorrectData: function(obj) {
+       return  obj.high && obj.low && obj.volume && obj.high !== -1 && obj.low !== -1 && obj.volume !== 0
+    },
+    getIntraday: function (symbol, symbolSource, callback) {
         var chartDatas = {}, hasData = false,
             me = this;
         this.currentSymbol = symbol;
+        this.symbolChanged = true;
         this.lastTime = 0;
         fields = ['Date', 'Open', 'High', 'Low', 'Close', 'Volume'],
             //inute":"10:04","label":"10:04 AM","high":0,"low":0,"average":0,"volume":0,"notional":0,"numberOfTrades":0,"changeOverTime
             fieldsIEX = ['high', 'high', 'low', 'low', 'volume'];
 
-    console.log('getIntraday  ' + symbol+' '+symbolSource);
+        console.log('getIntraday  ' + symbol+' '+symbolSource);
 
 
         function loadDataIEX() {
@@ -68,52 +71,137 @@ Ext.define('top.service.Intraday', {
                 delete me.charts[symbol];
             }
 
-          var allData, hasOneDay = true;
+            var allData, hasOneDay = true;
             me.loadOneDateIEX(symbol, false).then( function(data){
-              allData = data;
-              me.loadOneDateIEX(symbol, true).then( function(data) {
-                if (Array.isArray(data) && data.length > 0 ) {
-                  if (allData.length === 0) {
-                    allData.push.apply(allData, data);
-                  }else if(allData[0].date !== data[0].date || allData[0].minute !== data[0].minute){
-                    allData.push.apply(allData, data);
-                    hasOneDay = false;
-                  }
-                }
-                var rows = [], lastDate= null, hm;
-                allData.forEach(function (obj) {
-                  if (obj.high !== -1 && obj.low !== -1 && obj.volume !== 0) {
-
-                    var date = obj.date.substring(6),
-                       day = new Date(obj.date.substring(0,4), parseInt(obj.date.substring(4,6))-1,date),
-                       hm = obj.minute.split(':');
-                    day.setHours(me.getIEXShift(parseInt(hm[0])));
-                    day.setMinutes(parseInt(hm[1]))
-                    day.setSeconds(0);
-                    day.setMilliseconds(0);
-                    var row = [day.getTime()];
-                    row.push.apply(row, fieldsIEX.map(function (nm) {
-                      return nm ? parseFloat(obj[nm]) : 0
-                    }));
-                    if(lastDate !== date && lastDate){
-                      me.chartsDateSeparator[symbol]= row[0]
+                allData = data;
+                me.loadOneDateIEX(symbol, true).then( function(data) {
+                    if (Array.isArray(data) && data.length > 0 ) {
+                        if (allData.length === 0) {
+                            allData.push.apply(allData, data);
+                        }else if(allData[0].date !== data[0].date || allData[0].minute !== data[0].minute){
+                            allData.push.apply(allData, data);
+                            hasOneDay = false;
+                        }
                     }
-                    lastDate = date;
-                    rows.push(row);
-                  }
-                });
-                if (hasOneDay && rows.length) {
-                  me.chartsDateSeparator[symbol]= rows[rows.length-1][0];
-                }
-                me.charts[symbol] = rows;
-                me.lastLength[symbol] = rows[symbol];
-                callback(rows);
-              })
+                    var rows = [], lastDate= null, hm;
+                    allData.forEach(function (obj) {
+                        if (obj.high !== -1 && obj.low !== -1 && obj.volume !== 0) {
+
+                            var date = obj.date.substring(6),
+                                day = new Date(obj.date.substring(0,4), parseInt(obj.date.substring(4,6))-1,date),
+                                hm = obj.minute.split(':');
+                            day.setHours(me.getIEXShift(parseInt(hm[0])));
+                            day.setMinutes(parseInt(hm[1]))
+                            day.setSeconds(0);
+                            day.setMilliseconds(0);
+                            var row = [day.getTime()];
+                            row.push.apply(row, fieldsIEX.map(function (nm) {
+                                return nm ? parseFloat(obj[nm]) : 0
+                            }));
+                            if(lastDate !== date && lastDate){
+                                me.chartsDateSeparator[symbol]= row[0]
+                            }
+                            lastDate = date;
+                            rows.push(row);
+                        }
+                    });
+                    if (hasOneDay && rows.length) {
+                        me.chartsDateSeparator[symbol]= rows[rows.length-1][0];
+                    }
+                    me.charts[symbol] = rows;
+                    me.lastLength[symbol] = rows[symbol];
+                    callback(rows);
+                })
             })
         }
 
+        if (CONTROLLER.isIEXPremium()){
+            if (!me.iexSubscriber) {
+                me.iexSubscriber  = Ext.create('top.service.SSENewsSubscriber', {endPoint:'intraday',callback:function(ar){
+                        console.log('/INTRADAYYYYYYYYYYYYY', ar);
+                        if( me.charts[me.currentSymbol] && me.charts[me.currentSymbol].length) {
+                            var rez={}, rows =[];
+                           for (var j = 0; j <ar.length; j++) {
+                                var obj = ar[j];
+                                var ard= obj.date.split('-'),
+                                   date=ard[2];
+                               day = new Date(ard[0], parseInt(ard[1])-1, ard[2]),
+                                   hm = obj.minute.split(':');
 
-        loadDataIEX();
+
+                                day.setHours(me.getIEXShift(parseInt(hm[0])));
+                                day.setMinutes(parseInt(hm[1]))
+                                day.setSeconds(0);
+                                day.setMilliseconds(0);
+                                var row = [day.getTime()];
+                                if (me.isCorrectData(obj)) {
+                                        row.push.apply(row, fieldsIEX.map(function (nm) {
+                                            return nm ? parseFloat(obj[nm]) : 0
+                                        }));
+                                    }
+                               lastDate = date;
+                                if (row.length > 3) {
+                                    rows.push(row);
+                                }
+
+
+                            }
+                           if ( me.symbolChanged) {
+                               rez = rows;
+                               me.charts[me.currentSymbol]=rows;
+                           } else {
+                               rez.add = rows;
+                               if (rows.length > 0) {
+                                   me.charts[me.currentSymbol].push.apply(me.charts[me.currentSymbol], rows);
+                               }
+                           }
+
+                            var processed = false;
+                            callback(rez);
+
+                            return;
+                        }
+                        var rows = [], lastDate= null, hm, hasOneDay=true;
+                        ar.map(function(obj){
+
+
+                            if (obj.high !== -1 && obj.low !== -1 && obj.volume !== 0) {
+
+                                var ar= obj.date.split('-'),
+                                    date=ar[2];
+                                    day = new Date(ar[0], parseInt(ar[1])-1, ar[2]),
+                                    hm = obj.minute.split(':');
+                                day.setHours(me.getIEXShift(parseInt(hm[0])));
+                                day.setMinutes(parseInt(hm[1]))
+                                day.setSeconds(0);
+                                day.setMilliseconds(0);
+                                var row = [day.getTime()];
+                                row.push.apply(row, fieldsIEX.map(function (nm) {
+                                    return nm ? parseFloat(obj[nm]) : 0
+                                }));
+                                if(lastDate !== date && lastDate){
+                                    me.chartsDateSeparator[symbol]= row[0]
+                                    hasOneDay=false;
+                                }
+                                lastDate = date;
+                                rows.push(row);
+                            }
+                        });
+                        if (hasOneDay && rows.length) {
+                            me.chartsDateSeparator[symbol]= rows[rows.length-1][0];
+                        }
+                        me.charts[symbol] = rows;
+                        me.lastLength[symbol] = rows[symbol];
+                        callback(rows);
+                        ////////////
+
+                    }});
+            }
+            me.iexSubscriber.update(symbol);
+        } else {
+            loadDataIEX();
+        }
+
     },
 
     getIntradayUpdates: function (symbol,symbolSource, callback) {

@@ -4,6 +4,7 @@ Ext.define('top.service.SSENewsSubscriber', {
         this.symbol = '';
         this.callback = par.callback;
         this.stopped = true;
+        this.endPoint = par.endPoint;
 
     },
 
@@ -16,7 +17,7 @@ Ext.define('top.service.SSENewsSubscriber', {
                 this.source.close();
             }
             this.symbol = symbol;
-            this.source = new EventSource('https://top.softcapital.com:5065/news/?symbol=' + symbol);
+            this.source = new EventSource(CONTROLLER.proxyUrl+'/'+this.endPoint+'/?symbol=' + symbol);
           //  this.source = new EventSource('https://localhost:5065/news?symbol='+symbol);
             this.stopped = false;
             this.source.onopen = function (event) {
