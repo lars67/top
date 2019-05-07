@@ -138,7 +138,8 @@ Ext.define('top.view.historychart.HistoryChart', {
                             ['ytd', 'Year-to-date'],
                             ['6m', 'Six months'],
                             ['3m', 'Three months'],
-                            ['1m', 'One month']
+                            ['1m', 'One month'],
+                            ['reload', 'Reload']
                         ]
                     }),
                     listeners: {

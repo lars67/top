@@ -56,14 +56,11 @@ Ext.define('top.service.Intraday', {
     getIntraday: function (symbol, symbolSource, callback) {
         var chartDatas = {}, hasData = false,
             me = this;
-        this.currentSymbol = symbol;
-        this.symbolChanged = true;
-        this.lastTime = 0;
+         this.currentSymbol = symbol;
+       this.lastTime = 0;
         fields = ['Date', 'Open', 'High', 'Low', 'Close', 'Volume'],
             //inute":"10:04","label":"10:04 AM","high":0,"low":0,"average":0,"volume":0,"notional":0,"numberOfTrades":0,"changeOverTime
             fieldsIEX = ['high', 'high', 'low', 'low', 'volume'];
-
-        console.log('getIntraday  ' + symbol+' '+symbolSource);
 
 
         function loadDataIEX() {
@@ -109,7 +106,7 @@ Ext.define('top.service.Intraday', {
                         me.chartsDateSeparator[symbol]= rows[rows.length-1][0];
                     }
                     me.charts[symbol] = rows;
-                    me.lastLength[symbol] = rows[symbol];
+                    me.lastLength[symbol] = rows.length;
                     callback(rows);
                 })
             })
@@ -117,8 +114,9 @@ Ext.define('top.service.Intraday', {
 
         if (CONTROLLER.isIEXPremium()){
             if (!me.iexSubscriber) {
+                console.log('----------------SUBSCR');
                 me.iexSubscriber  = Ext.create('top.service.SSENewsSubscriber', {endPoint:'intraday',callback:function(ar){
-                        console.log('/INTRADAYYYYYYYYYYYYY', ar);
+                        console.log('/INTRADAYYYYYYYYYYYYY', symbol, me.currentSymbol,ar);
                         if( me.charts[me.currentSymbol] && me.charts[me.currentSymbol].length) {
                             var rez={}, rows =[];
                            for (var j = 0; j <ar.length; j++) {
@@ -146,10 +144,12 @@ Ext.define('top.service.Intraday', {
 
 
                             }
-                           if ( me.symbolChanged) {
+                           if (!me.charts[me.currentSymbol]) {
                                rez = rows;
                                me.charts[me.currentSymbol]=rows;
                            } else {
+                               const lastTimeSymbol = me.charts[me.currentSymbol][ me.charts[me.currentSymbol].length -1][0]
+                               rows = rows.filter(function(r){return r[0]>lastTimeSymbol })
                                rez.add = rows;
                                if (rows.length > 0) {
                                    me.charts[me.currentSymbol].push.apply(me.charts[me.currentSymbol], rows);
@@ -165,7 +165,7 @@ Ext.define('top.service.Intraday', {
                         ar.map(function(obj){
 
 
-                            if (obj.high !== -1 && obj.low !== -1 && obj.volume !== 0) {
+                            if (me.isCorrectData(obj)) {
 
                                 var ar= obj.date.split('-'),
                                     date=ar[2];
@@ -180,7 +180,7 @@ Ext.define('top.service.Intraday', {
                                     return nm ? parseFloat(obj[nm]) : 0
                                 }));
                                 if(lastDate !== date && lastDate){
-                                    me.chartsDateSeparator[symbol]= row[0]
+                                    me.chartsDateSeparator[me.currentSymbol]= row[0]
                                     hasOneDay=false;
                                 }
                                 lastDate = date;
@@ -188,16 +188,16 @@ Ext.define('top.service.Intraday', {
                             }
                         });
                         if (hasOneDay && rows.length) {
-                            me.chartsDateSeparator[symbol]= rows[rows.length-1][0];
+                            me.chartsDateSeparator[me.currentSymbol]= rows[rows.length-1][0];
                         }
-                        me.charts[symbol] = rows;
-                        me.lastLength[symbol] = rows[symbol];
+                        me.charts[me.currentSymbol] = rows;
+                        me.lastLength[me.currentSymbol] = rows.length;
                         callback(rows);
                         ////////////
 
                     }});
             }
-            me.iexSubscriber.update(symbol);
+            me.iexSubscriber.update(me.currentSymbol);
         } else {
             loadDataIEX();
         }

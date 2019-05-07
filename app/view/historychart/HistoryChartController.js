@@ -132,8 +132,11 @@ Ext.define('top.view.historychart.HistoryChartController', {
         }
         me.clear();
         me.currentTab = me.tabs[tab];
+        if(!me.currentTab.range ){
+            me.currentTab.range='1y';
+        }
         me.lookupReference('btnDynamic').setPressed(!!me.currentTab.dynamic);
-        me.lookupReference('range').setValue(me.currentTab.range || '1y');
+        me.lookupReference('range').setValue(me.currentTab.range);
         me.view.symbol = me.currentTab.symbol;
         me.symbolSource = me.currentTab.symbolSource;
         me.lastChartType = me.currentTab.chartType;
@@ -165,10 +168,16 @@ Ext.define('top.view.historychart.HistoryChartController', {
 
     setRange:function(combo, rec) {
         var me = this;
-        me.currentTab.range = rec.getData().value;
-        me.lookupReference('range').setValue(me.currentTab.range);
-        me.loadingSymbol = '';
-        me.getChartData(me.view.symbol, true);
+        var range = rec.getData().value;
+        if (range === 'reload') {
+            me.reloadChartData();
+            me.lookupReference('range').setValue(me.currentTab.range);
+        } else {
+            me.currentTab.range = range;
+            me.lookupReference('range').setValue(me.currentTab.range);
+            me.loadingSymbol = '';
+            me.getChartData(me.view.symbol, true);
+        }
     },
 
     setDynamic:function(value, symbol){
@@ -206,7 +215,54 @@ Ext.define('top.view.historychart.HistoryChartController', {
         );
     },
 
+    reloadChartData: function() {
+        var me = this;
+        me.view.setLoading(true);
+        me.historicalService.getHistorical(me.view.symbol,'reload/'+me.currentTab.range, me.symbolSource, function(data) {
+            me.symbolData = data;
 
+            me.tryAddData(me.view.symbol, data);
+        });
+    },
+
+    tryAddData: function(symbol,data, isFullRange) {
+        var me  =this;
+    if (me.chart && me.chart.series[0]){
+        me.view.setLoading(false);
+        if (me.view.isWindowed) {
+            me.view.up('window').setTitle('History Chart ' + symbol);
+        }
+        if (!data || data.length<=0 || data[0].length<6) {
+            data =[];
+        }
+
+
+        me.chart.series[0].setData(data.slice());
+        me.chart.get('chartTop').update({name:symbol});
+        if (isFullRange && data.length > 2) {
+            me.chart.xAxis[0].setExtremes(data[0][0], data[data.length -1][0])
+        }
+
+        if (me.view.needShowVolume) {
+            var volumes = [];
+            for (var j = 0; j < data.length; j++)
+                volumes.push([data[j][0], data[j][5]]);
+            me.chart.get('chartVolume').setData(volumes);
+        }
+        if (SETTINGS.historyChart && SETTINGS.historyChart.showNewsInChart) {
+            me.clearFlags('flagNews')
+            me.initNewsService();
+            me.processRecordSymbolNews(true);
+        }
+        me.getChartTrades();
+
+    } else if (!me.isStopped){
+        Ext.defer(function(){
+            me.tryAddData.call(me, symbol, data, isFullRange)
+        }, 100);
+    }
+
+},
     getChartData: function(symbol, isFullRange){
      var me = this,chartTop,
          ls = me.lookupReference('lookupSymbol');
@@ -235,53 +291,17 @@ Ext.define('top.view.historychart.HistoryChartController', {
 
 
        }
-        function tryAddData(data) {
-            if (me.chart && me.chart.series[0]){
-                me.view.setLoading(false);
-                if (me.view.isWindowed) {
-                    me.view.up('window').setTitle('History Chart ' + symbol);
-                }
-                if (!data || data.length<=0 || data[0].length<6) {
-                    data =[];
-                }
 
-
-                me.chart.series[0].setData(data.slice());
-                me.chart.get('chartTop').update({name:symbol});
-                if (isFullRange && data.length > 2) {
-                  me.chart.xAxis[0].setExtremes(data[0][0], data[data.length -1][0])
-                }
-                //if (!ls.getValue()) {
-                //    ls.setValue(symbol);
-               // }
-                if (me.view.needShowVolume) {
-                    var volumes = [];
-                    for (var j = 0; j < data.length; j++)
-                        volumes.push([data[j][0], data[j][5]]);
-                    me.chart.get('chartVolume').setData(volumes);
-                }
-                if (SETTINGS.historyChart && SETTINGS.historyChart.showNewsInChart) {
-                    me.clearFlags('flagNews')
-                    me.initNewsService();
-                    me.processRecordSymbolNews(true);
-                }
-                me.getChartTrades();
-
-            } else if (!me.isStopped){
-                Ext.defer(tryAddData, 100);
-            }
-
-        }
         if (symbol && me.loadingSymbol !== symbol) {
             me.view.setLoading(true);
             me.loadingSymbol = symbol;
             me.historicalService.getHistorical(symbol,me.currentTab.range, me.symbolSource, function(data) {
                 me.symbolData = data;
-                tryAddData(data);
+                me.tryAddData(symbol, data, isFullRange);
             });
         } else {
             me.loadingSymbol = symbol;
-            tryAddData([]);
+            me.tryAddData(symbol,[], isFullRange);
         }
 
     },

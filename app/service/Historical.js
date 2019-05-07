@@ -19,7 +19,7 @@ Ext.define('top.service.Historical', {
               });*/
 
       function loadDataIEX() {
-          const url =   CONTROLLER.isIEXPremium() ? 'https://top.softcapital.com:5065/historical?symbol=' + encodeURI(symbol) + '&range=' + range :
+          const url =   CONTROLLER.isIEXPremium() ? CONTROLLER.proxyUrl+'/historical?symbol=' + encodeURI(symbol) + '&range=' + range :
               'https://api.iextrading.com/1.0/stock/' + encodeURI(symbol) + '/chart/' + range;
             top.tools.Util.request(url, 15000)
                 .then(function (request) {

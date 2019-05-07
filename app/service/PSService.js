@@ -52,10 +52,10 @@ Ext.define('top.service.PSService', {
         function (msg) {
           communicator.close();
          // console.log(msg);
-          me.dataCommunicatorInit(ticket, callback, true)
+          me.dataCommunicatorInit(ticket, callback)
         });
   },
-  dataCommunicatorInit: function(ticket, callback) {
+  dataCommunicatorInit: function(ticket, callback,callback2) {
       var me = this;
     me.communicator = new me.PScommunicator(me.ps.wsUri, function () {
       me.communicator.sendCommand('LOGIN', {
@@ -77,12 +77,15 @@ Ext.define('top.service.PSService', {
           return;
         }
         me.dataServerReady = true;
-        window.loginOptions =  response
-            .filter(function(row){return row.property})
-            .reduce(function(acc, row){
-              acc[row.property] = row.value;
-              return acc;
-            }, {})
+          window.loginOptions =  response
+              .filter(function(row){return row.property})
+              .reduce(function(acc, row){
+                  acc[row.property] = row.value;
+                  return acc;
+              }, {})
+          if(!window.loginOptions){
+              window.loginOptions= {};
+          }
         if(callback){
           var nameRow = response.find(function(row){
             return row.country
@@ -105,14 +108,8 @@ Ext.define('top.service.PSService', {
           me.communicator.sendCommand(c.command, c.params, c.callback);
 
         }
-        DB.db.instruments.get('symbol').then(function (data) {
-          if (data && data.data && data.data.length > 0) {
-            me.instruments = data.data;
-          } else {
-            me.loadInstruments(true);
-          }
-        })
 
+        callback2();
         Ext.defer(function () {
           me.communicator.checkPortfolioChanges = function () {
             me.requestData("portfolios");
@@ -122,6 +119,17 @@ Ext.define('top.service.PSService', {
       });
     });
   },
+
+    loadInstrumenysFromDB: function() {
+        var me =this;
+        DB.db.instruments.get('symbol').then(function (data) {
+            if (data && data.data && data.data.length > 0) {
+                me.instruments = data.data;
+            } else {
+                me.loadInstruments(true);
+            }
+        })
+    },
 
     init: function (callback, loginObj) {
         var me = this;
@@ -167,8 +175,10 @@ Ext.define('top.service.PSService', {
                         }
 
                       }
-                       me.dataCommunicatorInit(ticket)
-                      callback(true);
+                       me.dataCommunicatorInit(ticket, null, function(){
+
+                           callback(true)
+                       })
                     } else {
                         //Ext.Msg.alert('Problem', 'Login or Password is incorrect for PS Server ');
                       callback(false, msgResult);
