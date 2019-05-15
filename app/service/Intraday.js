@@ -51,17 +51,19 @@ Ext.define('top.service.Intraday', {
          })
     },
     isCorrectData: function(obj) {
-       return  obj.high && obj.low && obj.volume && obj.high !== -1 && obj.low !== -1 && obj.volume !== 0
+       return  obj.marketHigh && obj.marketLow && obj.marketVolume && obj.high !== -1 && obj.low !== -1 && obj.volume !== 0
     },
     getIntraday: function (symbol, symbolSource, callback) {
         var chartDatas = {}, hasData = false,
             me = this;
          this.currentSymbol = symbol;
+         if (me.charts[symbol]) {
+             callback(me.charts[symbol]);
+         }
        this.lastTime = 0;
         fields = ['Date', 'Open', 'High', 'Low', 'Close', 'Volume'],
             //inute":"10:04","label":"10:04 AM","high":0,"low":0,"average":0,"volume":0,"notional":0,"numberOfTrades":0,"changeOverTime
-            fieldsIEX = ['high', 'high', 'low', 'low', 'volume'];
-
+            fieldsIEX = ['high', 'high', 'low', 'low', 'marketVolume'];
 
         function loadDataIEX() {
             if (me.charts[symbol]) {
@@ -82,7 +84,7 @@ Ext.define('top.service.Intraday', {
                     }
                     var rows = [], lastDate= null, hm;
                     allData.forEach(function (obj) {
-                        if (obj.high !== -1 && obj.low !== -1 && obj.volume !== 0) {
+                        if (me.isCorrectData(obj)) {
 
                             var date = obj.date.substring(6),
                                 day = new Date(obj.date.substring(0,4), parseInt(obj.date.substring(4,6))-1,date),
@@ -138,7 +140,7 @@ Ext.define('top.service.Intraday', {
                                         }));
                                     }
                                lastDate = date;
-                                if (row.length > 3) {
+                               if (row.length > 3) {
                                     rows.push(row);
                                 }
 
@@ -239,7 +241,7 @@ Ext.define('top.service.Intraday', {
                                 day.setMilliseconds(0);
                                 var row = [day.getTime()];
                                 if (row[0] > lastTime) {
-                                    if (obj.high !== -1 && obj.low !== -1 ) {
+                                    if (me.isCorrectData(obj) ) {
                                         row.push.apply(row, fieldsIEX.map(function (nm) {
                                             return nm ? parseFloat(obj[nm]) : 0
                                         }));

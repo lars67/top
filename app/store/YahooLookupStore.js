@@ -27,7 +27,7 @@ Ext.define('top.store.YahooLookupStore', {
           console.log(operation,eOpts);
           var query = operation.config.params.q;
           var service = CONTROLLER.getPSService();
-          var records = service.searchInstruments.call(service, query)
+          var records = CONTROLLER.iEXInstrumentService.searchInstruments( query)
           store.loadData(records);
                   var    serverFiles = CONTROLLER.serverFiles;
                   if (CONTROLLER.fix && !this.isForex) {

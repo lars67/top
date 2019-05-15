@@ -254,7 +254,10 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
             if (symbol) {
                 me.view.setLoading(true);
                 me.intradayService.getIntraday(symbol,  me.symbolSource, function (data) {
-                    tryAddData(data)
+                    if (symbol ===   me.intradayService.currentSymbol || !data.add ){
+                        tryAddData(data)
+                    }
+
                 });
             } else {
                 tryAddData([]);
@@ -470,6 +473,7 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                     valueDecimals: 4
                 },
                 yAxis: 1
+
             });
             chartYAxis.push(
                 {
@@ -479,7 +483,9 @@ Ext.define('top.view.intradaychart.IntradayChartController', {
                     height: 100,
                     offset: 0,
                     lineWidth: 1,
-                    id: "yaxi2"
+                    id: "yaxi2",
+                    min:0,
+
                 }
             );
 

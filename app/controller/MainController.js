@@ -16,7 +16,8 @@ Ext.define('top.controller.MainController', {
         'top.service.fix.Controller',
         'top.service.PSService',
         'top.service.IEXDeepBook',
-        'top.service.IEXCompanyService'
+        'top.service.IEXCompanyService',
+        'top.service.IEXInstrumentService'
 
 ],
 
@@ -36,7 +37,7 @@ Ext.define('top.controller.MainController', {
         }]
     },
     iexToken: 'pk_74f7dc2db202474f85b0150b77043706',
-    proxyUrl: 'https://top.softcapital.com:5065',//https://localhost:5065',//https://apisse-tops.iextrading.com/1.0/
+    proxyUrl: 'https://top.softcapital.com:5065',//, https://apisse-tops.iextrading.com/1.0/
     getIEXUrl: function(endpoint, query){
       var isIEX2 = window.loginOptions['IEX Premium'] === 'Yes';
       return isIEX2 ?  Ext.String.format('https://cloud.iexapis.com/beta/{0}?token=pk_74f7dc2db202474f85b0150b77043706&{1}', endpoint, query ) :
@@ -152,6 +153,7 @@ onLaunch: function () {
                         }
 
                     });
+                    me.iEXInstrumentService = Ext.create('top.service.IEXInstrumentService', {});
                     top.service.SymbolSector.load();
                     me.cache =  Ext.create('top.service.Cache');
 
@@ -472,6 +474,10 @@ onLaunch: function () {
         } else {
             return true;
         }
+    },
+
+    loadInstruments: function() {
+
     }
 
 

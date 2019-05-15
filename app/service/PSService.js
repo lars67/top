@@ -10,7 +10,7 @@ Ext.define('top.service.PSService', {
     delayedCommands: [],
     messagesTypes1: [],
     currencies: null,
-    instruments: [],
+   // instruments: [],
     needFireEvent: ['add_trade', 'delete_trade'],
 
     reInit: function (callback, loginObj) {
@@ -120,16 +120,7 @@ Ext.define('top.service.PSService', {
     });
   },
 
-    loadInstrumenysFromDB: function() {
-        var me =this;
-        DB.db.instruments.get('symbol').then(function (data) {
-            if (data && data.data && data.data.length > 0) {
-                me.instruments = data.data;
-            } else {
-                me.loadInstruments(true);
-            }
-        })
-    },
+
 
     init: function (callback, loginObj) {
         var me = this;
@@ -408,7 +399,7 @@ Ext.define('top.service.PSService', {
         }
         return sec;
     },
-
+/*
   loadInstruments: function (isLoad) {
     var me = this;
     if (isLoad) {
@@ -464,7 +455,7 @@ Ext.define('top.service.PSService', {
         return result;
   },
 
-
+*/
     PScommunicator: function (wsUri, openCallback, loginCallback) {
         var websocket = new WebSocket(wsUri);
         var msgID = 0;

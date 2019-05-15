@@ -66,7 +66,15 @@ Ext.define('top.view.settings.IEXTab', {
             text: STRINGS.get('loadInstruments'),
             width: 150,
             handler: function(){
-              CONTROLLER.getPSService().loadInstruments(true);
+              me.setLoading(true);
+              CONTROLLER.iEXInstrumentService.loadInstruments(true, function(isError, len){
+                  if(len) {
+                      CONTROLLER.showNotification('' ,'Instruments', 'Loaded <b>' + len + '</b> instruments',  3000);
+                  }
+                  me.setLoading(false);
+              })
+
+
             }
           }]
       },
