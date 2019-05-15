@@ -177,7 +177,11 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
 
     setChartData: function (record) {
         this.chartInitialized = false;
+
         if (record) {
+            if(this.portfolio_id === record.portfolio_id){
+                return;
+            }
             this.portfolio_id = record.portfolio_id;
             this.record = record;
         }
@@ -196,32 +200,22 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
         if (!oper || oper == 1) { //full data
             me.setLoading(false);
             me.hasData = true;
-            if (oper == 2) {
-                Ext.each(data, function (d) {
-                    me.appendChanges(d, oper);
-                });
-            } else {
-                me.data = data;
-            }
+            me.data = data;
             if (me.initialized) me.initData();
         } else {
             if (oper) {
-                Ext.each(data, function (d) {
-                    me.appendChanges(d, oper);
+                 Ext.each(data, function (d) {
+                     if (JSON.stringify(d) !== JSON.stringify(me.data[d.position_id] || {} )) {
+
+                         me.appendChanges(d, oper);
+                     }
                 });
+                me.applyChanges();
             }
         }
     },
 
 
-    checkChanges: function () {
-        var me = this;
-        me.updateChartTimer = Ext.defer(function () {
-            me.updateChartTimer = 0;
-            me.applyChanges();
-            me.checkChanges();
-        }, 1000);
-    },
 
     appendChanges: function (d, oper) {
         var me = this;
@@ -229,11 +223,13 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
 
             var rec = me.changes[d.position_id];
             if (rec) {
+
                 rec = {oper: oper, data: d};
             } else {
                 me.changes[d.position_id] = {oper: oper, data: d};
+
             }
-            me.applyChanges();
+
         }
 
     },
@@ -279,7 +275,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                 me.changes = {};
                 me.prepareData(me.data).then(function (data) {
                     me.chartData = data;
-                    if (!Array.isArray(me.chartData.data)) {
+                    if (!Array.isArray(me.chartData.data) || me.chart.series.length ===1) {
                         me.chart.series[0].setData(me.chartData.data);
                     } else {
                         me.chartData.data.forEach(function (data, i) {
@@ -306,12 +302,16 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
         if ((me.initialized || recreateChart ) && me.hasData && !me.chartInitialized && !me.closing)
             me.otherInitialized(function () {
                 me.chartInitialized = true;
+                if (!Array.isArray(me.data[0]))  {
+                    me.data[0] = [];
+                }
                 me.prepareData(me.data).then(function (data) {
                     me.chartData = data;
                     me.createChart(true);//recreateChart);
                     if (me.isWindowed) {
                         me.portfolioComboInit();
                         WINDOWSMNG.on('portfolios_row_change', me.portfoliosRow_Change, me);
+                        WINDOWSMNG.on('portfolio_content_portfolios_change', me.portfoliosContentRow_Change, me);
                     }
                 })
             });
@@ -322,7 +322,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
     createChart: function (recreateChart) {
         var me = this;
 
-        if (me.chart && !recreateChart) {
+        if (me.chart && me.chart.series && !recreateChart) {
             me.chart.series[0].remove(false);
             var opts = {
                 type: me.chartType,
@@ -344,6 +344,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                 me.createColumnChart();
             else if (me.chartType == 'line')
                 me.createLineChart();
+
         }
         setTimeout(function () {
             me.setChartSize();
@@ -676,9 +677,17 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
             me.currentPortfolioRecord = rowObj.record;
         }
     },
-    /*portfolioContentRowChanged: function(recorsObj){
-        console.log('CHART',this.chartType, recorsObj );
-    },*/
+    portfoliosContentRow_Change: function(recorsObj){
+        var me = this;
+        if (!me.up('window') || !me.up('window').isVisible()) {
+            return;
+        }
+        if (me.isDynamic) {
+            me.setChartData(recorsObj.record);
+        } else {
+            me.currentPortfolioRecord = recorsObj.record;
+        }
+    },
     onCloseWin: function () {
         var me = this;
         me.closing = true;
@@ -698,6 +707,7 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
         }
         if (me.isWindowed) {
             WINDOWSMNG.un('portfolios_row_change', me.portfoliosRow_Change, me);
+            WINDOWSMNG.un('portfolio_content_portfolios_change', me.portfoliosRow_Change, me);
         }
         me.destroy();
     }

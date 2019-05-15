@@ -129,7 +129,7 @@ Ext.define("top.view.portfolio.portfolioContent", {
             componentCls: 'dynamic-button',
             handler: 'dynamicButton'
           },
-          {
+          /*{
             xtype:'button',
             enableToggle: true,
             scale: 'small',
@@ -139,7 +139,7 @@ Ext.define("top.view.portfolio.portfolioContent", {
             iconCls:'icon-master',
             componentCls: 'dynamic-button',
             handler: 'dynamicButtonMaster'
-          },
+          },*/
             {
                 iconCls:'icon_tools',
                 reference:'settingsButton',

@@ -1,6 +1,7 @@
 Ext.define('top.view.portfolio.portfolioRegionChart', {
     extend:'top.view.portfolio.portfolioBaseChart',
     alias:'widget.portfolioregionchart',
+    isWindowed:true,
 
     getWinConfig:function (par) {
         var parentGetWinConfig = top.view.portfolio.portfolioBaseChart.prototype.getWinConfig;

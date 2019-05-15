@@ -58,7 +58,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             {
                 columns: columns,
                 isDynamic: this.view.isDynamic,
-                isDynamicMaster: this.view.isDynamicMaster,
+           //     isDynamicMaster: this.view.isDynamicMaster,
                 record: this.view.record
             });
     },
@@ -76,7 +76,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             w = this.view.up('window'),
             contr = me;
         contr.lookupReference('dynamicButton').setPressed(!!me.view.isDynamic);
-        contr.lookupReference('dynamicMaster').setPressed(!!me.view.isDynamicMaster);
+     //   contr.lookupReference('dynamicMaster').setPressed(!!me.view.isDynamicMaster);
         if (me.view.record) {
             me.portfolio_id = me.view.record.portfolio_id;
         } else if (me.view.portfolio_id) {
@@ -970,10 +970,10 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         this.portfolio_id = this.view.portfolio_id = r.portfolio_id;
         this.setTitle();
         this.prepareData();
-        if (this.view.isDynamicMaster) {
-          WINDOWSMNG.fireEvent('portfolio_content_portfolios_change', {record: record});
-        }
-    },
+       // if (this.view.isDynamicMaster) {
+          WINDOWSMNG.fireEvent('portfolio_content_portfolios_change', {record: r});
+        //}
+      },
 
 
     portfoliosRowChanged : function (rowObj, id) {
@@ -985,6 +985,7 @@ Ext.define('top.view.portfolio.portfolioContentController', {
             me.setDynamic(rowObj.record);
         else
             me.currentPortfolioRecord = rowObj.record;
+
     },
 
     settingsButton : function(widget, event) {
@@ -993,8 +994,9 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     },
 
     selectPortfolioHandler: function(combo, record, eOpts){
-        if (record && record.data)
+        if (record && record.data) {
             this.setDynamic(record.data);
+        }
     },
 
 
@@ -1006,10 +1008,10 @@ Ext.define('top.view.portfolio.portfolioContentController', {
         }
     },
 
-    dynamicButtonMaster: function (btn) {
-      var view = this.view;
-      view.isDynamicMaster = btn.pressed;
-    },
+   // dynamicButtonMaster: function (btn) {
+    //  var view = this.view;
+    //  view.isDynamicMaster = btn.pressed;
+   // },
 
     beforeDropProvider: function (node, data, overModel, dropPosition, dropHandlers) {
         var record = data.records[0];

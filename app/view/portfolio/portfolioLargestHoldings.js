@@ -1,6 +1,7 @@
 Ext.define('top.view.portfolio.portfolioLargestHoldings', {
     extend:'top.view.portfolio.portfolioBaseChart',
     alias:'widget.portfoliolargestholdings',
+    isWindowed:true,
 
     getWinConfig:function (par) {
         var parentGetWinConfig = top.view.portfolio.portfolioBaseChart.prototype.getWinConfig;

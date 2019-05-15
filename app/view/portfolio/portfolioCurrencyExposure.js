@@ -1,6 +1,8 @@
 Ext.define('top.view.portfolio.portfolioCurrencyExposure', {
     extend:'top.view.portfolio.portfolioBaseChart',
     alias:'widget.portfoliocurrencyexposure',
+    isWindowed:true,
+
     getWinConfig:function (par) {
         var parentGetWinConfig = top.view.portfolio.portfolioBaseChart.prototype.getWinConfig;
         var obj =  parentGetWinConfig.call(this,par);
