@@ -39,14 +39,14 @@ Ext.define('top.controller.MainController', {
     iexToken: 'pk_74f7dc2db202474f85b0150b77043706',
     proxyUrl: 'https://top.softcapital.com:5065',//, https://apisse-tops.iextrading.com/1.0/
     getIEXUrl: function(endpoint, query){
-      var isIEX2 = window.loginOptions['IEX Premium'] === 'Yes';
+      var isIEX2 = CONTROLLER.isIEXPremium();
       return isIEX2 ?  Ext.String.format('https://cloud.iexapis.com/beta/{0}?token=pk_74f7dc2db202474f85b0150b77043706&{1}', endpoint, query ) :
           Ext.String.format('https://api.iextrading.com/1.0/{0}?{1}', endpoint, query )
 
     },
-    isIEXPremium : function(){return  window.loginOptions['IEX Premium'] === 'Yes'} ,
-  getIEXSSEUrl: function(endpoint, query){
-    var isIEX2 = window.loginOptions['IEX Premium'] === 'Yes';
+    isIEXPremium : function(){return true},// window.loginOptions['IEX Premium'] === 'Yes'} ,
+    getIEXSSEUrl: function(endpoint, query){
+    var isIEX2 = CONTROLLER.isIEXPremium();
     var url = isIEX2 ? //'https://localhost:5065/quotes?symbols={1}':
                        'https://top.softcapital.com:5065/quotes?symbols={1}':// https://cloud-sse.iexapis.com/beta/{0}?symbols={1}&token=pk_74f7dc2db202474f85b0150b77043706' :
                        'https://apisse-tops.iextrading.com/1.0/{0}?symbols={1}';

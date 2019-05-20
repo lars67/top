@@ -51,7 +51,7 @@ Ext.define('top.service.Intraday', {
          })
     },
     isCorrectData: function(obj) {
-       return  obj.marketHigh && obj.marketLow && obj.marketVolume && obj.high !== -1 && obj.low !== -1 && obj.volume !== 0
+       return  obj.high && obj.low && obj.volume && obj.open && obj.close
     },
     getIntraday: function (symbol, symbolSource, callback) {
         var chartDatas = {}, hasData = false,
@@ -63,7 +63,7 @@ Ext.define('top.service.Intraday', {
        this.lastTime = 0;
         fields = ['Date', 'Open', 'High', 'Low', 'Close', 'Volume'],
             //inute":"10:04","label":"10:04 AM","high":0,"low":0,"average":0,"volume":0,"notional":0,"numberOfTrades":0,"changeOverTime
-            fieldsIEX = ['high', 'high', 'low', 'low', 'marketVolume'];
+            fieldsIEX = ['marketOpen', 'marketHigh', 'marketLow', 'marketClose', 'marketVolume'];
 
         function loadDataIEX() {
             if (me.charts[symbol]) {

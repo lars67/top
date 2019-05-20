@@ -10,13 +10,6 @@ Ext.define('top.service.Historical', {
         fields = ['Date', 'Open', 'High', 'Low', 'Close', 'Volume', 'Adj Close'];
         fieldsIEX = ['open', 'high', 'low', 'close', 'volume'];//, 'unadjustedClose'];
 
-      /*top.tools.Util.request('`https://api.iextrading.com/1.0/ref-data/symbols', 15000)
-          .then(function (request) {
-             console.log('>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>',request)
-          },
-              function (err) {
-                console.log('>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>',err);
-              });*/
 
       function loadDataIEX() {
           const url =   CONTROLLER.isIEXPremium() ? CONTROLLER.proxyUrl+'/historical?symbol=' + encodeURI(symbol) + '&range=' + range :

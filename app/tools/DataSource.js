@@ -224,7 +224,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
         if(!me.symbolsCommon) {
           me.symbolsCommon = {};
         }
-        if (window.loginOptions['IEX Premium'] === 'Yes'){
+        if (CONTROLLER.isIEXPremium()){
                me.symbolsCommon[s]={iexGet:true,
           src :'iex'};
           resolve(me.symbolsCommon[s])
@@ -273,7 +273,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     }
     function mapFromIEX(data) {
       var row = {Currency: 'USD', country: 'United States', iex: true},
-          isIEXv2 = window.loginOptions['IEX Premium'] && (window.loginOptions['IEX Premium'] === 'Yes')
+          isIEXv2 = CONTROLLER.isIEXPremium()
       Ext.iterate(data, function (key, value) {
         if ((f = isIEXv2 ? me.mapIEXv2[key] : me.mapIEX2[key])) {
           row[f] = value;
@@ -347,7 +347,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
 
     function mapFromIEX(data) {
       var row = {Currency: 'USD', country: 'United States', iex: true},
-          isIEXv2 = window.loginOptions['IEX Premium'] && (window.loginOptions['IEX Premium'] === 'Yes')
+          isIEXv2 = CONTROLLER.isIEXPremium();
       Ext.iterate(data, function (key, value) {
         if ((f = isIEXv2 ? me.mapIEXv2[key] : me.mapIEX2[key])) {
 
