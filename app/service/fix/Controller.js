@@ -135,8 +135,9 @@ Ext.define('top.service.fix.Controller', {
     me.sessions.forEach(function(session){
       if (session.connected) {
         me.logoutSession(session.sessionName);
+        session && session.close();
       }
-      session && session.close();
+
     })
   },
   logoutSession:function (sessionName) {

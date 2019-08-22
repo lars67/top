@@ -95,8 +95,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
           handler: me.switchSourceType.bind(me)
         });
 
-        me.gridContextMenu = Ext.create('Ext.menu.Menu', {
-            items:[
+         var items = [
                 Ext.create('Ext.Action', {
                     iconCls:'icon-intraday-chart',
                     text:STRINGS.get('intradayChart'),
@@ -143,45 +142,50 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                     iconCls:'icon-order',
                     text: STRINGS.get('staticOrder'),
                     handler:function (widget, event) {
-                        if (me.hasSecurity(me.contextViewRecord)) {
+                        //if (me.hasSecurity(me.contextViewRecord)) {
                             WINDOWSMNG.recreateOneWindow('top.view.order.staticOrderWin',
                                 {
                                     record:me.contextViewRecord.data
                                 });
-                        } else {
-                            Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
-                        }
+                        //} else {
+                         //   Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
+                        //}
                     }
                 }),
                 Ext.create('Ext.Action', {
                     iconCls:'icon-order',
                     text:STRINGS.get('order'),
                     handler:function (widget, event) {
-                        if (me.hasSecurity(me.contextViewRecord)) {
                             WINDOWSMNG.recreateOneWindow('top.view.order.orderWin',
                                 {
                                     symbol: me.contextViewRecord.data.Symbol, record: me.contextViewRecord.data,
                                     priceColumnName: me.contextRecordColumnName
                                 });
-                        } else {
-                            if (SETTINGS.portfolioServer) {
-                               //try to use PS
-                                WINDOWSMNG.recreateOneWindow('top.view.order.orderWin',
-                                    {
-                                        isTrade: true,
-                                        isPS:true,
-                                        symbol: me.contextViewRecord.data.Symbol, record: me.contextViewRecord.data,
-                                        priceColumnName: me.contextRecordColumnName
-                                    });
-                            } else {
-                                Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
-                            }
+
+                          }
+                })];
+                if (SETTINGS.portfolioServer && me.contextViewRecord && !me.contextViewRecord.data.security) {
+                    items.push(Ext.create('Ext.Action', {
+                        iconCls:'icon-order',
+                        text:STRINGS.get('trade'),
+                        handler:function (widget, event) {
+
+                                    WINDOWSMNG.recreateOneWindow('top.view.order.orderWin',
+                                        {
+                                            isTrade: true,
+                                            isPS:true,
+                                            symbol: me.contextViewRecord.data.Symbol, record: me.contextViewRecord.data,
+                                            priceColumnName: me.contextRecordColumnName
+                                        });
+
 
                         }
-                    }
-                }),
-                '-',
-                Ext.create('Ext.Action', {
+                    }))
+                }
+
+
+                items.push('-'),
+                    items.push(Ext.create('Ext.Action', {
                     iconCls:'icon-remove-symbol',
                     text:STRINGS.get('removeSymbol'),
                     handler:function (widget, event) {
@@ -189,14 +193,15 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                         me.rebuildSymbols([me.contextViewRecord]);
                     }
 
-                }),
-                '-',
-              me.sourceTypeFix,
-              me.sourceTypeIex
+                })),
+                items.push( '-'),
+                items.push(me.sourceTypeFix),
+                items.push(me.sourceTypeIex)
 
-        ]
 
-        });
+        me.gridContextMenu = Ext.create('Ext.menu.Menu', {items:items})
+
+
        if ( me.lookupReference('lookupSymbol')) {
             me.lookupReference('lookupSymbol').getStore().useGroups = true;
 
@@ -935,15 +940,12 @@ Ext.define('top.view.marketgrid.MarketGridController', {
             isSell = dataIndex === 'Bid',
             isBuy  = dataIndex === 'Ask';
         if (isBuy || isSell ) {
-            if (this.hasSecurity(record)) {
                 WINDOWSMNG.recreateOneWindow('top.view.order.orderWin',
                     {
                         symbol: record.data.Symbol, record: record.data,
                         priceColumnName: dataIndex
                     });
-            } else {
-                Ext.Msg.alert('Problem', 'Security info unknown for current symbol/exchange');
-            }
+
         }
     },
 

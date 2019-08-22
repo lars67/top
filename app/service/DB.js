@@ -29,13 +29,7 @@ Ext.define('top.service.DB',{
         });
         this.db.open().then (function(){
             console.log ("opened");
-        /*  me.checkInstruments()
-              .then(function(recs){
-                me.callback(!recs);
-              })
-              ['catch'](function(err){
-            me.callback(true);
-          });*/
+
             me.callback();
         })['catch']('NoSuchDatabaseError', function(e) {
             // Database with that name did not exist
@@ -71,6 +65,7 @@ Ext.define('top.service.DB',{
 
 
     getParam:function(key) {
+        console.log('getParam', key);
         return this.db.params.get(key)
     },
     setParam:function(key, value){

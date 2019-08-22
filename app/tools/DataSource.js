@@ -75,7 +75,10 @@ Ext.define('top.tools.DataSource', {
     "lastSalePrice": "LastTradePrice",
     "lastSaleSize": "LastTradeVolume",
 
-    "lastSaleTime":"LastTradeTime"
+    "lastSaleTime":"LastTradeTime",
+     "change": "Change",
+     "changePercent": "ChangePercent",
+     "volume": "Volume",
 
   },
 
@@ -89,10 +92,7 @@ Ext.define('top.tools.DataSource', {
     "avgTotalVolume": "Volume",
     "latestPrice": "LastTradePrice",
     "latestVolume": "LastTradeVolume",
-
     "latestUpdate":"LastTradeTime",
-
-
     "companyName": "Name",
     "primaryExchange": "StockExchange",
     "open" :"Open",
@@ -102,6 +102,9 @@ Ext.define('top.tools.DataSource', {
     "marketCap":"MarketCap",
     "peRatio":"PE_Ratio",
     "ytdChange": "YtdChange",
+    "change": "Change",
+    "changePercent": "ChangePercent",
+    "volume": "Volume",
 
   },
 
@@ -275,12 +278,18 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
       var row = {Currency: 'USD', country: 'United States', iex: true},
           isIEXv2 = CONTROLLER.isIEXPremium()
       Ext.iterate(data, function (key, value) {
-        if ((f = isIEXv2 ? me.mapIEXv2[key] : me.mapIEX2[key])) {
+        const f = isIEXv2 ? me.mapIEXv2[key] : me.mapIEX2[key];
+        if (f) {
           row[f] = value;
           if (key === 'lastSaleTime'){
             row[f] = dateToMMDDhhmmss(new Date(row[f]))
 
           }
+          if (key === 'changePercent') {
+              row[f] = Math.round( 10000*row[f])/100
+          }
+        } else {
+        //  row[key] = value;
         }
       })
       return row;

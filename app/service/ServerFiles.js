@@ -93,6 +93,7 @@ setDatas: function(datas) {
         var me = this;
         DB.getParam('build').then (
             function(v){
+                console.log('V=',v,SETTINGS.build) ;
                 if (!v || SETTINGS.build != v.value) {
                     me.load();
                 } else {

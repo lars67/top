@@ -6,18 +6,22 @@ Ext.define('top.service.IEXInstrumentService', {
 
     constructor: function(config){
        this.initConfig(config);
-       this.loadInstrumentsFromDB();
-    },
+     },
 
     loadInstrumentsFromDB: function() {
         var me =this;
+        var deferred = new Ext.Deferred();
         DB.db.instruments.get('symbol').then(function (data) {
             if (data && data.data && data.data.length > 0) {
                 me.instruments = data.data;
+                deferred.resolve();
             } else {
-                me.loadInstruments(true);
+                me.loadInstruments(true, function() {
+                    deferred.resolve();
+                });
             }
         })
+        return deferred.promise;
     },
     request: function (timeout) {
         var me = this;

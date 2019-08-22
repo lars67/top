@@ -51,7 +51,7 @@ Ext.define('top.service.Intraday', {
          })
     },
     isCorrectData: function(obj) {
-       return  obj.high && obj.low && obj.volume && obj.open && obj.close
+       return  obj.marketHigh && obj.marketLow && obj.marketVolume && obj.marketOpen && obj.marketClose
     },
     getIntraday: function (symbol, symbolSource, callback) {
         var chartDatas = {}, hasData = false,
@@ -116,9 +116,10 @@ Ext.define('top.service.Intraday', {
 
         if (CONTROLLER.isIEXPremium()){
             if (!me.iexSubscriber) {
-                console.log('----------------SUBSCR');
+                console.log('----------------SUBSCRIBE', symbol);
+                var isSymbolChanged = true;
                 me.iexSubscriber  = Ext.create('top.service.SSENewsSubscriber', {endPoint:'intraday',callback:function(ar){
-                        console.log('/INTRADAYYYYYYYYYYYYY', symbol, me.currentSymbol,ar);
+                        console.log('/INTRADAYYYYYYYYYYYYY', symbol, me.currentSymbol, ar);
                         if( me.charts[me.currentSymbol] && me.charts[me.currentSymbol].length) {
                             var rez={}, rows =[];
                            for (var j = 0; j <ar.length; j++) {
@@ -140,23 +141,32 @@ Ext.define('top.service.Intraday', {
                                         }));
                                     }
                                lastDate = date;
-                               if (row.length > 3) {
+                               if (row.length === 6) {
                                     rows.push(row);
-                                }
+                               }
 
 
                             }
                            if (!me.charts[me.currentSymbol]) {
                                rez = rows;
-                               me.charts[me.currentSymbol]=rows;
-                           } else {
-                               const lastTimeSymbol = me.charts[me.currentSymbol][ me.charts[me.currentSymbol].length -1][0]
-                               rows = rows.filter(function(r){return r[0]>lastTimeSymbol })
-                               rez.add = rows;
+                               me.charts[me.currentSymbol] = rows;
+                            } else {
+                               const lastTimeSymbol = me.charts[me.currentSymbol][me.charts[me.currentSymbol].length - 1][0]
+                               rows = rows.filter(function (r) {
+                                   return r[0] > lastTimeSymbol
+                               })
                                if (rows.length > 0) {
                                    me.charts[me.currentSymbol].push.apply(me.charts[me.currentSymbol], rows);
                                }
+                               if (isSymbolChanged) {
+                                   rez.add = me.charts[me.currentSymbol];
+                                   isSymbolChanged =false
+                               } else {
+                                   rez.add = rows;
+                               }
                            }
+
+
 
                             var processed = false;
                             callback(rez);

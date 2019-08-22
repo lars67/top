@@ -573,8 +573,7 @@ Ext.define('top.service.PSService', {
                         me.checkPortfolioChanges();
                     }
                     var id = findMessageId(req[2][0]);
-                   // console.log('$PS< id=' + id + ' ' + req[2][0]);
-                    if (id && handlers[id]) {
+                   if (id && handlers[id]) {
                         var fn, hndl = handlers[id];
                         if (typeof hndl !== 'function') {
                             fn = hndl.handler;
@@ -600,8 +599,12 @@ Ext.define('top.service.PSService', {
                                         });
                                         return row;
                                     });
+                                console.log('<<<' ,id, rez);
+
                                 fn(rez, id, xmlData);
                             } else {
+                                console.log('<<<' ,id, req[0] || req[2][0].indexOf('<row') >= 0 ? top.tools.Util.parseXML(req[2][0]) : req[2][0]);
+
                                 fn(req[0] || req[2][0].indexOf('<row') >= 0 ? top.tools.Util.parseXML(req[2][0]) : req[2][0], id, xmlData);
                             }
                         }
@@ -673,6 +676,7 @@ Ext.define('top.service.PSService', {
             if (!params.messageId) {
                 params.messageId = msgID++;
             }
+            console.log('>>>',command, params)
             var idh = sendRequest(createXMLRequest(command, params));
             if (callback && idh >= 0)
                 handlers[idh] = callback;

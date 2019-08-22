@@ -148,6 +148,7 @@ Ext.define('top.view.order.staticOrderWinController', {
     me.sent = false;
     me.oldPrice = -1;
     $(me.ows_vol).val(SETTINGS.general.defaultVolume);
+
     if (me.record && me.record.Symbol &&  me.record.security) {
       me.setVolPrice();
       viewModel.set("noRecord", false);
@@ -167,9 +168,9 @@ Ext.define('top.view.order.staticOrderWinController', {
     viewModel = me.getViewModel(),
         exs = viewModel.get('exchange'),
         secObj = ( me.lookupReference('exchange').selection && me.lookupReference('exchange').selection.data) ||
-            me.record.security;
+            me.recordSecurity;
 
-    if (secObj.exchange && me.record.security && !secObj.server){//default pair exs server
+    if (secObj.exchange && me.recordSecurity && !secObj.server){//default pair exs server
       secObj = me.lookupReference('exchange').store.data.findBy(function(item){
         return item.data.server == secObj.exchange;
       });
@@ -180,7 +181,7 @@ Ext.define('top.view.order.staticOrderWinController', {
       }
     }
 
-    if (!me.record.security && !secObj[22] &&  !secObj[48]) {
+    if (!me.recordSecurity && !secObj[22] &&  !secObj[48]) {
       secObj = me.lookupReference('exchange').store.data.findBy(function(item){
         return item.data.server == secObj.exchange;
       });
@@ -323,16 +324,30 @@ Ext.define('top.view.order.staticOrderWinController', {
   setVolPrice: function(skipSetPrice) {
     var me = this,
         viewModel = me.getViewModel();
-    if (me.record && me.record.Symbol && me.record.security) {
+
+    if (me.record && !me.record.security) {
+      if (me.record.rawSecurity) {
+        me.recordSecurity = me.record.rawSecurity;
+      }
+      CONTROLLER.fix.getSecurity(me.record.Symbol).then(
+          function (securites) {
+            me.record.rawSecurity = securites.length > 0 ? securites[0] : null;
+            me.recordSecurity = me.record.rawSecurity;
+          })
+    } else if (me.record  && me.record.security) {
+      me.recordSecurity = me.record.security;
+    }
+
+    if (me.record && me.record.Symbol && me.recordSecurity) {
       me.setPrice();
       CONTROLLER.fix.getSecurity(me.record.Symbol).then (function(symbolExchanges){
         if (symbolExchanges.length <= 0){
-          symbolExchanges = [me.record.security.server]
+          symbolExchanges = [me.recordSsecurity.server]
         }
         me.lookupReference('exchange').setStore(me.createStore(symbolExchanges));
       })
 
-      viewModel.set('exchange', me.record.security.server);
+      viewModel.set('exchange', me.recordSecurity.server);
 
      var service = CONTROLLER.getPSService();
      if (!service.portfolios) {

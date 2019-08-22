@@ -130,9 +130,11 @@ onLaunch: function () {
                     me.serverFiles = Ext.create('top.service.ServerFiles');
                     console.log('me.serverFiles.fillDB');
                     me.serverFiles.fillDB();
-
                     me.serverFiles.on('filled', function(){
                         console.log('me.serverFiles.fillDB filled me.loginStarted='+me.loginStarted);
+                        me.iEXInstrumentService = Ext.create('top.service.IEXInstrumentService', {});
+                        var promiseInstruments = me.iEXInstrumentService.loadInstrumentsFromDB();
+
                         if (!!me.controlInitialized) {
                            ////$$$$ window.user_login ='notApp'; //not app
                             SETTINGS.loadUserSettings(function() {
@@ -147,14 +149,13 @@ onLaunch: function () {
                         } else {
                             if (!me.loginStarted && !!window.user_login){
                                 me.wsname = 'top_' + window.user_login;
-                                me.onLogin("OK");
+                                me.onLogin("OK", promiseInstruments);
                                 me.loginStarted = true;
                             }
                         }
 
                     });
-                    me.iEXInstrumentService = Ext.create('top.service.IEXInstrumentService', {});
-                    top.service.SymbolSector.load();
+                   top.service.SymbolSector.load();
                     me.cache =  Ext.create('top.service.Cache');
 
 
@@ -219,14 +220,6 @@ onLaunch: function () {
         SETTINGS = Ext.create('top.service.Settings', {wsname: me.wsname, dataPath: me.dataPath});
 
         Ext.StoreManager.add('top.store.YahooLookupStore', Ext.create('top.store.YahooLookupStore'));
-        window.YAHOO = {util:{ScriptNodeDataSource:{}}};
-        //YAHOO.util.ScriptNodeDataSource.callbacks
-        window.YAHOO.util.ScriptNodeDataSource['callbacks'] = function(){
-            var store = Ext.getStore('top.store.YahooLookupStore');
-            if (Ext.data.JsonP['callback' +(store.recCount+1)]) {
-                Ext.data.JsonP['callback' + (store.recCount + 1)].apply(this, arguments);
-            }
-        };
         window.CONTROLLER = me;
         loadSettings();
         me.iexBook = Ext.create('top.service.IEXDeepBook');
@@ -299,25 +292,32 @@ onLaunch: function () {
         }
     },
 
-    onLogin : function() {
+    showDesktop:  function() {
+        var me = this;
+        WINDOWSMNG = me.windowsMng = Ext.create('top.tools.WindowsMng', {wsname: me.wsname});
+        me.showView('top.view.main.Main');
+        DB.getParam("portfolio").then(function (doc) {
+          if (doc) Ext.merge(SETTINGS.portfolio, doc.value);
+        });
+        me.defaultPortfolioObserver  = Ext.create('top.service.DefaultPortfolioObserver');
+
+    },
+    onLogin : function(rez, promiseInstruments) {
         var me = this;
         if (me.loginStarted) {
             return;
         }
-
-
         SETTINGS.loadUserSettings(function() {
 
             me.fix = Ext.create('top.service.fix.Controller');
             me.fix.init();
-            WINDOWSMNG = me.windowsMng = Ext.create('top.tools.WindowsMng', {wsname: me.wsname});
-            me.showView('top.view.main.Main');
-          DB.getParam("portfolio").then(function (doc) {
-            if (doc) Ext.merge(SETTINGS.portfolio, doc.value);
-          });
-          me.defaultPortfolioObserver  = Ext.create('top.service.DefaultPortfolioObserver');
-
-
+            if (!promiseInstruments) {
+                me.showDesktop();
+             } else {
+                promiseInstruments.then(function(){
+                    me.showDesktop();
+                 })
+            }
         });
     },
        /* function loadGroup() {

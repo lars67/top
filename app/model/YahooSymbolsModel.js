@@ -23,7 +23,7 @@ Ext.define('top.model.YahooSymbolsModel', {
         {name: 'Low',type: 'float', align:'right', yahoo:'', c:0 },
         {name: 'MarketCap',type: 'float', align:'right', yahoo:'', c:0 },
         {name: 'PE_Ratio',type: 'float', align:'right', yahoo:'', c:0 },
-        {name:  'YtdChange',type: 'float', align:'right', yahoo:'', c:0 },
+        {name: 'YtdChange',type: 'float', align:'right', yahoo:'', c:0 },
 
 //        {name: 'WeekLow', type: 'float', align:'right', yahoo:'j'},
 //        {name: 'WeekHigh', type: 'float', align:'right', yahoo:'k'},

@@ -7,13 +7,10 @@ Ext.define('top.service.Historical', {
         var me = this,
            historicData = [], hasHistoricData = false,
            range = range || '1y';
-        fields = ['Date', 'Open', 'High', 'Low', 'Close', 'Volume', 'Adj Close'];
-        fieldsIEX = ['open', 'high', 'low', 'close', 'volume'];//, 'unadjustedClose'];
-
 
       function loadDataIEX() {
-          const url =   CONTROLLER.isIEXPremium() ? CONTROLLER.proxyUrl+'/historical?symbol=' + encodeURI(symbol) + '&range=' + range :
-              'https://api.iextrading.com/1.0/stock/' + encodeURI(symbol) + '/chart/' + range;
+          const fieldsIEX = ['open', 'high', 'low', 'close', 'volume'];
+          const url =  CONTROLLER.proxyUrl+'/historical?symbol=' + encodeURI(symbol) + '&range=' + range
             top.tools.Util.request(url, 15000)
                 .then(function (request) {
                     var json;

@@ -320,7 +320,7 @@ Ext.define('top.view.portfolio.portfolioManagerController', {
             return;
         }
         if (oper) {
-            if (oper == 3){
+            if (oper == 3){ырфк
                 me.removePrortfolioComponent(data, parentId);
             } else if (oper == 2){
             } else if (oper == 1){

@@ -137,6 +137,9 @@ Ext.define('top.service.News', {
             if (!me.iexSubscriber) {
                 me.iexSubscriber  = Ext.create('top.service.SSENewsSubscriber', {endPoint:'news',callback:function(ar){
                      console.log('/NEEEEEEEEEEEEEEEEEEEEWS', ar);
+                     if (ar && !Array.isArray(ar)) {
+                         ar = [ar];
+                     }
                     ar = ar.map(function(n){
                         return {
                             title:n.headline,
@@ -162,7 +165,6 @@ Ext.define('top.service.News', {
                 , true);
             xhr.onload = function (req) {
                 var ar = JSON.parse(req.currentTarget.response);
-                console.log('/NEEEEEEEEEEEEEEEEEEEEWS', ar);
                 ar = ar.map(function(n){
                     return {
                         title:n.headline,
@@ -332,7 +334,6 @@ Ext.define('top.service.News', {
                   me.loadedFromDB[p.Symbol] = 1;
                   DB.db.news.where("provider").equalsIgnoreCase(p.Symbol).each(
                       function (rec) {
-                          console.log("%j", rec);
                           var dnews = new Date(rec.pubDate || rec.date);
                           if (dnews && dnews.getDate() === todayDate) {
                             me.guids.push(rec.link);

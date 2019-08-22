@@ -992,7 +992,7 @@ Ext.define('top.tools.WindowsMng', {
             }
         )
     },*/
-   
+
     getFixWSClient: function(){
         var me = this,
             deferred = new Ext.Deferred();
@@ -1072,7 +1072,8 @@ Ext.define('top.tools.WindowsMng', {
                         exchange: groupCountry.Provider
                     } : {
                             Symbol: s,
-                            src: groupCountry.Src ? groupCountry.Src.toLowerCase() : ''
+                            src: groupCountry.Src ? groupCountry.Src.toLowerCase() : 'iex',
+                            activeSrc: groupCountry.Src ? groupCountry.Src.toLowerCase() : 'iex'
                         }
                 }) || [];
                 var symbol = gr.symbols.length && gr.symbols[0];

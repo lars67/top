@@ -77,7 +77,7 @@ Ext.define('top.service.OrderService', {
           15: sec[15],//'EUR',
           22: sec[22],//4,
           48: sec[48],//'NL0000238301',
-          583: formData.portfolioId,
+          1: formData.portfolioId,
 
 
           //  100: sec.exchange,//exs,//'XTRA',
