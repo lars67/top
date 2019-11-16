@@ -25,8 +25,8 @@ Ext.define('top.view.historychart.HistoryChartController', {
 
 
         Ext.defer(function(){
-            var store = me.lookupReference('lookupSymbol').getStore();
-            store.getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/');
+            //var store = me.lookupReference('lookupSymbol').getStore();
+            //store.getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/');
             me.lookupReference('lookupSymbol').focus();
             if (me.view.isWindowed) {
                 me.view.up('window').on('activate', me.onWindowActivate, me);

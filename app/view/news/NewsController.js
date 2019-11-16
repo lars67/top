@@ -25,7 +25,7 @@ Ext.define('top.view.news.NewsController', {
         }
         Ext.defer(function(){
             var store = me.lookupReference('lookupSymbol').getStore();
-            store.getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/all');
+            //store.getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/all');
             me.lookupReference('lookupSymbol').focus();
             me.view.up('window').on('activate', me.onWindowActivate, me);
         }, 1000);
@@ -131,7 +131,7 @@ Ext.define('top.view.news.NewsController', {
         me.ticker.setWidth(width);
         me.startWidth = width;
     },
-    
+
     createGrid: function(store, region, hideHeaders, percent, listeners, properties){
     //title, link,description, date , provider, country, readed
         var me = this;
@@ -620,8 +620,8 @@ Ext.define('top.view.news.NewsController', {
         }
     },
     beforequeryLookupSymbol:function(plan){
-        var store = this.lookupReference('lookupSymbol').getStore();
-        store.getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/all');
+       // var store = this.lookupReference('lookupSymbol').getStore();
+        //store.getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/all');
     },
 
     setDynamic:function(value, symbol){

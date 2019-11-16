@@ -209,7 +209,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
 
 
             Ext.defer(function(){
-                me.lookupReference('lookupSymbol').getStore().getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/');
+              //  me.lookupReference('lookupSymbol').getStore().getProxy().setUrl(SETTINGS.loginUrl+'/top/lookup/');
 
                 me.lookupReference('lookupSymbol').focus();
                 if (me.view && me.view.up('window')){

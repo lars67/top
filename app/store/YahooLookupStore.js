@@ -17,7 +17,7 @@ Ext.define('top.store.YahooLookupStore', {
     },
 
     proxy: {
-        type: 'ajax',
+        type: 'memory',
         reader: {
             type: 'json',
         }
