@@ -22,7 +22,7 @@ Ext.define('top.tools.IEXServerEvents', {
       this.symbols = symbols;
       //this.source = new EventSource('https://apisse-tops.iextrading.com/1.0/tops?symbols=' + this.symbols)
       this.source = new EventSource(CONTROLLER.getIEXSSEUrl(
-         me.isIEX2 ? 'stocksUS' : 'tops',this.symbols));
+         me.isIEX2 ? 'stocksUSNoUTP' : 'tops',this.symbols));
       this.stopped = false;
       this.source.onopen = function (event) {
       };

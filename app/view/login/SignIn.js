@@ -102,13 +102,14 @@ Ext.define("top.view.login.SignIn",{
         reference: 'mail',
         fieldLabel: 'EMail',
         name: 'mail',
-        vtype: 'email',
+        regex: new RegExp("^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$", "i"),
+
         msgTarget: 'under',
         emptyText: '',
         inputType: 'email',
         listeners: {
-          keypress : 'clearErrorText'
-        }
+          keypress : 'clearErrorText',
+         }
       }, {
         xtype: 'combobox',
         fieldLabel: 'Country',
@@ -116,6 +117,7 @@ Ext.define("top.view.login.SignIn",{
         name: 'country_id',
         valueField: 'countryCode',
         displayField: 'countryName',
+        inputAttrTpl:'autocomplete = "roff"',
         msgTarget: 'under',
         allowBlank: false,
         listConfig: {
@@ -123,7 +125,8 @@ Ext.define("top.view.login.SignIn",{
             return '<div style="overflow:hidden"><div style="background:url(' + CONTROLLER.resourcePath + '/Images/Flags/16x16/{countryName}.png) left center no-repeat;padding-left:18px;float:left;overflow:hidden;white-space:nowrap; width:100px">{countryName}</div></div>';
           }
         },
-        typeAhead: true,
+        typeAhead: false,
+        editable: false,
         queryMode: 'local',
         emptyText: 'Select a country...'
       }

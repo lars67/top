@@ -108,7 +108,7 @@ Ext.define('top.view.marketgrid.MarketGrid', {
 
 
         {
-                    
+
                     xtype: 'segmentedbutton',
                     reference: 'gridtabs',
                     items:  me.controller.prepareTabs(),
@@ -170,7 +170,7 @@ Ext.define('top.view.marketgrid.MarketGrid', {
                                 "<tpl else>" +
                                 '{server}</div>' +
                                 '</tpl>' +
-                                '<div style="display:table-cell;overflow:hidden;width:80px;color:{clr};text-align:right">{exch}</div></div>';
+                                '<div style="display:table-cell;overflow:hidden;width:80px;color:{clr};text-align:right">{exchange}</div></div>';
 
                        //     return '<div style="overflow:hidden"><div style="background:url('+CONTROLLER.resourcePath+'/Images/Flags/16x16/{country}.png) left center no-repeat;padding-left:18px;float:left;overflow:hidden;white-space:nowrap; width:100px">{symbol}</div><div style="text-overflow: ellipsis;overflow:hidden;white-space:nowrap;padding;float:left;width:200px">{name}</div><div style="overflow:hidden;float:right;width:80px;color:#BBB;text-align:right">{exch}</span></div></div>';
 

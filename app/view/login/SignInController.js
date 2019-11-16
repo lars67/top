@@ -34,8 +34,16 @@ Ext.define('top.view.login.SignInController', {
   onSignInClick: function() {
     var me = this, w = this.view.down('form'),
     values = w.getForm().getValues();
-    if (w.isValid()) {
 
+    if (w.isValid()) {
+      if (isNaN(values.country_id)) {
+        var c = me.lookupReference('country_id').store.find('countryName', values.country_id)
+        if (!c) {
+          me.lookupReference('country_id').setValue('')
+          return;
+        }
+        values.country_id = c.countryCode;
+      }
       delete values.pwd2;
       var psService = Ext.create('top.service.PSService');
       psService.signin(values, function (isOk, msg) {

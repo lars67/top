@@ -26,56 +26,69 @@ Ext.define('top.store.YahooLookupStore', {
       beforeload:function (store, operation,eOpts) {
           console.log(operation,eOpts);
           var query = operation.config.params.q;
-          var service = CONTROLLER.getPSService();
-          var records = CONTROLLER.iEXInstrumentService.searchInstruments( query)
-          store.loadData(records);
-                  var    serverFiles = CONTROLLER.serverFiles;
-                  if (CONTROLLER.fix && !this.isForex) {
-                    var fixSymbols = CONTROLLER.fix.filterNotIEXSymbol.call(CONTROLLER.fix, query, 10);
-                    var fixInfo = [];
-                    fixSymbols.forEach(function (sym) {
+          var records = CONTROLLER.iEXInstrumentService.searchInstruments(query).then(
+              function resolve(records)
+          {
+              records = records.map (function(r) {
+                if (r.region === 'US') {
+                    r.country = 'United-States';
+                } else {
+                    r.country = r.region
+                }
+                r.src ='iex'
+                return r;
+              })
+              store.loadData(records);
+              var serverFiles = CONTROLLER.serverFiles;
+              if (CONTROLLER.fix && !this.isForex) {
+                  var fixSymbols = CONTROLLER.fix.filterNotIEXSymbol.call(CONTROLLER.fix, query, 10);
+                  var fixInfo = [];
+                  fixSymbols.forEach(function (sym) {
                       fixInfo.push({
-                        exch: sym.exchange,
-                        country: serverFiles.getCountry(sym[55]).replace(" ", "-"),
-                        symbol: sym[55],
-                        name: sym[107],
-                        group: '',
-                        security: sym,
-                        server: sym.server,
-                        fix: 'none',
-                        clr: '#000',
-                        src: 'fix',
-                        isIEX: false
+                          exch: sym.exchange,
+                          country: serverFiles.getCountry(sym[55]).replace(" ", "-"),
+                          symbol: sym[55],
+                          name: sym[107],
+                          group: '',
+                          security: sym,
+                          server: sym.server,
+                          fix: 'none',
+                          clr: '#000',
+                          src: 'fix',
+                          isIEX: false
                       });
-                    });
-                    if (fixInfo.length > 0) {
+                  });
+                  if (fixInfo.length > 0) {
                       store.insert(0, fixInfo);
                       console.log('$$$fix ' + fixInfo.length);
-                    }
                   }
+              }
 
 
-                  if (store.useGroups) {
-                    var groups = [];
-                    if (query) {
+              if (store.useGroups) {
+                  var groups = [];
+                  if (query) {
                       query = query.toLowerCase();
-                    }
-                    Ext.each(serverFiles.groups, function (g) {
-                      if (g.Name.toLowerCase().indexOf(query) >= 0 || g.FullName.toLowerCase().indexOf(query) >= 0)
-                        groups.push({
-                          exch: 'Group',
-                          country: g.CountryName.replace(" ", "-"),
-                          symbol: g.Name,
-                          name: g.Note,
-                          group: g.groupId,
-                          src:g.Src
-                        });
-                    });
-                    if (groups.length > 0) {
-                      store.insert(0, groups);
-                    }
                   }
+                  Ext.each(serverFiles.groups, function (g) {
+                      if (g.Name.toLowerCase().indexOf(query) >= 0 || g.FullName.toLowerCase().indexOf(query) >= 0)
+                          groups.push({
+                              exch: 'Group',
+                              country: g.CountryName.replace(" ", "-"),
+                              symbol: g.Name,
+                              name: g.Note,
+                              group: g.groupId,
+                              src: g.Src
+                          });
+                  });
+                  if (groups.length > 0) {
+                      store.insert(0, groups);
+                  }
+              }
               return false;
+          }, function reject() {
+                  store.loadData([]);
+              })
       },
      },
     setYahooFilter: function (filter) {

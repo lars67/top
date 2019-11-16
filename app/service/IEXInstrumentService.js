@@ -23,7 +23,7 @@ Ext.define('top.service.IEXInstrumentService', {
         })
         return deferred.promise;
     },
-    request: function (timeout) {
+    request: function (timeout, query) {
         var me = this;
         var deferred = new Ext.Deferred();
 
@@ -33,7 +33,7 @@ Ext.define('top.service.IEXInstrumentService', {
         xhr.ontimeout = function () {
             deferred.reject({});
         }
-       xhr.open('GET', CONTROLLER.proxyUrl+'/instruments/search', true);
+       xhr.open('GET', CONTROLLER.proxyUrl+'/instruments/search' + query, true);
        xhr.onload = function (req) {
             if (req.currentTarget && req.currentTarget.response) {
                 me.instruments = JSON.parse(req.currentTarget.response);
@@ -55,7 +55,7 @@ Ext.define('top.service.IEXInstrumentService', {
     loadInstruments:function(isLoad, callback){
         var me = this;
         if (isLoad) {
-           me.request(10000).then(function(data){
+           me.request(30000, '').then(function(data){
                 me.instruments = Array.isArray(data) ? data : [];
                 me.instruments = me.instruments.map(function (i) {
                     return Object.assign(i, {country: 'United-States', exch: 'IEX', src: 'iex'});
@@ -86,30 +86,18 @@ Ext.define('top.service.IEXInstrumentService', {
         return instrument;
 
     },
-    searchInstruments: function (txt, maxRecords) {
-        txt = txt.toLowerCase();
-        var me = this, result = [], limit = maxRecords || 25;
-        if (me.cachedSymbols[txt]) {
-            return me.cachedSymbols[txt]
+    searchInstruments: function (txt, maxRecords, callback) {
+        var exs = window.loginOptions.Exchanges;// "ASE,GER,STO,VI,OSL"
+        if(!exs) {
+            exs='NAS,NYS,PSE'
         }
-        me.instruments.some(function(i) {
+        if (exs) {
+            exs= '&exs='+exs;
+        } else {
+            exs = '';
+        }
+        return this.request(5000, '?q='+ txt+ exs )
 
-            if (i.symbol.toLowerCase().indexOf(txt) >= 0 || i.name.toLowerCase().indexOf(txt) >= 0) {
-                result.push(i);
-                limit--;
-            }
-
-            return !limit
-        });
-        if (me.cachedSymbolKeys.length > 15) {
-            var key = me.cachedSymbolKeys.shift();
-            delete me.cachedSymbolKeys(key);
-        }
-        if(result.length) {
-            me.cachedSymbolKeys.push(txt);
-            me.cachedSymbols[txt] = result;
-        }
-        return result;
-    },
+    }
 });
 

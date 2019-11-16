@@ -275,7 +275,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
       return a;
     }
     function mapFromIEX(data) {
-      var row = {Currency: 'USD', country: 'United States', iex: true},
+      var row = { iex: true},
           isIEXv2 = CONTROLLER.isIEXPremium()
       Ext.iterate(data, function (key, value) {
         const f = isIEXv2 ? me.mapIEXv2[key] : me.mapIEX2[key];
@@ -355,7 +355,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     var me = this, lastRequest = Date.now();
 
     function mapFromIEX(data) {
-      var row = {Currency: 'USD', country: 'United States', iex: true},
+      var row = {iex: true},
           isIEXv2 = CONTROLLER.isIEXPremium();
       Ext.iterate(data, function (key, value) {
         if ((f = isIEXv2 ? me.mapIEXv2[key] : me.mapIEX2[key])) {
