@@ -479,7 +479,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
            rec.data.Symbol = rec.data.Symbol.trim();
              return Ext.String.format('<span style="background:url('+CONTROLLER.resourcePath+'/Images/Flags/16x16/{1}.png) left center no-repeat;padding-left: 18px;">{0}</span>'+
                      '<div class="market-src-{2}"></div>',
-                 val, rec.data.country.replace(" ", "-"), srcType);
+                 val.split('.').shift(), rec.data.country.replace(" ", "-"), srcType);
          } else {
              return Ext.String.format('<span style="padding-left: 18px;">{0}</span><div class="market-src-{1}"></div>', val, srcType );
          }
@@ -596,7 +596,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                   });
                   this.setUrl();
                 }
-              } else if (("+" + symbols).indexOf(symbol) < 0 && record.data.src === 'iex') {
+              } else if (("+" + symbols+'+').indexOf('+'+symbol+'+') < 0 && record.data.src === 'iex') {
                 symbols += "+" + symbol;
                 this.view.symbols = symbols;
                 this.setUrl();

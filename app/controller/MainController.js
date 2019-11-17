@@ -157,9 +157,7 @@ onLaunch: function () {
                     });
                    top.service.SymbolSector.load();
                     me.cache =  Ext.create('top.service.Cache');
-
-
-                }
+               }
 
             }
         });

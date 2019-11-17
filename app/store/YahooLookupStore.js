@@ -30,6 +30,7 @@ Ext.define('top.store.YahooLookupStore', {
               function resolve(records)
           {
               records = records.map (function(r) {
+                  r.displaySymbol = r.symbol.split('.').shift();
                 if (r.region === 'US') {
                     r.country = 'United-States';
                 } else {

@@ -58,7 +58,7 @@ Ext.define('top.service.IEXInstrumentService', {
            me.request(30000, '').then(function(data){
                 me.instruments = Array.isArray(data) ? data : [];
                 me.instruments = me.instruments.map(function (i) {
-                    return Object.assign(i, {country: 'United-States', exch: 'IEX', src: 'iex'});
+                    return Object.assign(i, {/*country: 'United-States', exch: 'IEX', */src: 'iex'});
                 })
                 callback && callback(null, me.instruments.length);
                 //  vara)  m = me.instruments.map(function(i) { return {symbol: i.symbol, data: i}});
