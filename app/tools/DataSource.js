@@ -33,7 +33,7 @@ Ext.define('top.tools.DataSource', {
   mapIEX: {//GET
     "symbol": "Symbol",
     "companyName": "Name",
-    "primaryExchange": "StockExchange",
+    "primaryExchange": "Exchange",
     //"calculationPrice": "tops",
 "open" :"Open",
 "close":"Close",
@@ -94,7 +94,7 @@ Ext.define('top.tools.DataSource', {
     "latestVolume": "LastTradeVolume",
     "latestUpdate":"LastTradeTime",
     "companyName": "Name",
-    "primaryExchange": "StockExchange",
+    "exchange": "Exchange",
     "open" :"Open",
     "close":"Close",
     "high":"High",
@@ -339,6 +339,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
           } else {//key absent, add new key
 
             me.data[symbol] = json;
+               me.data[symbol].yahoo =  CONTROLLER.isYahoo(symbol);
               me.processCallback([json], false);
           }
           if (rowChanges.length > 0 && me.processCallback && !me.stopped) {
@@ -514,7 +515,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
               for (var k in me.mapFIXSecurity) {
                 rec[me.mapFIXSecurity[k]] = security[k];
               }
-              rec.StockExchange = fixSymbolObj.exchange;
+              rec.Exchange = fixSymbolObj.exchange;
               rec.security = security;
               rec.src = fixSymbolObj.src;
               me.keyMapFix[me.getFixKey(rec)] = rec

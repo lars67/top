@@ -36,6 +36,7 @@ Ext.define('top.controller.MainController', {
             selector: 'login'
         }]
     },
+
     iexToken: 'pk_74f7dc2db202474f85b0150b77043706',
     proxyUrl: 'https://top.softcapital.com:5065',//, https://apisse-tops.iextrading.com/1.0/
     getIEXUrl: function(endpoint, query){
@@ -472,6 +473,12 @@ onLaunch: function () {
         } else {
             return true;
         }
+    },
+    sanitarize:function(s) {
+        return s ? s.split(':').shift() : s;
+    },
+    isYahoo:function(s) {
+        return s.indexOf(':') > 0;
     },
 
     loadInstruments: function() {

@@ -185,7 +185,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
         if (symbol){
             var w = this.view.up('window');
             if (w){
-                w.setTitle('Dynamic History Chart '+symbol);
+                w.setTitle('Dynamic History Chart '+ CONTROLLER.sanitarize(symbol));
             }
             this.setChart(symbol);
         } else {
@@ -230,7 +230,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
     if (me.chart && me.chart.series[0]){
         me.view.setLoading(false);
         if (me.view.isWindowed) {
-            me.view.up('window').setTitle('History Chart ' + symbol);
+            me.view.up('window').setTitle('History Chart ' + CONTROLLER.sanitarize(symbol));
         }
         if (!data || data.length<=0 || data[0].length<6) {
             data =[];
@@ -595,7 +595,7 @@ Ext.define('top.view.historychart.HistoryChartController', {
         if (!me.currentBtnTab){
             me.currentBtnTab =  me.findTab(tab.name)
         }
-        tab.name = me.checkNewName(me.view.symbol);
+        tab.name = me.checkNewName(CONTROLLER.sanitarize(me.view.symbol));
         tab.symbol = me.view.symbol;
         tab.symbolSource = me.symbolSource;
         me.currentBtnTab.setText(tab.name);

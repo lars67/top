@@ -36,7 +36,7 @@ Ext.define('top.service.fix.MarketDataRequest', {
       recordData.securityId = sec.security[48];
       recordData.securityIdSource = sec.security[22];
       recordData.Currency = sec.security[15];
-      recordData.stockExchange = exchange || symbol.StockExchange || sec.security.exchange;
+      recordData.stockExchange = exchange || symbol.Exchange || sec.security.exchange;
       recordData.security = sec.security;
       me.recordData = recordData;
       if (me.fixWS && me.fixWS.websocket && me.fixWS.websocket.readyState === 1){

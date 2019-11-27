@@ -473,13 +473,13 @@ Ext.define('top.view.marketgrid.MarketGridController', {
     },
 
     symbolRenderer: function (val, meta, rec) {
-        var srcType = rec.data.security ? 'fix' : 'iex';
+        var srcType = rec.data.security ? 'fix' : rec.data.yahoo ? 'yahoo' :  'iex';
          if (!!rec.data.country){
            rec.data.__country=true;
            rec.data.Symbol = rec.data.Symbol.trim();
              return Ext.String.format('<span style="background:url('+CONTROLLER.resourcePath+'/Images/Flags/16x16/{1}.png) left center no-repeat;padding-left: 18px;">{0}</span>'+
                      '<div class="market-src-{2}"></div>',
-                 val.split('.').shift(), rec.data.country.replace(" ", "-"), srcType);
+                 val.split(':').shift(), rec.data.country.replace(" ", "-"), srcType);
          } else {
              return Ext.String.format('<span style="padding-left: 18px;">{0}</span><div class="market-src-{1}"></div>', val, srcType );
          }
@@ -537,7 +537,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 me.floatFields.push(nm);
             } else if (nm == "Symbol") {
                 col.renderer = me.symbolRenderer;
-            } else if (nm == "StockExchange") {
+            } else if (nm == "Exchange") {
                 col.renderer = me.stockExchangeRenderer;
                 col.align = 'right';
             }
@@ -583,7 +583,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                   for (var k in me.mapToYahoo) {
                     record.data[me.mapToYahoo[k]] = record.data.security[k];
                   }
-                  record.data.StockExchange = record.data.exchange;
+                  record.data.Exchange = record.data.exchange;
                   gridStore.add(record.data);
                   if (!this.view.fixSymbols) {
                     this.view.fixSymbols = [];
@@ -1091,9 +1091,8 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                 me.iexSymbol.update({symbol:rec.Symbol});
                 Ext.Ajax.request({
                    // url: 'https://api.iextrading.com/1.0/stock/'+rec.Symbol+'/company',
-                    url: CONTROLLER.isIEXPremium() ? 'https://top.softcapital.com:5065/company?symbol=' + encodeURI(rec.Symbol) :
-                               CONTROLLER.getIEXUrl('stock/' + encodeURI(rec.Symbol) + '/company',''),
-                    success: function(response, opts) {
+                    url: 'https://top.softcapital.com:5065/company?symbol=' + encodeURI(rec.Symbol),
+                   success: function(response, opts) {
                         var obj = Ext.decode(response.responseText);
                         obj.symbol = rec.Symbol;
                         me.iexInforms[rec.Symbol] = obj;

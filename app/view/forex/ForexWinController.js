@@ -732,7 +732,7 @@ Ext.define('top.view.forex.ForexWinController', {
             for (var k in me.mapToYahoo){
               record.data[me.mapToYahoo[k]] = record.data.security[k];
             }
-            record.data.StockExchange = record.data.exchange;
+            record.data.Exchange = record.data.exchange;
             tileStore.add(record.data);
             if (!this.view.fixSymbols) {
               this.view.fixSymbols = [];

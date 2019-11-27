@@ -128,7 +128,7 @@ Ext.define('top.mixins.TabHelper', {
             if (!me.view.symbol && me.view.record){
                 me.view.symbol = me.view.record.Symbol;
             }
-            me.view.tabs =  [{name: me.view.symbol || 'Default', symbol: me.view.symbol || ''}];
+            me.view.tabs =  [{name: CONTROLLER.sanitarize(me.view.symbol) || 'Default', symbol: me.view.symbol || ''}];
             if (me.view.record){
                 me.view.tabs[0].record = me.view.record;
             }

@@ -1080,8 +1080,8 @@ Ext.define('top.tools.WindowsMng', {
                 screen.windows.push(marketPage);
                 if (symbol) {
                     var symbolSrc = marketPage.tabs[0].table[0].src ? 'iex' : '';
-                    historyChart.tabs.push({name: symbol, symbol: symbol, symbolSource:symbolSrc, dynamic: true});
-                    intradayChart.tabs.push({name: symbol, symbol: symbol, symbolSource:symbolSrc, dynamic: true});
+                    historyChart.tabs.push({name: CONTROLLER.sanitarize(symbol), symbol: symbol, symbolSource:symbolSrc, dynamic: true});
+                    intradayChart.tabs.push({name: CONTROLLER.sanitarize(symbol), symbol: symbol, symbolSource:symbolSrc, dynamic: true});
                     news.symbol = symbol;
                 }
                 screen.windows.push(historyChart);

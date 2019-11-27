@@ -89,10 +89,10 @@ Ext.define('top.service.IEXInstrumentService', {
     searchInstruments: function (txt, maxRecords, callback) {
         var exs = window.loginOptions.Exchanges;// "ASE,GER,STO,VI,OSL"
         if(!exs) {
-            exs='NAS,NYS,PSE'
+            exs='';//NAS,NYS,PSE'
         }
         if (exs) {
-            exs= '&exs='+exs;
+            exs= '&mic='+exs;
         } else {
             exs = '';
         }

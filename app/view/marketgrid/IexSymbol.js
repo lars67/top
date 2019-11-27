@@ -12,7 +12,9 @@ Ext.define('top.view.marketgrid.IexSymbol', {
         description: 'Details'},
     tpl: [
         '<div style="float:left;border-bottom:2px solid blue;padding:0px;width:100%">',
-        '<a href="{website}"><img src="https://storage.googleapis.com/iex/api/logos/{symbol}.png" style="display:block;float:left;padding:5px;width:72px" /></a>',
+        '<a href="{website}"><img src="https://storage.googleapis.com/iex/api/logos/{symbol}.png" style="display:block;float:left;padding:5px;width:72px"',
+        'onerror="'+"this.style.display='none'",
+        '"/></a>',
         '<div style="float:left; height:72px;  position:relative;  margin-left:5px;  position:relative;">',
         '<div style="font-weight:bold;font-size:16px;width:320px; position:absolute;top:50%;margin-top:-18px;white-space: nowrap;overflow:hidden;text-overflow: ellipsis">{companyName}</div>',
         '<div style="font-size:12px;position:absolute;width:320px;top:50%;margin-top:2px;white-space: nowrap;overflow:hidden;text-overflow: ellipsis;">{sector} | {industry}</div>',

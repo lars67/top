@@ -4,7 +4,7 @@ Ext.define('top.model.YahooSymbolsModel', {
         {name: 'Symbol', type: 'string', yahoo: 's', forex:true, c:0},
         {name: 'Name',  type: 'string', yahoo:'n',forex:true, c:1},
         {name: 'Sector', type:'string', external:true}, //additional add request
-        {name: 'StockExchange', type: 'string', yahoo:'x',forex:true, c:6},
+        {name: 'Exchange', type: 'string', yahoo:'x',forex:true, c:6},
         {name: 'server', type: 'string', external:true},
         {name: 'LastTradeTime', type: 'string', yahoo: 't1', c:15},
         {name: 'LastTradeDate', type: 'string', yahoo: 'd1', c:14},
