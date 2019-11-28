@@ -121,7 +121,11 @@ Ext.define('top.view.order.orderWinController', {
     me.lookupReference('fee').hide();
 
     if (view.record || view.order ) {
-      var imgSrc = 'Images/Logos/' + (view.record ? view.record.Symbol : view.order.Symbol) + '.png';
+      var symbolPart = view.record ? view.record.Symbol : view.order.Symbol;
+      if (symbolPart) {
+        symbolPart = symbolPart.split(':').shift();
+      }
+      var imgSrc = 'Images/Logos/' + symbolPart + '.png';
       var img = new Image();
       img.src = imgSrc;
       img.onload = function () {
