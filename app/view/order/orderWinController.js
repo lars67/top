@@ -122,16 +122,14 @@ Ext.define('top.view.order.orderWinController', {
 
     if (view.record || view.order ) {
       var symbolPart = view.record ? view.record.Symbol : view.order.Symbol;
-      if (symbolPart) {
-        symbolPart = symbolPart.split(':').shift();
-      }
-      var imgSrc = 'Images/Logos/' + symbolPart + '.png';
-      var img = new Image();
-      img.src = imgSrc;
-      img.onload = function () {
-        me.lookupReference('symbolImg').getEl().set({src: imgSrc});
-        me.lookupReference('symbolImg').show();
-      };
+      CONTROLLER.iEXInstrumentService.getLogo(symbolPart , function(logo) {
+        var img = new Image();
+        img.src = logo;
+        img.onload = function () {
+          me.lookupReference('symbolImg').getEl().set({src: logo});
+          me.lookupReference('symbolImg').show();
+        };
+      });
 
       (me.isTrade || me.recordSecurity) && fillForm();
     }

@@ -741,9 +741,12 @@ Ext.define('top.service.PSService', {
         function send(id, xml, flag) {
             var ab = new ArrayBuffer(9);
             var buf = new DataView(ab)
-            sendHeader(buf, id, xml.length, flag);
+            var uint8array = new TextEncoder("utf-8").encode(xml);
+            var string = new TextDecoder().decode(uint8array);
+            sendHeader(buf, id, uint8array.length, flag);
             websocket.send(ab);
-            websocket.send(xml);
+           // websocket.send(xml);
+            websocket.send(uint8array.buffer)
         }
 
     }

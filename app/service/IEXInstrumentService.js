@@ -96,7 +96,34 @@ Ext.define('top.service.IEXInstrumentService', {
         } else {
             exs = '';
         }
-        return this.request(5000, '?q='+ txt+ exs )
+        return this.request(5000, '?q='+ txt + exs )
+
+    },
+    IEXLogo: function( symbol) {
+        return 'https://storage.googleapis.com/iex/api/logos/'+symbol.split(':').shift()+'.png';
+    },
+    getLogo: function (symbol, callback) {
+        var me = this;
+          var xhr = new XMLHttpRequest();
+        if (!('withCredentials' in xhr)) xhr = new XDomainRequest(); // fix IE8/9
+        xhr.timeout =  5000;
+        xhr.ontimeout = function () {
+            callback(me.IEXLogo(symbol));
+        }
+        xhr.open('GET', CONTROLLER.proxyUrl+'/logo?symbol=' + symbol, true);
+        xhr.onload = function (req) {
+            if (req.currentTarget && req.currentTarget.status === 200 && req.currentTarget.response) {
+                 callback(req.currentTarget.response);
+            } else {
+                callback(me.IEXLogo(symbol));
+            }
+
+        }
+        xhr.onerror = function () {
+            callback(me.IEXLogo(symbol));
+        }
+        xhr.send();
+
 
     }
 });
