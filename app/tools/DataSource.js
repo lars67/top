@@ -105,7 +105,8 @@ Ext.define('top.tools.DataSource', {
     "change": "Change",
     "changePercent": "ChangePercent",
     "volume": "Volume",
-    "country": "country"
+    "country": "country",
+    "currency": "currency"
 
   },
 

@@ -35,7 +35,7 @@ Ext.define('top.service.fix.MarketDataRequest', {
       var recordData = {};
       recordData.securityId = sec.security[48];
       recordData.securityIdSource = sec.security[22];
-      recordData.Currency = sec.security[15];
+      recordData.currency = sec.security[15];
       recordData.stockExchange = exchange || symbol.Exchange || sec.security.exchange;
       recordData.security = sec.security;
       me.recordData = recordData;

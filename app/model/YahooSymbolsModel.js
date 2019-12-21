@@ -24,11 +24,11 @@ Ext.define('top.model.YahooSymbolsModel', {
         {name: 'MarketCap',type: 'float', align:'right', yahoo:'', c:0 },
         {name: 'PE_Ratio',type: 'float', align:'right', yahoo:'', c:0 },
         {name: 'YtdChange',type: 'float', align:'right', yahoo:'', c:0 },
-
+        {name: 'currency', type: 'string' , yahoo:'c4', c:11},
 //        {name: 'WeekLow', type: 'float', align:'right', yahoo:'j'},
 //        {name: 'WeekHigh', type: 'float', align:'right', yahoo:'k'},
         {name: 'Dividend', type: 'float', align:'right', yahoo:'d'},
-        {name: 'Currency', type: 'string' , yahoo:'c4', c:11},
+
         {name: 'SecurityId', type:'string'},
         {name: 'SecurityIdSource', type:'string'} ,
         {name: 'src', type:'string'},
@@ -43,3 +43,4 @@ Ext.define('top.model.YahooSymbolsModel', {
  http://www.financialwisdomforum.org/gummy-stuff/Yahoo-data.htm
 
  */
+

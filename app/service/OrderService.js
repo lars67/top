@@ -28,7 +28,7 @@ Ext.define('top.service.OrderService', {
             PORTFOLIO_ID: formData.portfolioId,
             TYPE: formData.type,
             SYMBOL: record.Symbol || record.symbol,
-            CURRENCY: record.Currency || 'USD',// || portfolio.currency,
+            CURRENCY: record.currency || 'USD',// || portfolio.currency,
             SIDE: formData.buyOrSell,
             PRICE: formData.price,
             VOLUME: formData.volume,

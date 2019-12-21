@@ -44,7 +44,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         me.yahooTags = {};
         me.blinkType = me.blinkType || 1
         me.mapToYahoo = {
-            15: 'Currency',
+            15: 'currency',
             22: 'SecurityIdSource',
             48: 'SecurityId',
             55: 'Symbol',
