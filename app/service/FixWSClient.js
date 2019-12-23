@@ -79,7 +79,7 @@ Ext.define('top.service.FixWSClient', {
       if (config.fixServer.active) {
         me.openSession(config);
       } else {
-        me.fixServer = config.fixServer;//SETTINGS.fix.servers[0];
+        me.fixServer =  config.fixServer;//SETTINGS.fix.servers[0];
         me.url = me.fixServer.url;
         me.senderCompID = me.fixServer.senderCompID;//"CRIMEA";//"CITY";//"BOSKO2";//config.senderCompID || window.user_login;UBS
         me.targetCompID = me.fixServer.targetCompID;//"Fats Fast Market";//"Fats Fast Market";//SERBIA";//config.targetCompID || "SERBIA";//EXECUTOR";

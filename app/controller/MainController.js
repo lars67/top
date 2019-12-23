@@ -38,7 +38,7 @@ Ext.define('top.controller.MainController', {
     },
 
     iexToken: 'pk_74f7dc2db202474f85b0150b77043706',
-    proxyUrl: 'https://localhost:5065',//top.softcapital.com:5065',//, https://apisse-tops.iextrading.com/1.0/
+    proxyUrl: 'https://top.softcapital.com/scproxy',//localhost:5065',//top.softcapital.com:5065',//, https://apisse-tops.iextrading.com/1.0/
     getIEXUrl: function(endpoint, query){
       var isIEX2 = CONTROLLER.isIEXPremium();
       return isIEX2 ?  Ext.String.format('https://cloud.iexapis.com/beta/{0}?token=pk_74f7dc2db202474f85b0150b77043706&{1}', endpoint, query ) :
@@ -48,8 +48,8 @@ Ext.define('top.controller.MainController', {
     isIEXPremium : function(){return true},// window.loginOptions['IEX Premium'] === 'Yes'} ,
     getIEXSSEUrl: function(endpoint, query){
     var isIEX2 = CONTROLLER.isIEXPremium();
-    var url = 'https://localhost:5065/quotes?symbols={1}'
-                 //      'https://top.softcapital.com:5065/quotes?symbols={1}':// https://cloud-sse.iexapis.com/beta/{0}?symbols={1}&token=pk_74f7dc2db202474f85b0150b77043706' :
+    var url = //'https://localhost:5065/quotes?symbols={1}'
+                       'https://top.softcapital.com/scproxy/quotes?symbols={1}'// https://cloud-sse.iexapis.com/beta/{0}?symbols={1}&token=pk_74f7dc2db202474f85b0150b77043706' :
 
 
     return Ext.String.format(url, endpoint, query)
@@ -134,7 +134,7 @@ onLaunch: function () {
                     me.serverFiles.on('filled', function(){
                         console.log('me.serverFiles.fillDB filled me.loginStarted='+me.loginStarted);
                         me.iEXInstrumentService = Ext.create('top.service.IEXInstrumentService', {});
-                        var promiseInstruments = me.iEXInstrumentService.loadInstrumentsFromDB();
+                    //    var promiseInstruments = me.iEXInstrumentService.loadInstrumentsFromDB();
 
                         if (!!me.controlInitialized) {
                            ////$$$$ window.user_login ='notApp'; //not app
@@ -150,7 +150,7 @@ onLaunch: function () {
                         } else {
                             if (!me.loginStarted && !!window.user_login){
                                 me.wsname = 'top_' + window.user_login;
-                                me.onLogin("OK", promiseInstruments);
+                                me.onLogin("OK");// promiseInstruments);
                                 me.loginStarted = true;
                             }
                         }

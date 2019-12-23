@@ -8,7 +8,7 @@ Ext.define('top.service.IEXInstrumentService', {
        this.initConfig(config);
      },
 
-    loadInstrumentsFromDB: function() {
+   /* loadInstrumentsFromDB: function() {
         var me =this;
         var deferred = new Ext.Deferred();
         DB.db.instruments.get('symbol').then(function (data) {
@@ -22,7 +22,7 @@ Ext.define('top.service.IEXInstrumentService', {
             }
         })
         return deferred.promise;
-    },
+    },*/
     request: function (timeout, query) {
         var me = this;
         var deferred = new Ext.Deferred();
@@ -52,13 +52,13 @@ Ext.define('top.service.IEXInstrumentService', {
         return deferred.promise;
 
     }.bind(this),
-    loadInstruments:function(isLoad, callback){
+   /* loadInstruments:function(isLoad, callback){
         var me = this;
         if (isLoad) {
            me.request(30000, '').then(function(data){
                 me.instruments = Array.isArray(data) ? data : [];
                 me.instruments = me.instruments.map(function (i) {
-                    return Object.assign(i, {/*country: 'United-States', exch: 'IEX', */src: 'iex'});
+                    return Object.assign(i, {src: 'iex'});
                 })
                 callback && callback(null, me.instruments.length);
                 //  vara)  m = me.instruments.map(function(i) { return {symbol: i.symbol, data: i}});
@@ -77,7 +77,7 @@ Ext.define('top.service.IEXInstrumentService', {
                 }
             })
         }
-    },
+    },*/
     get: function (symbol) {
         var me = this;
         var instrument = me.instruments.find(function(i){

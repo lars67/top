@@ -155,11 +155,11 @@ Ext.define('top.service.PSService', {
                         var row = top.tools.Util.parseXML(msg);
                         row = row.find(function(m){return m.type==='W'});
                         if(row) {
-                         SETTINGS.portfolioServer.wsUri =
-                              Ext.String.format('ws{0}://{1}:{2}/',
+                         SETTINGS.portfolioServer.wsUri = me.ps.wsUri
+                              /*Ext.String.format('ws{0}://{1}:{2}/',
                                   row.secure !== '0' ? 's':'',
                                   row.host.replace(/http[s]*\/\//i, ''),
-                                  row.port);
+                                  row.port);*/
                         } else {
                           callback(false, 'PS DATA Server is absent');
                           return;
