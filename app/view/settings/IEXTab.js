@@ -65,6 +65,7 @@ Ext.define('top.view.settings.IEXTab', {
             xtype: 'button',
             text: STRINGS.get('loadInstruments'),
             width: 150,
+            hidden: true,
             handler: function(){
               me.setLoading(true);
               CONTROLLER.iEXInstrumentService.loadInstruments(true, function(isError, len){
