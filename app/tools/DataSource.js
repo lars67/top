@@ -78,7 +78,6 @@ Ext.define('top.tools.DataSource', {
     "lastSaleTime":"LastTradeTime",
      "change": "Change",
      "changePercent": "ChangePercent",
-     "volume": "Volume",
 
   },
 
@@ -114,14 +113,14 @@ Ext.define('top.tools.DataSource', {
     this.initConfig(config);
     this.IEXSE = Ext.create('top.tools.IEXServerEvents', {callback: this.updateFromServerEvents.bind(this)} );
     this.symbolsCommon = {};
-    this.stopped= false,
+    this.stopped= false;
     this.data= [];
     this.keyMap= {};
-    this.keyMapFix= {},
+    this.keyMapFix= {};
     this.onWSubscribers= []; //array of fix session on which subscribed
     this.outgoingSeqNum= 0;
     this.fixKeysActive= {};
-    this.MDReqID= {}
+    this.MDReqID= {};
     this.lastSymbols= '';
     this.lastFixSymbolsLength= 0;
   },
@@ -134,8 +133,8 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     this.setHasSymbols(symbols.length > 0);
     this.setFixSymbols(fixSymbols);
     console.log('DS resume $$$$fixSymbols', fixSymbols);
-    var symbolsChanged = this.lastSymbols != symbols || (isNew && this.getHasSymbols());
-    var fixSymbolsChanged = this.lastFixSymbolsLength != fixSymbols.length || (isNew && fixSymbols.length > 0);
+    var symbolsChanged = this.lastSymbols !== symbols || (isNew && this.getHasSymbols());
+    var fixSymbolsChanged = this.lastFixSymbolsLength !== fixSymbols.length || (isNew && fixSymbols.length > 0);
     if (!me.sessionWatcherInited) {
       CONTROLLER.fix.on('session_ready', this.sessionReady.bind(this));
       CONTROLLER.fix.on('session_closed', this.sessionClosed.bind(this));
@@ -148,16 +147,14 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
 
       var ar = symbols.length > 1 ? symbols.substr(1).split('+') : [];
       ar.forEach(function(s){
-        var keyIndex = me.getKeyIndex();
-        if ( !me.symbolsCommon[s] ) {
+         if ( !me.symbolsCommon[s] ) {
 
           me.getIEXStaticPart(s).then( function(comData) {
-            var symbol = comData.Symbol;
             me.updateFromServerEvents([comData], true)
           })
         }
-      })
-      this.IEXSE.update(ar.join(','))
+      });
+      this.IEXSE.update(ar.join(','));
       if (this.timer > 0) {
         clearTimeout(this.timer);
         this.timer = 0;
@@ -184,16 +181,15 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
         if (!newKeys.includes(activeKey)) {
           delete me.fixKeysActive[activeKey];
           var ar = activeKey.split('_');
-          console.log('FIX UNSUBSCRIBE =========> ', activeKey)
+          console.log('FIX UNSUBSCRIBE =========> ', activeKey);
           me.unsubscribeFix({server: ar[0], Symbol: ar[1]});
-          var rec = me.keyMapFix[activeKey];
         }
       });
     }
     if (fixSymbols.length > 0) {
       console.log('set fixSymbols'+fixSymbols);
       fixSymbols.filter(function(fixSymbolObj){return !me.fixKeysActive[me.getKey(fixSymbolObj)]}).forEach(function (fixSymbolObj) {
-        console.log('FIX SUBSCRIBE => ', fixSymbolObj)
+        console.log('FIX SUBSCRIBE => ', fixSymbolObj);
         var fix = CONTROLLER.fix.getSession(fixSymbolObj.server);
         fixRecs.push(me.subscribeFixSymbol(fixSymbolObj, fix));
 
@@ -232,7 +228,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
         if (CONTROLLER.isIEXPremium()){
                me.symbolsCommon[s]={iexGet:true,
           src :'iex'};
-          resolve(me.symbolsCommon[s])
+          resolve(me.symbolsCommon[s]);
           return;
         }
         var req = CONTROLLER.getIEXUrl('stock/' + s + '/quote', '');
@@ -248,7 +244,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
              me.symbolsCommon[s] = {};
              Ext.iterate(me.mapIEX, function (key, value) {
                me.symbolsCommon[s][value]= json[key]
-             })
+             });
              me.symbolsCommon[s].iexGet =true;
              me.symbolsCommon[s].src = 'iex';
              resolve(me.symbolsCommon[s])
@@ -278,7 +274,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     }
     function mapFromIEX(data) {
       var row = { iex: true},
-          isIEXv2 = CONTROLLER.isIEXPremium()
+          isIEXv2 = CONTROLLER.isIEXPremium();
       Ext.iterate(data, function (key, value) {
         const f = isIEXv2 ? me.mapIEXv2[key] : me.mapIEX2[key];
         if (f) {
@@ -293,13 +289,12 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
         } else {
         //  row[key] = value;
         }
-      })
+      });
       return row;
     }
 
       me.processing = true;
       var s = me.getUrl();
-      var symbols = s.length > 1 ? s.substr(1).split('+') : '';
       var keyIndex = me.getKeyIndex();
       changes.forEach(function (json) {
         if (!skipConvert) {
@@ -341,7 +336,12 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
 
             me.data[symbol] = json;
                me.data[symbol].yahoo =  CONTROLLER.isYahoo(symbol);
-              me.processCallback([json], false);
+               if (!me.data[symbol].Name) {
+                 var parts = symbol.split(':');
+                 me.data[symbol].Name = parts.length == 2 && parts[1] ==='FX' ?
+                     parts[0].slice(0, 3) + " / " + parts[0].slice(3) :  parts[0];
+               }
+               me.processCallback([json], false);
           }
           if (rowChanges.length > 0 && me.processCallback && !me.stopped) {
             me.processCallback([{row: symbol, data: rowChanges}], true);
@@ -365,7 +365,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
 
           row[f] = value;
         }
-      })
+      });
       return row;
     }
 
@@ -474,7 +474,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
               rec.fixSymbolObj = fixSymbolObj;
               rec.security = {server: fix.sessionName};
               rec.src = fixSymbolObj.src;
-              rec.Symbol = fixSymbolObj.Symbol
+              rec.Symbol = fixSymbolObj.Symbol;
 
               me.keyMapFix[me.getKey(fixSymbolObj)] = rec;
              // def.resolve(rec);*/
@@ -511,15 +511,14 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
                   {269: 'A'},//Imbalance
                   {269: 'B'},//Trade Volume
                   {269: 'C'}]//Opnen Interest
-              }
-              var rec = {};
+              };
               for (var k in me.mapFIXSecurity) {
                 rec[me.mapFIXSecurity[k]] = security[k];
               }
               rec.Exchange = fixSymbolObj.exchange;
               rec.security = security;
               rec.src = fixSymbolObj.src;
-              me.keyMapFix[me.getFixKey(rec)] = rec
+              me.keyMapFix[me.getFixKey(rec)] = rec;
               fix.send(msg);
               if (me.onWSubscribers.indexOf(fix.sessionName) < 0) {
                 me.onWSubscribers.push(fix);
@@ -576,7 +575,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
               {269: 'A'},//Imbalance
               {269: 'B'},//Trade Volume
               {269: 'C'}]//Opnen Interest
-          }
+          };
           fix.send(msg);
           delete me.MDReqID[key];
         })
@@ -630,7 +629,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     }
 
     if (rec) {
-      var mdEntries = msg[268], prices = [];
+      var mdEntries = msg[268];
       mdEntries.forEach(function (d) {
         var name = mapMDEntry[d[269]];
         if (name) {
@@ -651,7 +650,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
             }
           }
         }
-      })
+      });
       if (me.processCallback && !me.stopped) {
        // console.log('onW', changes, fixKey);
         me.processCallback({data: changes, fixKey: fixKey}, true);
@@ -661,7 +660,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     }
   },
 
-  onY: function (msg, fix) {
+  onY: function (msg) {
     var reason = CONTROLLER.fix.getFieldEnumValue(281, msg[281]);
     CONTROLLER.showNotification(reason, 'FIX Server', msg[58], 5000)
 
@@ -682,7 +681,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     }
   },
   sessionClosed: function(sessionName) {
-    var me = this
+    var me = this;
     console.log('sessionClosed', sessionName);
     var disabledFixKeys = Object.keys(me.keyMapFix).filter(function(k){ return k.indexOf( sessionName+'_') ===0});
     if (me.processCallback && !me.stopped) {
@@ -704,9 +703,9 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
     me.data = [];
     Object.keys(me.fixKeysActive).forEach(function (activeKey) {
        var ar = activeKey.split('_');
-        console.log('FIX UNSUBSCRIBE =========> ', activeKey)
+        console.log('FIX UNSUBSCRIBE =========> ', activeKey);
         me.unsubscribeFix({server: ar[0], Symbol: ar[1]});
-    })
+    });
     me.keyMap = {};
     me.keyMapFix = {};
     me.lastSymbols = '';
