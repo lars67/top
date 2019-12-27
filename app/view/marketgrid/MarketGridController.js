@@ -62,7 +62,6 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         //    Ext.Function.defer(function () {
        //         me.startUpdates.call(me);
        //     }, 500);
-
        // }*/
 
 
@@ -1082,16 +1081,26 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         style: {padding: 0, margin:'1px'},
         items : [Ext.create('top.view.marketgrid.IexSymbol', {})],
         showInfo: function(xy, rec, me) {
+            if(me.timer){
+                clearTimeout(me.timer);
+                me.timer = 0;
+            }
+
+            if (rec.Symbol.endsWith(':FX')) {
+                 me.panel.hide();
+              return;
+            }
             if (!me.iexSymbol){
                 me.iexSymbol = me.panel.items.items[0];
             }
+
             if (me.iexInforms[rec.Symbol]) {
                 me.iexSymbol.update(me.iexInforms[rec.Symbol]);
             } else {
                 me.iexSymbol.update({symbol:rec.Symbol});
+
                 Ext.Ajax.request({
-                   // url: 'https://api.iextrading.com/1.0/stock/'+rec.Symbol+'/company',
-                    url: 'https://top.softcapital.com:5065/company?symbol=' + encodeURI(rec.Symbol),
+                   url: CONTROLLER.proxyUrl +'/company?symbol=' + encodeURI(rec.Symbol),
                    success: function(response, opts) {
                         var obj = Ext.decode(response.responseText);
                         obj.symbol = rec.Symbol;
@@ -1105,6 +1114,9 @@ Ext.define('top.view.marketgrid.MarketGridController', {
 
         }
     }),
+    canShowTooltip: function(data) {
+        return data.iex && !data.Symbol.endsWith('.FX')
+    },
 
     hidePanel: function(isClose) {
         var me = this;
@@ -1125,6 +1137,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         var me = this;
         me.timer = setTimeout(function () {
             me.hidePanel();
+            me.timer=0;
         }, 1000)
     },
 
@@ -1132,24 +1145,25 @@ Ext.define('top.view.marketgrid.MarketGridController', {
         var me = this;
         if (me.timer) {
             clearTimeout(me.timer);
-            timer = 0;
+            me.timer = 0;
         }
     },
-
-    itemMouseEnter: function (grd, record, item, index, e, eOpts) {
+   itemMouseEnter: function (grd, record, item, index, e, eOpts) {
         var me = this;
-        if (record.data.iex && e.position.colIdx >=0 && grd.getHeaderAtIndex(e.position.colIdx).dataIndex === 'Symbol') {
+
+        if (me.canShowTooltip(record.data) && e.position.colIdx >=0 && grd.getHeaderAtIndex(e.position.colIdx).dataIndex === 'Symbol') {
             var xy = e.getXY();
             xy[0] += 50;
             xy[1] += 10;
-            me.panel.showInfo(xy, record.data, me);
             if (me.timer) {
                 me.stopTimer();
             }
+            me.panel.showInfo(xy, record.data, me);
+
         }
     },
     itemMouseLeave: function (grd, record, item, index, e, eOpts) {
-        if (record.data.iex) {
+        if (this.canShowTooltip(record.data) ) {
             this.startTimer();
         }
     },

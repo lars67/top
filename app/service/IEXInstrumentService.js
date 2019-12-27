@@ -86,8 +86,8 @@ Ext.define('top.service.IEXInstrumentService', {
         return instrument;
 
     },
-    searchInstruments: function (txt, maxRecords, callback) {
-        var exs = window.loginOptions.Exchanges;// "ASE,GER,STO,VI,OSL"
+    searchInstruments: function (txt, exsUsed) {
+        var exs = exsUsed || window.loginOptions.Exchanges;// "ASE,GER,STO,VI,OSL"
         if(!exs) {
             exs='';//NAS,NYS,PSE'
         }

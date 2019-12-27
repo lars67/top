@@ -26,7 +26,13 @@ Ext.define('top.store.YahooLookupStore', {
       beforeload:function (store, operation,eOpts) {
           console.log(operation,eOpts);
           var query = operation.config.params.q;
-          var records = CONTROLLER.iEXInstrumentService.searchInstruments(query).then(
+          var exs;
+          var ar = query.split('_|_');
+          if (ar.length === 2) {
+              query = ar[1];
+              exs = ar[0];
+          }
+          var records = CONTROLLER.iEXInstrumentService.searchInstruments(query,exs).then(
               function resolve(records)
           {
               records = records.map (function(r) {

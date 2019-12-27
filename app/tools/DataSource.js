@@ -65,21 +65,6 @@ Ext.define('top.tools.DataSource', {
     // "week52High": 156.65,
     //"week52Low": 93.63
   },
-  mapIEX2: {
-    "symbol": "Symbol",
-    "bidPrice": "Bid",
-    "bidSize": "BidSize",
-    "askPrice": "Ask",
-    "askSize": "AskSize",
-    "volume": "Volume",
-    "lastSalePrice": "LastTradePrice",
-    "lastSaleSize": "LastTradeVolume",
-
-    "lastSaleTime":"LastTradeTime",
-     "change": "Change",
-     "changePercent": "ChangePercent",
-
-  },
 
 
   mapIEXv2: {
@@ -225,30 +210,10 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
         if(!me.symbolsCommon) {
           me.symbolsCommon = {};
         }
-        if (CONTROLLER.isIEXPremium()){
-               me.symbolsCommon[s]={iexGet:true,
+          me.symbolsCommon[s]={iexGet:true,
           src :'iex'};
           resolve(me.symbolsCommon[s]);
           return;
-        }
-        var req = CONTROLLER.getIEXUrl('stock/' + s + '/quote', '');
-        top.tools.Util.request(req).then(
-           function (request) {
-             try {
-               json = JSON.parse(request.currentTarget.response);
-             } catch(err) {
-               console.log('getIEXStaticPart ERROR', err, request.currentTarget.response);
-               resolve({});
-               return;
-             }
-             me.symbolsCommon[s] = {};
-             Ext.iterate(me.mapIEX, function (key, value) {
-               me.symbolsCommon[s][value]= json[key]
-             });
-             me.symbolsCommon[s].iexGet =true;
-             me.symbolsCommon[s].src = 'iex';
-             resolve(me.symbolsCommon[s])
-           }, function() { resolve({})})
       }
 
     }, function () {
@@ -273,10 +238,10 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
       return a;
     }
     function mapFromIEX(data) {
-      var row = { iex: true},
-          isIEXv2 = CONTROLLER.isIEXPremium();
+      var row = { iex: true};
+
       Ext.iterate(data, function (key, value) {
-        const f = isIEXv2 ? me.mapIEXv2[key] : me.mapIEX2[key];
+        const f =  me.mapIEXv2[key];
         if (f) {
           row[f] = value;
           if (key === 'lastSaleTime'){
@@ -361,7 +326,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
       var row = {iex: true},
           isIEXv2 = CONTROLLER.isIEXPremium();
       Ext.iterate(data, function (key, value) {
-        if ((f = isIEXv2 ? me.mapIEXv2[key] : me.mapIEX2[key])) {
+        if ((f = me.mapIEXv2[key])) {
 
           row[f] = value;
         }

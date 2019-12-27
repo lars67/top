@@ -44,22 +44,30 @@ Ext.define('top.view.forex.ForexWinController', {
           iconCls: 'icon_delete',
           text: 'Delete',
           handler: function (widget, event) {
-             var store = me.tradeTiles.getStore();
+            var store = me.tradeTiles.getStore();
+            if (!me.contextRecordData.data.security) {
+
               var ar = me.view.symbols.split('+'),
                   ind = ar.indexOf(me.contextRecordData.data.Symbol);
-              if (ind>=0) {
+              if (ind >= 0) {
                 ar.splice(ind, 1);
                 me.view.symbols = ar.join('+');
                 me.blockChanges = true;
                 store.remove(me.contextRecordData);
                 me.lastDeletedSymbol = me.contextRecordData.data.Symbol;
-                me.ds.spliceUrl(me.contextRecordData.data.Symbol,
-                    "select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s=" + encodeURI(me.view.symbols) + "&f="+me.yahooDataReq+"&e=.csv'");
-                //  me.setSizes(me.tradeTiles, me.tradeTiles.getWidth());
-                me.blockChanges = false;
               }
+            }else {
+                me.view.fixSymbols = me.view.fixSymbols.filter(
+              function (f) {
+                  return f.Symbol !== me.contextRecordData.data.Symbol
+                }
+              );
             }
+              me.setUrl();
+              me.blockChanges = false;
 
+
+          }
         })
       ]
     })
@@ -109,7 +117,7 @@ Ext.define('top.view.forex.ForexWinController', {
       }
 
     }
-    var b = obj.Bid, a = obj.Ask;
+    var b = String(obj.Bid), a = String(obj.Ask);
     if (b !== undefined && a !== undefined) {
       var precLen = Math.max(b.split('.').pop().length, a.split('.').pop().length);
       devide(b, 'Bid', obj, precLen);
@@ -494,7 +502,8 @@ Ext.define('top.view.forex.ForexWinController', {
     if (me.ds){
       if (me.view.symbols || me.view.fixSymbols.length > 0) {
         if (me.view.symbols) {
-          me.ds.setUrl("select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s=" + encodeURI(me.view.symbols) + "&f="+me.yahooDataReq+"&e=.csv'");
+          me.ds.setUrl(me.view.symbols);
+
         }
         me.ds.resume(me.view.symbols, me.view.fixSymbols);
       } else {
@@ -524,7 +533,10 @@ Ext.define('top.view.forex.ForexWinController', {
     var par={};
 
     if (me.ds) {
-      par ={url: "select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s=" + encodeURI(me.view.symbols) + "&f="+me.yahooDataReq+"&e=.csv'",
+      par ={
+        fixSymbols : me.view.fixSymbols,
+        symbols: me.view.symbols.length,
+         url: me.view.symbols,
       };
       me.ds.resume(me.view.symbols, me.view.fixSymbols,true);
       console.log( "q="+me.view.symbols);
@@ -537,7 +549,7 @@ Ext.define('top.view.forex.ForexWinController', {
         symbols: me.view.symbols.length,
         delay: me.view.delay, //env=store://datatables.org/alltableswithkeys
         staticUrlPart: "?format=json",//&env=http://datatables.org/alltables.env",//&env=store%3A%2F%2Fdatatables.org%2Falltableswithkeys&",
-        url: "select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s=" + encodeURI(me.view.symbols) + "&f="+me.yahooDataReq+"&e=.csv'",
+        url: me.view.symbols,
         prepareValue: function(value, key) {
           //if (me.floatFields.indexOf(key) >= 0) {
           //  return value ? parseFloat(value) : '';
@@ -547,7 +559,7 @@ Ext.define('top.view.forex.ForexWinController', {
 
 
         },
-        dataExtractor: function (data) {
+     /*   dataExtractor: function (data) {
 
           var ar = [];
           Ext.each(data.row, function (val, ind) {
@@ -568,13 +580,13 @@ Ext.define('top.view.forex.ForexWinController', {
           });
 
           return ar;
-        }
+        }*/
       })
       function prepare(row){
 
       }
       me.ds.start(par, function(changes, isChanges, isAdd) {
-          //  console.log('REEEEEEEEEEEEEEEEEEEEEEEESULT!!! %j', changes);
+            console.log('REEEEEEEEEEEEEEEEEEEEEEEESULT!!! %j', changes);
             var gridStore = me.tradeTiles.getStore();
             if (!isChanges) {
               //append external data - country
@@ -754,16 +766,10 @@ Ext.define('top.view.forex.ForexWinController', {
           Ext.fly(me.tradeTiles.getNode(added[0])).setWidth(me.curWidth);
           me.populateTradeValues(added[0].data, true);
           me.refreshRecord(added[0]);
-          //this.setUrl();
-          //this.setSizes(this.tradeTiles, this.tradeTiles.getWidth());*/
-          me.ds.appendUrl(symbol,
-              "select * from csv where url='http://finance.yahoo.com/d/quotes.csv?s=" + encodeURI(me.view.symbols) + "&f="+me.yahooDataReq+"&e=.csv'");
-
-          //this.blockChanges = false;
+          this.setUrl();
         } else {
           var rec = tileStore.findRecord("Symbol", symbol, false, false, true);
           if (rec) {//&& index < store.pageSize ){//&& index >= index1 && index < index2) {
-
             me.tradeTiles.select(rec);
            // Ext.fly(gridView.getNode(rowIndex)).scrollIntoView();
           }
@@ -773,10 +779,8 @@ Ext.define('top.view.forex.ForexWinController', {
     }
   },
   beforequeryLookupSymbol:function(plan){
-    plan.query = 'select * from html where url ="https://s.yimg.com/aq/autoc?query='+plan.query+'&callback=c&region=us&lang=en-US&page=1&start=0&limit=25"';
-    console.log('plan.query '+plan.query);
-
-  },
+    plan.query = 'fx_|_'+plan.query;
+   },
   collapseLookupSymbolHandler: function(combo){
     combo.reset();
   },
