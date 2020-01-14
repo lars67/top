@@ -480,7 +480,7 @@ Ext.define('top.view.marketgrid.MarketGridController', {
                      '<div class="market-src-{2}"></div>',
                  val.split(':').shift(), rec.data.country.replace(" ", "-"), srcType);
          } else {
-             return Ext.String.format('<span style="padding-left: 18px;">{0}</span><div class="market-src-{1}"></div>', val, srcType );
+             return Ext.String.format('<span style="padding-left: 18px;">{0}</span><div class="market-src-{1}"></div>', val.split(':').shift(), srcType );
          }
     },
     stockExchangeRenderer: function (val, meta, rec) {

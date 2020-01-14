@@ -25,10 +25,12 @@ Ext.define('top.service.Historical', {
                         var rows = [];
                         json.forEach(function (obj) {
                             var row = [top.tools.Util.getYMDDate(obj.date)];
-                            row.push.apply(row, fieldsIEX.map(function (nm) {
-                                return parseFloat(obj[nm])
-                            }));
-                            rows.push(row);
+                            if (obj.high && obj.open && obj.close) {
+                                row.push.apply(row, fieldsIEX.map(function (nm) {
+                                    return parseFloat(obj[nm])
+                                }));
+                                rows.push(row);
+                            }
                         });
                         //rows = rows.reverse();
                         DB.db.historical.put({symbol: symbol + '_iex_' + range, data: rows});
