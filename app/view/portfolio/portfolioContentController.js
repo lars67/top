@@ -6,11 +6,11 @@ Ext.define('top.view.portfolio.portfolioContentController', {
     gridData: [],
     changes: {},
     sectorsInfo:{},
-    fields: 'position_id type contract currency underlying sector country position contracts invested invested_pc theo_price delta gamma vega speed charm color rho theta marketPrice marketValue marketValue_pc result result_pc basePrice sectorName industryName close adjDelta adjGamma todayResult todayResult_pc'.split(" "),
+    fields: 'underlying position_id type contract currency sector country position contracts invested invested_pc theo_price delta gamma vega speed charm color rho theta marketPrice marketValue marketValue_pc result result_pc basePrice sectorName industryName close adjDelta adjGamma todayResult todayResult_pc'.split(" "),
     floatFields: "invested fee invested_pc fee_pc marketPrice marketValue marketValue_pc result result_pc theo_price delta gamma vega speed charm theta basePrice close adjDelta adjGamma color rho todayResult todayResult_pc".split(" "),
     notSumarizedFields: "fee fee_pc marketPrice basePrice close".split(" "),
     intFields: "position_id type sector country position contracts sectorId industryId".split(" "),
-    defaultColumns: 'contract currency position invested invested_pc todayResult close marketPrice marketValue marketValue_pc basePrice'.split(' '),
+    defaultColumns: 'underlying contract currency position invested_pc marketValue_pc result_pc todayResult_pc'.split(' '),
     defaultColumnsProp: {
         region: {type: 'String'},
         subRegion: {type: 'String'},
