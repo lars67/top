@@ -17,7 +17,7 @@ Ext.define('top.service.SSENewsSubscriber', {
                 this.source.close();
             }
             this.symbol = symbol;
-            this.source = new EventSource(CONTROLLER.proxyUrl+'/'+this.endPoint+'/?symbol=' + symbol);
+            this.source = new EventSource(CONTROLLER.proxyUrl+'/'+this.endPoint+'?symbol=' + symbol);
           //  this.source = new EventSource('https://localhost:5065/news?symbol='+symbol);
             this.stopped = false;
             this.source.onopen = function (event) {
