@@ -249,7 +249,7 @@ resume: function (symbols, fixSymbols, isNew) { //isNew reopen
 
           }
           if (key === 'changePercent') {
-              row[f] = Math.round( 10000*row[f])/100
+              row[f] = Math.round( 1000*row[f])/1000
           }
         } else {
         //  row[key] = value;

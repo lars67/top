@@ -469,7 +469,8 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                     type: 'line',
                     name: me.dataName,
                     color:'#ff110c',
-                    data: me.chartData.data[0]
+                    data: me.chartData.data[0],
+                    turboThreshold: 3000
                 }
             )
         } else {
@@ -479,7 +480,8 @@ Ext.define('top.view.portfolio.portfolioBaseChart', {
                         type: 'line',
                         name: me.chartData.dataName ? me.chartData.dataName[i] : '',
                         color:['#ff110c', '#2032ff', '#20ff32', '#ff32ff'][i],
-                        data: data
+                        data: data,
+                        turboThreshold: 3000
                     }
                 )
             })

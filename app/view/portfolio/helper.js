@@ -24,7 +24,8 @@ Ext.define('top.view.portfolio.helper', {
                  },*/
                 tooltip: {
                     formatter: function () {
-                        return 'Value:' + this.point.y
+                        const ymd = (new Date(this.point.category)).toISOString().split('T')[0];
+                        return 'Date:' + ymd + '<br>Value:' + this.point.y
                            + '<br>Close:' + this.point.options.close
                     }
                 }
