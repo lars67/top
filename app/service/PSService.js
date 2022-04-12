@@ -161,8 +161,8 @@ Ext.define('top.service.PSService', {
                                   row.host.replace(/http[s]*\/\//i, ''),
                                   row.port);*/
                         } else {
-                          callback(false, 'PS DATA Server is absent');
-                          return;
+                         // callback(false, 'PS DATA Server is absent');
+                         // return;
                         }
 
                       }
@@ -588,9 +588,9 @@ Ext.define('top.service.PSService', {
                             var re = /<!\[CDATA\[([^\[\]]*?)\]\]>/im;
                             var m = req[0] && req[2][0].match(re);
                             if (m) {
-                                var ar = m[1].split('\n'),
-                                    names = ar.shift().split('\t').map(function (n) {
-                                        return n
+                                var ar = m[1].split('\n').filter(Boolean),
+                                    names = ar.shift().split('\t').filter(Boolean).map(function (n) {
+                                        return n.trim().split(' ').shift();
                                     }),
                                     rez = ar.map(function (r) {
                                         var row = {};

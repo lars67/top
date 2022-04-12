@@ -283,7 +283,8 @@
         adjDelta: "AdjDelta",
         adjGamma : "AdjGamma",
         todayResult : "Today Result",
-        todayResult_pc: "Today Result %"
+        todayResult_pc: "Today Result %",
+        avgPremium: "Avg.Premium"
     },
     "portfolioNew" : "New Portfolio",
     "portfolioRemove" : "Portfolio Remove",

@@ -52,18 +52,21 @@ Ext.define("top.view.portfolio.portfolioManager", {
         {
             xtype: 'gridpanel',
             region: 'center',
-            listeners: {
+            autoScroll: true,
+              listeners: {
                 itemcontextmenu: 'removePortfolio',
               //  itemmouseenter: 'removePortfolio',
                 select: 'selectGridRow',
                 celldblclick:  'editPortfolio'
             },
+
             viewConfig: {
                 plugins: {
                     ptype: 'portfoliodragdrop',//gridviewdragdrop',
                     ddGroup: 'portDD',
                     enableDrop: false
                 },
+                cls: 'portfolio-grid',
                 getRowClass: function(record) {
                     var rclass =  record.get('type') == 2 ? 'portfolio-summation-row' : 'portfolio-position-row';
                     if (record.get('share') > 0 ) {

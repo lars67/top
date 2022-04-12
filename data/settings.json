@@ -4,7 +4,7 @@
     "loginMethod" : "POST",
     "newsUrl" : "https://top.softcapital.com/feed",
     "clearDB": true,
-    "build" : 46,
+    "build" : 47,
     "portfolioServer" : {
     "wsUri" : "wss://top.softcapital.com/ps/",
     "wsUriLogin" : "wss://top.softcapital.com/psl/"

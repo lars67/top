@@ -242,6 +242,7 @@ Ext.define('top.view.marketgrid.MarketGrid', {
             getRowClass: function(record, index, rowParams, store) {
                 return record.get('disconnected') ? 'disconnected-row' : '';
              },
+            cls: 'portfolio-grid',
             listeners :{
             beforedrop: {scope: me.controller, fn: me.controller.cellBeforeDrop},
             drop: {scope: me.controller, fn: me.controller.cellDrop},
